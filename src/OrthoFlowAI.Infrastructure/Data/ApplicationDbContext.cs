@@ -1057,7 +1057,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
         }
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         foreach (var entry in ChangeTracker.Entries<BaseEntity>())
         {
@@ -1075,9 +1075,59 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
         }
 
         EnforceTenantOnWrites();
+        await EnforceSameClinicReferencesAsync(cancellationToken);
 
-        return base.SaveChangesAsync(cancellationToken);
+        return await base.SaveChangesAsync(cancellationToken);
     }
+
+    /// <summary>
+    /// A clinic's row may only point at rows of the same clinic: e.g. an invoice or
+    /// appointment of clinic B for a patient of clinic A is rejected. Only references
+    /// that are new or changed are checked (one small query each, or none when the
+    /// referenced row is already loaded).
+    /// </summary>
+    private async Task EnforceSameClinicReferencesAsync(CancellationToken ct)
+    {
+        var pending = new List<(TenantEntity Entity, Type Principal, string Id)>();
+        foreach (var entry in ChangeTracker.Entries<TenantEntity>())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified)) continue;
+
+            foreach (var fk in entry.Metadata.GetForeignKeys())
+            {
+                var principal = fk.PrincipalEntityType.ClrType;
+                if (!typeof(TenantEntity).IsAssignableFrom(principal) || fk.Properties.Count != 1) continue;
+
+                var property = entry.Property(fk.Properties[0].Name);
+                if (entry.State == EntityState.Modified && !property.IsModified) continue;
+                if (property.CurrentValue is not string id || id.Length == 0) continue;
+
+                pending.Add((entry.Entity, principal, id));
+            }
+        }
+
+        foreach (var (entity, principal, id) in pending)
+        {
+            var loaded = ChangeTracker.Entries<TenantEntity>()
+                .FirstOrDefault(e => e.Entity.Id == id && principal.IsInstanceOfType(e.Entity));
+            var owner = loaded?.Entity.ClinicId
+                        ?? await (Task<string?>)ClinicIdOfMethod.MakeGenericMethod(principal).Invoke(this, new object[] { id, ct })!;
+
+            // A missing row is left to the database's foreign key.
+            if (owner != null && owner != entity.ClinicId)
+                throw new UnauthorizedAccessException(
+                    $"{entity.GetType().Name} cannot refer to a {principal.Name} of another clinic.");
+        }
+    }
+
+    private static readonly System.Reflection.MethodInfo ClinicIdOfMethod =
+        typeof(ApplicationDbContext).GetMethod(nameof(ClinicIdOfAsync), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+
+    private Task<string?> ClinicIdOfAsync<T>(string id, CancellationToken ct) where T : TenantEntity =>
+        Set<T>().IgnoreQueryFilters().AsNoTracking()
+            .Where(e => e.Id == id)
+            .Select(e => (string?)e.ClinicId)
+            .FirstOrDefaultAsync(ct);
 
     /// <summary>
     /// When a tenant is set, new rows are stamped with it and writes to another

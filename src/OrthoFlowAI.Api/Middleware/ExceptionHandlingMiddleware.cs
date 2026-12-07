@@ -46,8 +46,10 @@ public class ExceptionHandlingMiddleware
             KeyNotFoundException keyEx =>
                 (StatusCodes.Status404NotFound, "Resource not found", new List<string> { keyEx.Message }),
 
+            // Thrown when a signed-in user touches another clinic's data: 403, not 401,
+            // so the UI does not treat it as an expired session.
             UnauthorizedAccessException =>
-                (StatusCodes.Status401Unauthorized, "Unauthorized", new List<string> { "You are not authorized to perform this action" }),
+                (StatusCodes.Status403Forbidden, "Forbidden", new List<string> { "You are not authorized to perform this action" }),
 
             InvalidOperationException opEx =>
                 (StatusCodes.Status409Conflict, opEx.Message, new List<string> { opEx.Message }),

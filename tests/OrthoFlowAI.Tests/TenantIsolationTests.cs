@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using OrthoFlowAI.Domain.Entities;
 
 namespace OrthoFlowAI.Tests;
 
@@ -96,6 +97,77 @@ public class TenantIsolationTests
         clinicA.Patients.Add(TestDb.Patient(TestDb.ClinicB, "Intruder"));
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => clinicA.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task Cannot_create_a_record_pointing_at_another_clinics_patient()
+    {
+        var db = new TestDb();
+        var patientA = TestDb.Patient(TestDb.ClinicA, "A1");
+        await using (var setup = db.Create())
+        {
+            setup.Patients.Add(patientA);
+            await setup.SaveChangesAsync();
+        }
+
+        // Clinic B creates an invoice for clinic A's patient.
+        await using var clinicB = db.Create(TestDb.ClinicB);
+        clinicB.Invoices.Add(new Invoice { PatientId = patientA.Id, InvoiceNumber = "X-1", TotalAmount = 100 });
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => clinicB.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task Cannot_move_a_record_to_another_clinics_patient()
+    {
+        var db = new TestDb();
+        var patientA = TestDb.Patient(TestDb.ClinicA, "A1");
+        var patientB = TestDb.Patient(TestDb.ClinicB, "B1");
+        var invoiceB = new Invoice { ClinicId = TestDb.ClinicB, PatientId = patientB.Id, InvoiceNumber = "B-1", TotalAmount = 50 };
+        await using (var setup = db.Create())
+        {
+            setup.Patients.AddRange(patientA, patientB);
+            setup.Invoices.Add(invoiceB);
+            await setup.SaveChangesAsync();
+        }
+
+        await using var clinicB = db.Create(TestDb.ClinicB);
+        var invoice = await clinicB.Invoices.SingleAsync(i => i.Id == invoiceB.Id);
+        invoice.PatientId = patientA.Id;
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => clinicB.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task Same_clinic_references_and_unchanged_references_are_allowed()
+    {
+        var db = new TestDb();
+        var patientB = TestDb.Patient(TestDb.ClinicB, "B1");
+        await using (var setup = db.Create())
+        {
+            setup.Patients.Add(patientB);
+            await setup.SaveChangesAsync();
+        }
+
+        await using var clinicB = db.Create(TestDb.ClinicB);
+        var invoice = new Invoice { PatientId = patientB.Id, InvoiceNumber = "B-2", TotalAmount = 10 };
+        clinicB.Invoices.Add(invoice);
+        await clinicB.SaveChangesAsync();
+
+        invoice.TotalAmount = 20; // edit without touching the patient link
+        await clinicB.SaveChangesAsync();
+        Assert.Equal(TestDb.ClinicB, invoice.ClinicId);
+    }
+
+    [Fact]
+    public async Task Background_jobs_without_tenant_also_cannot_mix_clinics()
+    {
+        var db = new TestDb();
+        var patientA = TestDb.Patient(TestDb.ClinicA, "A1");
+        await using var noTenant = db.Create();
+        noTenant.Patients.Add(patientA);
+        await noTenant.SaveChangesAsync();
+
+        noTenant.Invoices.Add(new Invoice { ClinicId = TestDb.ClinicB, PatientId = patientA.Id, InvoiceNumber = "X-2", TotalAmount = 1 });
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => noTenant.SaveChangesAsync());
     }
 
     [Fact]
