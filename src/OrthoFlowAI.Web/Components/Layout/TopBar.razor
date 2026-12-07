@@ -3,6 +3,9 @@
 @inject NavigationManager Navigation
 
 <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:0.5rem;min-width:0;">
+    @* Search opens the clinic's patient list: not for patient accounts. *@
+    @if (!_isPatient)
+    {
     <div class="topbar-search" style="flex:1;max-width:480px;">
         <MudTextField @bind-Value="_searchTerm"
                       Placeholder="@L["Search patients, appointments, invoices..."]"
@@ -15,10 +18,14 @@
                       Immediate="true"
                       OnKeyDown="OnSearchKeyDown" />
     </div>
+    }
 
     <div class="topbar-actions" style="display:flex;align-items:center;gap:0.5rem;margin-inline-start:auto;">
-        <MudIconButton Class="topbar-search-icon" Icon="@Icons.Material.Filled.Search" Href="/patients"
-                       Style="color:var(--text-secondary);" aria-label="@L["Search patients..."]" />
+        @if (!_isPatient)
+        {
+            <MudIconButton Class="topbar-search-icon" Icon="@Icons.Material.Filled.Search" Href="/patients"
+                           Style="color:var(--text-secondary);" aria-label="@L["Search patients..."]" />
+        }
         <LanguageSwitch />
         <MudTooltip Text="@(IsDarkMode ? L["Light mode"] : L["Dark mode"])">
             <MudIconButton Icon="@(IsDarkMode ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
@@ -88,6 +95,7 @@
     [Parameter] public EventCallback OnToggleDarkMode { get; set; }
 
     private string _searchTerm = "";
+    private bool _isPatient;
     private string _userName = "User";
     private string _userInitials = "U";
     // Was a hard-coded 3; now the user's real unread count.
@@ -99,6 +107,7 @@
         var user = await AuthService.GetCurrentUserAsync();
         if (user != null)
         {
+            _isPatient = user.Role == UserRole.Patient;
             _userName = $"{user.FirstName} {user.LastName}";
             _userInitials = $"{(user.FirstName.Length > 0 ? user.FirstName[0] : "")}{(user.LastName.Length > 0 ? user.LastName[0] : "")}";
             await LoadUnreadCount();

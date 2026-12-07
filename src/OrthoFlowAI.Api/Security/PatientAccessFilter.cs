@@ -32,6 +32,11 @@ public sealed class PatientAccessFilter : IAuthorizationFilter
         if (action.ControllerName == "Photos" && action.ActionName == "GetFile")
             return;
 
+        // Their own notifications: read and mark as read only (creating one targets any user).
+        if (action.ControllerName == "Notifications"
+            && (HttpMethods.IsGet(context.HttpContext.Request.Method) || HttpMethods.IsPut(context.HttpContext.Request.Method)))
+            return;
+
         if (!AllowedForPatients.Contains(action.ControllerName))
         {
             context.Result = new ObjectResult(ApiResponse.FailResponse("Not available for patient accounts."))

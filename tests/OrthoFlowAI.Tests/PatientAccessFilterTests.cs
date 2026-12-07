@@ -11,12 +11,13 @@ namespace OrthoFlowAI.Tests;
 
 public class PatientAccessFilterTests
 {
-    private static AuthorizationFilterContext Run(string role, string controller, string action = "Get")
+    private static AuthorizationFilterContext Run(string role, string controller, string action = "Get", string method = "GET")
     {
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.Role, role) }, "Test")),
         };
+        http.Request.Method = method;
         var descriptor = new ControllerActionDescriptor { ControllerName = controller, ActionName = action };
         var context = new AuthorizationFilterContext(
             new ActionContext(http, new RouteData(), descriptor), new List<IFilterMetadata>());
@@ -48,5 +49,20 @@ public class PatientAccessFilterTests
     public void Staff_are_not_affected()
     {
         Assert.Null(Run("ClinicOwner", "Patients").Result);
+    }
+
+    [Theory]
+    [InlineData("GET")]
+    [InlineData("PUT")]
+    public void Patients_can_read_their_notifications(string method)
+    {
+        Assert.Null(Run("Patient", "Notifications", "GetAll", method).Result);
+    }
+
+    [Fact]
+    public void Patients_cannot_create_notifications()
+    {
+        var result = Assert.IsType<ObjectResult>(Run("Patient", "Notifications", "Create", "POST").Result);
+        Assert.Equal(StatusCodes.Status403Forbidden, result.StatusCode);
     }
 }

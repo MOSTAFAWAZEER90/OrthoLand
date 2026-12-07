@@ -19,12 +19,129 @@ public class PatientsController : ControllerBase
     private readonly IPatientService _patientService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<PatientsController> _logger;
+    private readonly IAuthService _authService;
+    private readonly OrthoFlowAI.Infrastructure.Identity.ApplicationUserManager _users;
 
-    public PatientsController(IPatientService patientService, IUnitOfWork unitOfWork, ILogger<PatientsController> logger)
+    public PatientsController(IPatientService patientService, IUnitOfWork unitOfWork, ILogger<PatientsController> logger,
+        IAuthService authService, OrthoFlowAI.Infrastructure.Identity.ApplicationUserManager users)
     {
         _patientService = patientService;
         _unitOfWork = unitOfWork;
         _logger = logger;
+        _authService = authService;
+        _users = users;
+    }
+
+    private const string ClinicalRoles = "SuperAdmin,ClinicOwner,Doctor,Receptionist";
+
+    private string CurrentClinicId => HttpContext.Items["ClinicId"]?.ToString() ?? string.Empty;
+
+    /// <summary>The patient of this clinic (the tenant filter scopes the lookup).</summary>
+    private async Task<Patient?> FindClinicPatientAsync(string id) =>
+        (await _unitOfWork.Patients.FindAsync(p => p.Id == id && !p.IsDeleted)).FirstOrDefault();
+
+    /// <summary>
+    /// Whether the patient has a portal login, and its email. Only the clinic sees this.
+    /// </summary>
+    [HttpGet("{id}/portal-account")]
+    [Authorize(Roles = ClinicalRoles)]
+    public async Task<IActionResult> GetPortalAccount(string id)
+    {
+        var patient = await FindClinicPatientAsync(id);
+        if (patient is null) return NotFound(ApiResponse.FailResponse("Patient not found"));
+
+        var user = string.IsNullOrEmpty(patient.UserId) ? null : await _users.FindByIdAsync(patient.UserId);
+        return Ok(ApiResponse<PortalAccountInfo>.SuccessResponse(new PortalAccountInfo
+        {
+            Exists = user is not null,
+            Email = user?.Email,
+            IsActive = user?.IsActive ?? false,
+            LastLoginAt = user?.LastLoginAt
+        }));
+    }
+
+    /// <summary>
+    /// Gives the patient their own login. The patient then sees only their own file in the
+    /// portal; the clinic keeps seeing it as before.
+    /// </summary>
+    [HttpPost("{id}/portal-account")]
+    [Authorize(Roles = ClinicalRoles)]
+    public async Task<IActionResult> CreatePortalAccount(string id, [FromBody] PortalAccountRequest request)
+    {
+        var patient = await FindClinicPatientAsync(id);
+        if (patient is null) return NotFound(ApiResponse.FailResponse("Patient not found"));
+
+        if (!string.IsNullOrEmpty(patient.UserId) && await _users.FindByIdAsync(patient.UserId) is { } existing)
+        {
+            if (existing.IsActive)
+                return BadRequest(ApiResponse.FailResponse("This patient already has an account."));
+            // A stopped account is turned back on with a new password.
+            existing.IsActive = true;
+            await _users.UpdateAsync(existing);
+            return await SetPasswordAsync(existing, request.Password);
+        }
+
+        var email = (request.Email ?? patient.Email ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(email))
+            return BadRequest(ApiResponse.FailResponse("An email is required for the patient's login."));
+
+        var registered = await _authService.RegisterAsync(new OrthoFlowAI.Infrastructure.Services.RegisterRequest
+        {
+            Email = email,
+            Password = request.Password,
+            FirstName = patient.FirstName,
+            LastName = patient.LastName,
+            Phone = patient.Phone,
+            Role = nameof(UserRole.Patient)
+        }, CurrentClinicId);
+        if (!registered.Success || registered.Data is null)
+            return BadRequest(ApiResponse.FailResponse(registered.Errors.FirstOrDefault() ?? registered.Message));
+
+        patient.UserId = registered.Data.User.Id;
+        if (string.IsNullOrWhiteSpace(patient.Email)) patient.Email = email;
+        _unitOfWork.Patients.Update(patient);
+        await _unitOfWork.CommitAsync();
+
+        _logger.LogInformation("Portal account created for patient {PatientId}", id);
+        return Ok(ApiResponse.SuccessResponse("Patient account created"));
+    }
+
+    /// <summary>Sets a new password for the patient's login (e.g. the patient forgot it).</summary>
+    [HttpPost("{id}/portal-account/password")]
+    [Authorize(Roles = ClinicalRoles)]
+    public async Task<IActionResult> ResetPortalPassword(string id, [FromBody] PortalAccountRequest request)
+    {
+        var patient = await FindClinicPatientAsync(id);
+        var user = patient is null || string.IsNullOrEmpty(patient.UserId) ? null : await _users.FindByIdAsync(patient.UserId);
+        if (user is null) return NotFound(ApiResponse.FailResponse("This patient has no account."));
+        return await SetPasswordAsync(user, request.Password);
+    }
+
+    /// <summary>Stops the patient's login (their file stays).</summary>
+    [HttpDelete("{id}/portal-account")]
+    [Authorize(Roles = ClinicalRoles)]
+    public async Task<IActionResult> DisablePortalAccount(string id)
+    {
+        var patient = await FindClinicPatientAsync(id);
+        var user = patient is null || string.IsNullOrEmpty(patient.UserId) ? null : await _users.FindByIdAsync(patient.UserId);
+        if (user is null) return NotFound(ApiResponse.FailResponse("This patient has no account."));
+
+        user.IsActive = false;
+        await _users.UpdateAsync(user);
+        await _users.UpdateSecurityStampAsync(user);
+        await _authService.LogoutAsync(user.Id); // ends their open sessions
+        return Ok(ApiResponse.SuccessResponse("Patient account stopped"));
+    }
+
+    private async Task<IActionResult> SetPasswordAsync(OrthoFlowAI.Infrastructure.Identity.ApplicationIdentityUser user, string password)
+    {
+        var token = await _users.GeneratePasswordResetTokenAsync(user);
+        var result = await _users.ResetPasswordAsync(user, token, password);
+        if (!result.Succeeded)
+            return BadRequest(ApiResponse.FailResponse("Password not accepted.", result.Errors.Select(e => e.Description).ToList()));
+        await _users.SetLockoutEndDateAsync(user, null);
+        await _authService.LogoutAsync(user.Id);
+        return Ok(ApiResponse.SuccessResponse("Password changed"));
     }
 
     /// <summary>
@@ -311,6 +428,20 @@ public class PatientsController : ControllerBase
 
         return Ok(result);
     }
+}
+
+public class PortalAccountRequest
+{
+    public string? Email { get; set; }
+    public string Password { get; set; } = string.Empty;
+}
+
+public class PortalAccountInfo
+{
+    public bool Exists { get; set; }
+    public string? Email { get; set; }
+    public bool IsActive { get; set; }
+    public DateTime? LastLoginAt { get; set; }
 }
 
 public class TimelineItem

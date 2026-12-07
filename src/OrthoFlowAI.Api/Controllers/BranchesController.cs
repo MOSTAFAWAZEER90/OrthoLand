@@ -47,6 +47,7 @@ public class BranchesController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "SuperAdmin,ClinicOwner")] // managing the team is the owner's job
     [ProducesResponseType(typeof(ApiResponse<Branch>), StatusCodes.Status201Created)]
     public async Task<IActionResult> Create([FromBody] BranchDto request)
     {
@@ -70,6 +71,7 @@ public class BranchesController : ControllerBase
     }
 
     [HttpPut("{id}")]
+    [Authorize(Roles = "SuperAdmin,ClinicOwner")] // managing the team is the owner's job
     public async Task<IActionResult> Update(string id, [FromBody] BranchDto request)
     {
         var branch = await _unitOfWork.Branches.GetByIdAsync(id);
@@ -90,6 +92,7 @@ public class BranchesController : ControllerBase
     }
 
     [HttpDelete("{id}")]
+    [Authorize(Roles = "SuperAdmin,ClinicOwner")] // managing the team is the owner's job
     public async Task<IActionResult> Delete(string id)
     {
         var branch = await _unitOfWork.Branches.GetByIdAsync(id);

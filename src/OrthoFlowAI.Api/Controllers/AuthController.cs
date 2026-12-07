@@ -7,7 +7,6 @@ using OrthoFlowAI.Domain.Common;
 using OrthoFlowAI.Infrastructure.Services;
 using AuthRegisterRequest = OrthoFlowAI.Application.DTOs.RegisterRequest;
 using AuthLoginRequest = OrthoFlowAI.Application.DTOs.LoginRequest;
-using InfraRegisterRequest = OrthoFlowAI.Infrastructure.Services.RegisterRequest;
 using InfraLoginRequest = OrthoFlowAI.Infrastructure.Services.LoginRequest;
 
 namespace OrthoFlowAI.Api.Controllers;
@@ -31,7 +30,7 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Register a new user account
+    /// A doctor signs up: opens their own practice (new clinic) with a free trial.
     /// </summary>
     [HttpPost("register")]
     [AllowAnonymous]
@@ -39,28 +38,24 @@ public class AuthController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Register([FromBody] AuthRegisterRequest request)
     {
-        _logger.LogInformation("Registration attempt for email: {Email}", request.Email);
+        _logger.LogInformation("Doctor sign-up attempt for email: {Email}", request.Email);
 
-        var clinicId = request.ClinicId ?? string.Empty;
-
-        var infraRequest = new InfraRegisterRequest
+        var result = await _authService.SignUpDoctorAsync(new DoctorSignUp
         {
             Email = request.Email,
             Password = request.Password,
             FirstName = request.FirstName,
             LastName = request.LastName,
             Phone = request.Phone,
-            Role = request.Role.ToString()
-        };
-
-        var result = await _authService.RegisterAsync(infraRequest, clinicId);
+            ClinicName = request.ClinicName,
+            City = request.City
+        });
 
         if (!result.Success)
         {
             return BadRequest(result);
         }
 
-        _logger.LogInformation("User registered successfully: {Email}", request.Email);
         return CreatedAtAction(nameof(Register), new { id = result.Data!.User.Id }, result);
     }
 

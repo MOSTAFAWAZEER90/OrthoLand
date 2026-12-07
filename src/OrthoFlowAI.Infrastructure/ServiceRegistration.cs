@@ -53,6 +53,7 @@ public static class ServiceRegistration
                 options.SignIn.RequireConfirmedEmail = true;
             })
             .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddPasswordValidator<NoPublicPasswordValidator>()
             .AddDefaultTokenProviders();
 
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));

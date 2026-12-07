@@ -66,8 +66,13 @@ try
     // the first HTTP request, so endpoint-level [Authorize] always redirected to /login.
     // Authorization is enforced by AuthorizeRouteView once the page is interactive, and the
     // API enforces it on all data.
+    // Fingerprinted css/js (app.css → app.<hash>.css via @Assets[...]): after a publish
+    // browsers load the new styles instead of a cached old copy.
+    app.MapStaticAssets().AllowAnonymous();
+
     app.MapRazorComponents<App>()
         .AddInteractiveServerRenderMode()
+        .WithStaticAssets()
         .AllowAnonymous();
 
     app.Run();

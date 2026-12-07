@@ -6,6 +6,7 @@ namespace OrthoFlowAI.Infrastructure.Services;
 public interface IAuthService
 {
     Task<ApiResponse<AuthResult>> RegisterAsync(RegisterRequest request, string clinicId);
+    Task<ApiResponse<AuthResult>> SignUpDoctorAsync(DoctorSignUp request);
     Task<ApiResponse<AuthResult>> LoginAsync(LoginRequest request);
     Task<ApiResponse<AuthResult>> RefreshTokenAsync(string refreshToken);
     Task<ApiResponse> LogoutAsync(string userId);
@@ -42,6 +43,18 @@ public class RegisterRequest
     public string LastName { get; set; } = string.Empty;
     public string? Phone { get; set; }
     public string Role { get; set; } = Domain.Enums.UserRole.Patient.ToString();
+}
+
+/// <summary>A doctor opening their own practice account (own clinic, free trial).</summary>
+public class DoctorSignUp
+{
+    public string Email { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+    public string FirstName { get; set; } = string.Empty;
+    public string LastName { get; set; } = string.Empty;
+    public string? Phone { get; set; }
+    public string? ClinicName { get; set; }
+    public string? City { get; set; }
 }
 
 public class LoginRequest

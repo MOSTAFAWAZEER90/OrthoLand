@@ -89,7 +89,7 @@
 
             <div style="text-align:center;margin-top:1.5rem;">
                 <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">
-                    @L["Demo credentials:"] admin@orthoflow.ai / Admin@123
+                    @L["New doctor?"] <MudLink Href="/register" Style="font-weight:600;">@L["Create your practice account"]</MudLink>
                 </MudText>
             </div>
         </div>
@@ -209,11 +209,16 @@
             {
                 AuthStateProvider.NotifyAuthenticationStateChanged();
                 Snackbar.Add(L["Welcome back!"], Severity.Success);
-                Navigation.NavigateTo(ReturnUrl ?? "/", forceLoad: true);
+                // "/" is the public landing page: go to the user's own start page instead.
+                var home = result.User?.Role == UserRole.Patient ? "/portal" : "/dashboard";
+                var target = string.IsNullOrEmpty(ReturnUrl) || ReturnUrl == "/" || !ReturnUrl.StartsWith('/') || ReturnUrl.StartsWith("//") ? home : ReturnUrl;
+                Navigation.NavigateTo(target, forceLoad: true);
             }
             else
             {
-                Snackbar.Add(L["Invalid email or password"], Severity.Error);
+                // Show the server's reason (locked out, subscription ended, …) when it gave one.
+                var reason = AuthService.LastError;
+                Snackbar.Add(string.IsNullOrWhiteSpace(reason) ? L["Invalid email or password"] : L[reason], Severity.Error);
             }
         }
         catch (Exception ex)

@@ -210,6 +210,13 @@ public class ApiService : IApiService
             if (JsonNode.Parse(body) is not JsonObject o) return null;
             var message = o["message"]?.GetValue<string>() ?? o["title"]?.GetValue<string>();
             // Model validation errors: { errors: { Field: ["msg"] } }
+            // Identity's reasons (weak password, email taken …): { errors: ["msg", …] }
+            if (o["errors"] is JsonArray list && list.Count > 0)
+            {
+                var reasons = list.Select(e => e?.GetValueKind() == System.Text.Json.JsonValueKind.String ? e.GetValue<string>() : null)
+                                  .Where(m => !string.IsNullOrWhiteSpace(m)).ToList();
+                if (reasons.Count > 0) message = string.Join("\n", reasons);
+            }
             if (o["errors"] is JsonObject fields)
             {
                 var first = fields.Select(f => (f.Value as JsonArray)?.FirstOrDefault()?.GetValue<string>()).FirstOrDefault(m => m != null);

@@ -2,6 +2,8 @@
 
 <MudThemeProvider Theme="_theme" />
 <MudPopoverProvider />
+@* Without this the login/sign-up pages' messages (wrong password, …) were never shown. *@
+<MudSnackbarProvider />
 
 <MudRTLProvider RightToLeft="@L.IsArabic">
     <div style="min-height:100vh;background:var(--bg-primary);position:relative;">

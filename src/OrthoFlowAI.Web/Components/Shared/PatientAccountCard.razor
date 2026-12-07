@@ -1,0 +1,165 @@
+@inject IApiService ApiService
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+@* The patient's own login to the portal. The patient sees only their own file there;
+   the clinic keeps full access. Only clinic staff see this card. *@
+<MudCard Elevation="0" Class="patient-account-card"
+         Style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);margin-bottom:1.5rem;">
+    <MudCardContent>
+        <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;">
+            <div style="display:flex;gap:0.75rem;align-items:center;min-width:0;">
+                <MudIcon Icon="@Icons.Material.Filled.ManageAccounts" Style="color:var(--accent-primary);" />
+                <div style="min-width:0;">
+                    <MudText Typo="Typo.subtitle1" Style="font-weight:700;">@L["Patient account"]</MudText>
+                    @if (_info is null)
+                    {
+                        <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);">@L["Loading..."]</MudText>
+                    }
+                    else if (!_info.Exists)
+                    {
+                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@L["No login yet. Create one so the patient can see their appointments, photos and invoices."]</MudText>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);overflow-wrap:anywhere;">
+                            <span dir="ltr">@_info.Email</span> ·
+                            @(_info.IsActive ? L["Active"] : L["Stopped"])
+                            @if (_info.LastLoginAt is { } last)
+                            {
+                                <span> · @L["Last login"]: @last.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                            }
+                        </MudText>
+                    }
+                </div>
+            </div>
+            @if (_info is not null)
+            {
+                <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+                    @if (!_info.Exists || !_info.IsActive)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.PersonAdd"
+                                   OnClick="OpenCreate" Style="text-transform:none;">
+                            @(_info.Exists ? L["Turn on again"] : L["Create patient login"])
+                        </MudButton>
+                    }
+                    else
+                    {
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Key" OnClick="OpenReset" Style="text-transform:none;">@L["New password"]</MudButton>
+                        <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small" StartIcon="@Icons.Material.Filled.Block" OnClick="Disable" Style="text-transform:none;">@L["Stop login"]</MudButton>
+                    }
+                </div>
+            }
+        </div>
+
+        @if (_formOpen)
+        {
+            <div style="margin-top:1rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:0.75rem;align-items:start;">
+                @if (_mode == FormMode.Create && !_info!.Exists)
+                {
+                    <MudTextField @bind-Value="_email" Label="@L["Email address"]" Variant="Variant.Outlined" InputType="InputType.Email" Margin="Margin.Dense" />
+                }
+                <MudTextField @bind-Value="_password" Label="@L["Temporary password"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              HelperText="@L["Give it to the patient; they can change it after logging in."]"
+                              Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.Autorenew" OnAdornmentClick="Suggest"
+                              AdornmentAriaLabel="@L["Suggest a password"]" Style="font-family:monospace;" />
+                <div style="display:flex;gap:0.5rem;padding-top:0.25rem;">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="Save" Style="text-transform:none;">@L["Save"]</MudButton>
+                    <MudButton Variant="Variant.Text" OnClick="@(() => _formOpen = false)" Style="text-transform:none;">@L["Cancel"]</MudButton>
+                </div>
+            </div>
+        }
+    </MudCardContent>
+</MudCard>
+
+@code {
+    [Parameter, EditorRequired] public string PatientId { get; set; } = "";
+    [Parameter] public string? PatientEmail { get; set; }
+
+    private enum FormMode { Create, Reset }
+
+    // Letters that are easy to read aloud and copy (no 0/O, 1/l/I).
+    private static readonly string upper = "ABCDEFGHJKLMNPQRSTUVWXYZ", lower = "abcdefghijkmnpqrstuvwxyz", digits = "23456789", symbols = "@#$%&*!";
+
+    private PortalAccountInfo? _info;
+    private bool _formOpen;
+    private bool _busy;
+    private FormMode _mode;
+    private string? _email;
+    private string _password = "";
+
+    protected override async Task OnParametersSetAsync() => await Load();
+
+    private async Task Load() =>
+        _info = await ApiService.GetAsync<PortalAccountInfo>($"api/patients/{PatientId}/portal-account") ?? new PortalAccountInfo();
+
+    private void OpenCreate()
+    {
+        _mode = FormMode.Create;
+        _email = PatientEmail;
+        Suggest();
+        _formOpen = true;
+    }
+
+    private void OpenReset()
+    {
+        _mode = FormMode.Reset;
+        Suggest();
+        _formOpen = true;
+    }
+
+    /// <summary>A random password that meets the rules (upper, lower, digit, symbol).</summary>
+    private void Suggest()
+    {
+        Func<int, int> rng = System.Security.Cryptography.RandomNumberGenerator.GetInt32;
+        var chars = new List<char>
+        {
+            upper[rng(upper.Length)], lower[rng(lower.Length)], digits[rng(digits.Length)], symbols[rng(symbols.Length)]
+        };
+        var all = upper + lower + digits;
+        while (chars.Count < 10) chars.Add(all[rng(all.Length)]);
+        _password = new string(chars.OrderBy(_ => rng(1000)).ToArray());
+    }
+
+    private async Task Save()
+    {
+        _busy = true;
+        try
+        {
+            var endpoint = _mode == FormMode.Create
+                ? $"api/patients/{PatientId}/portal-account"
+                : $"api/patients/{PatientId}/portal-account/password";
+            var result = await ApiService.PostAsync<object>(endpoint, new { email = _email, password = _password });
+            if (result is null)
+            {
+                Snackbar.Add(Translate(ApiService.LastErrorMessage ?? "Something went wrong. Please try again."), Severity.Error);
+                return;
+            }
+            Snackbar.Add(_mode == FormMode.Create ? L["Patient login is ready. Give the patient their email and password."] : L["Password changed"], Severity.Success);
+            _formOpen = false;
+            await Load();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Disable()
+    {
+        var ok = await DialogService.ShowMessageBoxAsync(L["Stop login"], L["The patient won't be able to log in. Their file stays as it is."], yesText: L["Stop login"], cancelText: L["Cancel"]);
+        if (ok != true) return;
+        await ApiService.DeleteAsync<object>($"api/patients/{PatientId}/portal-account");
+        await Load();
+    }
+
+    private string Translate(string reasons) => string.Join(" ", reasons.Split('\n').Select(r => L[r]));
+
+    private sealed class PortalAccountInfo
+    {
+        public bool Exists { get; set; }
+        public string? Email { get; set; }
+        public bool IsActive { get; set; }
+        public DateTime? LastLoginAt { get; set; }
+    }
+}

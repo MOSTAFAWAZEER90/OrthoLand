@@ -256,7 +256,25 @@ public class SuperAdminClinicsController : ControllerBase
         if (request.PrimaryColor != null) clinic.PrimaryColor = request.PrimaryColor;
         if (request.SecondaryColor != null) clinic.SecondaryColor = request.SecondaryColor;
         if (request.SubscriptionPlan != null) clinic.SubscriptionPlan = request.SubscriptionPlan;
-        if (request.SubscriptionStatus != null) clinic.SubscriptionStatus = request.SubscriptionStatus;
+        if (request.SubscriptionStatus != null)
+        {
+            clinic.SubscriptionStatus = request.SubscriptionStatus;
+            // Logins check the subscription's end date: turning a clinic back to Active or
+            // Trial renews it for a month (so an expired trial really reopens).
+            if (Enum.TryParse<SubscriptionStatus>(request.SubscriptionStatus, out var newStatus))
+            {
+                var current = (await _unitOfWork.Subscriptions.FindAsync(x => x.ClinicId == clinic.Id && !x.IsDeleted))
+                    .OrderByDescending(x => x.EndDate).FirstOrDefault();
+                if (current != null)
+                {
+                    current.Status = newStatus;
+                    if (newStatus is SubscriptionStatus.Active or SubscriptionStatus.Trial
+                        && (current.EndDate is null || current.EndDate < DateTime.UtcNow.AddDays(1)))
+                        current.EndDate = DateTime.UtcNow.AddDays(30);
+                    _unitOfWork.Subscriptions.Update(current);
+                }
+            }
+        }
         if (request.Language != null) clinic.Language = request.Language;
         if (request.IsActive.HasValue) clinic.IsActive = request.IsActive.Value;
 

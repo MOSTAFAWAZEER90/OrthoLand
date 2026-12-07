@@ -86,6 +86,7 @@ public class StaffController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "SuperAdmin,ClinicOwner")] // managing the team is the owner's job
     [ProducesResponseType(typeof(ApiResponse<Staff>), StatusCodes.Status201Created)]
     public async Task<IActionResult> Create([FromBody] StaffDto request)
     {
@@ -151,6 +152,7 @@ public class StaffController : ControllerBase
     }
 
     [HttpPut("{id}")]
+    [Authorize(Roles = "SuperAdmin,ClinicOwner")] // managing the team is the owner's job
     public async Task<IActionResult> Update(string id, [FromBody] StaffUpdateDto request)
     {
         var staff = await _unitOfWork.Staff.GetByIdAsync(id);
@@ -170,6 +172,7 @@ public class StaffController : ControllerBase
     }
 
     [HttpDelete("{id}")]
+    [Authorize(Roles = "SuperAdmin,ClinicOwner")] // managing the team is the owner's job
     public async Task<IActionResult> Delete(string id)
     {
         var staff = await _unitOfWork.Staff.GetByIdAsync(id);

@@ -34,33 +34,25 @@ else
                 <StatCard Icon="@Icons.Material.Filled.People"
                           Value="@(_dashboard?.TotalPatients.ToString("N0") ?? "0")"
                           Label="@L["Total Patients"]"
-                          Color="primary"
-                          Trend="+12%"
-                          TrendUp="true" />
+                          Color="primary" />
             </MudItem>
             <MudItem xs="6" md="3">
                 <StatCard Icon="@Icons.Material.Filled.CalendarMonth"
                           Value="@(_dashboard?.TodayAppointments.ToString() ?? "0")"
                           Label="@L["Today's Appointments"]"
-                          Color="info"
-                          Trend="+3"
-                          TrendUp="true" />
+                          Color="info" />
             </MudItem>
             <MudItem xs="6" md="3">
                 <StatCard Icon="@Icons.Material.Filled.AttachMoney"
                           Value="@($"{_dashboard?.MonthlyRevenue ?? 0:N0} {L["EGP"]}")"
                           Label="@L["Monthly Revenue"]"
-                          Color="success"
-                          Trend="+8.2%"
-                          TrendUp="true" />
+                          Color="success" />
             </MudItem>
             <MudItem xs="6" md="3">
                 <StatCard Icon="@Icons.Material.Filled.MedicalServices"
                           Value="@(_dashboard?.CompletedTreatments.ToString() ?? "0")"
                           Label="@L["Active Treatments"]"
-                          Color="warning"
-                          Trend="-2%"
-                          TrendUp="false" />
+                          Color="warning" />
             </MudItem>
         </MudGrid>
 

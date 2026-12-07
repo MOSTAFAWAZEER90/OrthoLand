@@ -53,6 +53,10 @@ public class NotificationsController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>A user may open only their own notifications (the clinic owner and super admin: any).</summary>
+    private bool IsMine(Notification? n) =>
+        n != null && (n.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier) || User.IsInRole("SuperAdmin") || User.IsInRole("ClinicOwner"));
+
     /// <summary>
     /// Get a notification by ID
     /// </summary>
@@ -64,9 +68,9 @@ public class NotificationsController : ControllerBase
         _logger.LogInformation("Getting notification: {NotificationId}", id);
         var result = await _notificationService.GetByIdAsync(id);
 
-        if (!result.Success)
+        if (!result.Success || !IsMine(result.Data))
         {
-            return NotFound(result);
+            return NotFound(ApiResponse.FailResponse("Notification not found"));
         }
 
         return Ok(result);
@@ -127,6 +131,9 @@ public class NotificationsController : ControllerBase
     public async Task<IActionResult> MarkAsRead(string id)
     {
         _logger.LogInformation("Marking notification as read: {NotificationId}", id);
+        var existing = await _notificationService.GetByIdAsync(id);
+        if (!existing.Success || !IsMine(existing.Data))
+            return NotFound(ApiResponse.FailResponse("Notification not found"));
         var result = await _notificationService.MarkAsReadAsync(id);
 
         if (!result.Success)

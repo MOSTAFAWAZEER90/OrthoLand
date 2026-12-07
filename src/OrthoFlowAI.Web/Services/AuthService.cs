@@ -31,8 +31,47 @@ public class AuthService : IAuthService
         };
     }
 
+    public string? LastError { get; private set; }
+
+    public async Task<string?> SignUpAsync(RegisterRequest request)
+    {
+        try
+        {
+            var client = _httpClientFactory.CreateClient("OrthoFlowAI.Api");
+            var response = await client.PostAsJsonAsync("api/auth/register", request, _jsonOptions);
+            if (response.IsSuccessStatusCode) return null;
+
+            var content = await response.Content.ReadAsStringAsync();
+            using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(content) ? "{}" : content);
+            var root = doc.RootElement;
+            // Identity's own reasons (password too weak, …) are in "errors".
+            if (root.TryGetProperty("errors", out var errs) && errs.ValueKind == JsonValueKind.Array && errs.GetArrayLength() > 0)
+                return string.Join("\n", errs.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() : e.ToString()));
+            return ReadMessage(content) ?? "Registration failed.";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error during sign-up");
+            return "Registration failed.";
+        }
+    }
+
+    private static string? ReadMessage(string content)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(content);
+            return doc.RootElement.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.String ? m.GetString() : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     public async Task<AuthResponse?> LoginAsync(LoginRequest request)
     {
+        LastError = null;
         try
         {
             var client = _httpClientFactory.CreateClient("OrthoFlowAI.Api");
@@ -56,6 +95,7 @@ public class AuthService : IAuthService
             }
 
             _logger.LogWarning("Login failed: {StatusCode}", response.StatusCode);
+            LastError = ReadMessage(await response.Content.ReadAsStringAsync());
             return null;
         }
         catch (Exception ex)

@@ -31,11 +31,13 @@ public class RegisterRequest
     [MaxLength(20)]
     public string? Phone { get; set; }
 
-    [Required]
-    public UserRole Role { get; set; }
+    // A sign-up always opens a new practice owned by the doctor: there is no role or
+    // clinic to choose here (anyone could have made themselves SuperAdmin before).
+    [MaxLength(200)]
+    public string? ClinicName { get; set; }
 
-    public string? ClinicId { get; set; }
-    public string? BranchId { get; set; }
+    [MaxLength(100)]
+    public string? City { get; set; }
 }
 
 public class LoginRequest

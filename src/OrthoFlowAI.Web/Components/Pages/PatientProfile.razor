@@ -83,6 +83,8 @@ else
         </div>
     </MudCard>
 
+    <PatientAccountCard PatientId="@_patient.Id" PatientEmail="@_patient.Email" />
+
     <MudTabs @bind-ActivePanelIndex="_activeTab" Elevation="0"
              Style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);">
         <MudTabPanel Text="@L["Overview"]" Icon="@Icons.Material.Filled.Dashboard">

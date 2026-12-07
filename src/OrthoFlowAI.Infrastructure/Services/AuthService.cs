@@ -91,6 +91,142 @@ public class AuthService : IAuthService
         return ApiResponse<AuthResult>.SuccessResponse(token, "Registration successful.");
     }
 
+    public const int TrialDays = 14;
+    public const string ClinicStoppedMessage = "This clinic's account is stopped. Contact the administrator.";
+    public const string SubscriptionEndedMessage = "The clinic's subscription has ended. Contact the administrator to renew it.";
+
+    /// <summary>
+    /// Each doctor who signs up gets a practice of their own: a new clinic (so no other
+    /// clinic can see their patients), a main branch, a doctor profile and a free trial.
+    /// The role is always ClinicOwner; nothing in the request can pick another role or clinic.
+    /// </summary>
+    public async Task<ApiResponse<AuthResult>> SignUpDoctorAsync(DoctorSignUp request)
+    {
+        var email = request.Email?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(request.FirstName) || string.IsNullOrWhiteSpace(request.Password))
+            return ApiResponse<AuthResult>.FailResponse("Name, email and password are required.");
+
+        if (await _userManager.FindByEmailAsync(email) is not null)
+            return ApiResponse<AuthResult>.FailResponse("A user with this email already exists.");
+
+        // Check the password before creating anything, so a weak one leaves no empty clinic behind.
+        var probe = new ApplicationIdentityUser { UserName = email, Email = email };
+        var passwordErrors = new List<string>();
+        foreach (var validator in _userManager.PasswordValidators)
+        {
+            var r = await validator.ValidateAsync(_userManager, probe, request.Password);
+            if (!r.Succeeded) passwordErrors.AddRange(r.Errors.Select(e => e.Description));
+        }
+        if (passwordErrors.Count > 0)
+            return ApiResponse<AuthResult>.FailResponse("Registration failed.", passwordErrors);
+
+        var now = DateTime.UtcNow;
+        var fullName = $"{request.FirstName.Trim()} {request.LastName?.Trim()}".Trim();
+        var clinic = new Clinic
+        {
+            Name = string.IsNullOrWhiteSpace(request.ClinicName) ? $"Dr. {fullName}" : request.ClinicName.Trim(),
+            Email = email,
+            Phone = request.Phone,
+            City = request.City,
+            Country = "Egypt",
+            Language = "Arabic",
+            PrimaryColor = "#6366f1",
+            SecondaryColor = "#06b6d4",
+            SubscriptionPlan = nameof(SubscriptionPlan.Starter),
+            SubscriptionStatus = nameof(SubscriptionStatus.Trial),
+            IsActive = true,
+            CreatedAt = now,
+            CreatedBy = "self-signup"
+        };
+        _db.Clinics.Add(clinic);
+        var branch = new Branch { ClinicId = clinic.Id, Name = clinic.Name, Phone = request.Phone, Email = email, IsMainBranch = true, CreatedAt = now };
+        _db.Branches.Add(branch);
+        _db.Subscriptions.Add(new Subscription
+        {
+            ClinicId = clinic.Id,
+            Plan = SubscriptionPlan.Starter,
+            Status = SubscriptionStatus.Trial,
+            BillingPeriod = BillingPeriod.Monthly,
+            Amount = 99,
+            StartDate = now,
+            TrialEndsAt = now.AddDays(TrialDays),
+            EndDate = now.AddDays(TrialDays),
+            MaxPatients = 300,
+            MaxStaff = 2,
+            MaxBranches = 1,
+            CreatedAt = now,
+            CreatedBy = "self-signup"
+        });
+        await _db.SaveChangesAsync();
+
+        var registered = await RegisterAsync(new RegisterRequest
+        {
+            Email = email,
+            Password = request.Password,
+            FirstName = request.FirstName.Trim(),
+            LastName = request.LastName?.Trim() ?? string.Empty,
+            Phone = request.Phone,
+            Role = nameof(UserRole.ClinicOwner)
+        }, clinic.Id);
+
+        if (!registered.Success || registered.Data is null)
+        {
+            // Don't leave an empty practice behind.
+            _db.Remove(branch);
+            _db.Remove(clinic);
+            _db.Subscriptions.RemoveRange(_db.Subscriptions.IgnoreQueryFilters().Where(x => x.ClinicId == clinic.Id));
+            await _db.SaveChangesAsync();
+            return registered;
+        }
+
+        var userId = registered.Data.User.Id;
+        var identityUser = await _userManager.FindByIdAsync(userId);
+        if (identityUser is not null)
+        {
+            identityUser.BranchId = branch.Id;
+            await _userManager.UpdateAsync(identityUser);
+        }
+        _db.Doctors.Add(new Doctor { ClinicId = clinic.Id, UserId = userId, IsAcceptingPatients = true, CreatedAt = now, CreatedBy = userId });
+        await _db.SaveChangesAsync();
+
+        _logger.LogInformation("Doctor signed up: {Email}, new clinic {ClinicId}", email, clinic.Id);
+        return registered;
+    }
+
+    /// <summary>
+    /// Null when the user's clinic may be used; otherwise the reason it can't. A trial
+    /// or unpaid period whose end date passed is marked Expired here.
+    /// </summary>
+    private async Task<string?> ClinicAccessProblemAsync(ApplicationIdentityUser user)
+    {
+        if (user.Role == nameof(UserRole.SuperAdmin) || string.IsNullOrEmpty(user.ClinicId))
+            return null;
+
+        var clinic = await _db.Clinics.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.Id == user.ClinicId);
+        if (clinic is null || clinic.IsDeleted || !clinic.IsActive)
+            return ClinicStoppedMessage;
+
+        if (clinic.SubscriptionStatus is nameof(SubscriptionStatus.Expired) or nameof(SubscriptionStatus.Cancelled) or nameof(SubscriptionStatus.Suspended))
+            return SubscriptionEndedMessage;
+
+        if (clinic.SubscriptionStatus is nameof(SubscriptionStatus.Trial) or nameof(SubscriptionStatus.PastDue))
+        {
+            var latest = await _db.Subscriptions.IgnoreQueryFilters()
+                .Where(x => x.ClinicId == clinic.Id && !x.IsDeleted)
+                .OrderByDescending(x => x.EndDate)
+                .FirstOrDefaultAsync();
+            if (latest?.EndDate is { } end && end < DateTime.UtcNow)
+            {
+                clinic.SubscriptionStatus = nameof(SubscriptionStatus.Expired);
+                latest.Status = SubscriptionStatus.Expired;
+                await _db.SaveChangesAsync();
+                return SubscriptionEndedMessage;
+            }
+        }
+
+        return null;
+    }
+
     public async Task<ApiResponse<AuthResult>> LoginAsync(LoginRequest request)
     {
         var validationResult = await _userManager.ValidateAndSignInAsync(request.Email, request.Password);
@@ -99,6 +235,10 @@ public class AuthService : IAuthService
             return ApiResponse<AuthResult>.FailResponse(
                 validationResult.IdentityResult.Errors.FirstOrDefault()?.Description ?? "Invalid credentials.");
         }
+
+        var problem = await ClinicAccessProblemAsync(validationResult.User);
+        if (problem is not null)
+            return ApiResponse<AuthResult>.FailResponse(problem);
 
         var token = await GenerateJwtTokenAsync(validationResult.User);
 
@@ -136,6 +276,10 @@ public class AuthService : IAuthService
         var user = await _userManager.FindByIdAsync(stored.UserId);
         if (user is null || !user.IsActive)
             return ApiResponse<AuthResult>.FailResponse("User not found or deactivated.");
+
+        var problem = await ClinicAccessProblemAsync(user);
+        if (problem is not null)
+            return ApiResponse<AuthResult>.FailResponse(problem);
 
         var result = await GenerateJwtTokenAsync(user);
         stored.RevokedAt = now;
