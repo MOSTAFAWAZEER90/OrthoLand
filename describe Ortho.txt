@@ -32,10 +32,8 @@ OrthoFlowAI/
 │   ├── OrthoFlowAI.Application/      - Business logic (DTOs, validators, mappings)
 │   ├── OrthoFlowAI.Infrastructure/   - Data access, external services
 │   ├── OrthoFlowAI.Api/             - REST API (ASP.NET Core)
-│   └── OrthoFlowAI.Web/            - Blazor Server UI (MudBlazor)
-├── docker-compose.yml
-├── .env.example
-└── .dockerignore
+│   └── OrthoFlowAI.Web/            - Blazor Server UI (MudBlazor); also hosts the API (one site)
+└── tests/OrthoFlowAI.Tests/        - xUnit tests
 ```
 
 ### Domain Layer (21 Entities)
@@ -135,9 +133,8 @@ All entities are fully implemented with proper relationships:
 
 ### Database & Deployment
 - **Seed Data:** SuperAdmin, demo clinic, 2 doctors, receptionist, 5 patients, appointments, invoices, inventory
-- **Docker Compose:** API + Web + PostgreSQL 16 + Redis 7
-- **Dockerfiles:** Multi-stage builds for both API and Web
-- **.env.example:** All environment variables documented
+- **Database:** SQL Server (LocalDB in development)
+- **Hosting:** published from Visual Studio (Web Deploy) to Windows/IIS hosting as one site (no Docker)
 
 ---
 
@@ -159,10 +156,9 @@ Jwt__SecretKey and connection string.
 
 ### Prerequisites
 - .NET 10 SDK
-- PostgreSQL (local or Docker)
-- Redis (local or Docker)
+- SQL Server LocalDB (comes with Visual Studio)
 
-### Option A: Without Docker
+### Run
 ```bash
 cd C:\Users\mando\Desktop\TASK_4_Cli
 
@@ -171,11 +167,6 @@ dotnet run --project src\OrthoFlowAI.Api
 
 # In another terminal, run the Web (port 5000)
 dotnet run --project src\OrthoFlowAI.Web
-```
-
-### Option B: With Docker
-```bash
-docker-compose up -d
 ```
 
 ### Important Notes
@@ -393,7 +384,7 @@ docker-compose up -d
 
 ### Step 1: Get Database Working
 ```bash
-# Install PostgreSQL locally or use Docker
+# SQL Server LocalDB is used in development
 # Update connection string in src/OrthoFlowAI.Api/appsettings.json
 # Run the API - it auto-migrates and seeds data
 dotnet run --project src\OrthoFlowAI.Api
@@ -484,7 +475,7 @@ See `.env.example` for the complete list. Key variables:
 | Infrastructure | 18 | DbContext, repos, services, identity, redis, seed |
 | Api | 14 | Controllers, middleware, hubs, Program.cs |
 | Web | 26 | Pages, layout, shared, services, auth, CSS |
-| Config | 7 | Docker, env, appsettings |
+| Config | 5 | appsettings, CI |
 | **Total** | **105+** | Production-quality code |
 
 ---
