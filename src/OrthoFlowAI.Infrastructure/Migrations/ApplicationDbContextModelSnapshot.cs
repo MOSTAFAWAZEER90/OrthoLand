@@ -747,6 +747,138 @@ namespace OrthoFlowAI.Infrastructure.Migrations
                     b.ToTable("clinics", (string)null);
                 });
 
+            modelBuilder.Entity("OrthoFlowAI.Domain.Entities.ClinicMessagingSettings", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AppointmentReminder1Day")
+                        .HasColumnType("bit")
+                        .HasColumnName("appointment_reminder_1_day");
+
+                    b.Property<bool>("AppointmentReminder2Hours")
+                        .HasColumnType("bit")
+                        .HasColumnName("appointment_reminder_2_hours");
+
+                    b.Property<bool>("AppointmentReminder3Days")
+                        .HasColumnType("bit")
+                        .HasColumnName("appointment_reminder_3_days");
+
+                    b.Property<bool>("AppointmentReminder7Days")
+                        .HasColumnType("bit")
+                        .HasColumnName("appointment_reminder_7_days");
+
+                    b.Property<string>("AppointmentReminderTemplate")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("appointment_reminder_template");
+
+                    b.Property<bool>("BirthdayGreetings")
+                        .HasColumnType("bit")
+                        .HasColumnName("birthday_greetings");
+
+                    b.Property<string>("ClinicId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("clinic_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("InstallmentDueSoonTemplate")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("installment_due_soon_template");
+
+                    b.Property<string>("InstallmentOverdueTemplate")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("installment_overdue_template");
+
+                    b.Property<bool>("InstallmentReminders")
+                        .HasColumnType("bit")
+                        .HasColumnName("installment_reminders");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<DateTime?>("LastTestAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("last_test_at");
+
+                    b.Property<string>("LastTestMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("last_test_message");
+
+                    b.Property<bool?>("LastTestSucceeded")
+                        .HasColumnType("bit")
+                        .HasColumnName("last_test_succeeded");
+
+                    b.Property<bool>("MissedAppointmentFollowUp")
+                        .HasColumnType("bit")
+                        .HasColumnName("missed_appointment_follow_up");
+
+                    b.Property<bool>("MonthlyProgressReport")
+                        .HasColumnType("bit")
+                        .HasColumnName("monthly_progress_report");
+
+                    b.Property<string>("PaymentReceivedTemplate")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("payment_received_template");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("updated_by");
+
+                    b.Property<bool>("WeeklyTreatmentTips")
+                        .HasColumnType("bit")
+                        .HasColumnName("weekly_treatment_tips");
+
+                    b.Property<string>("WhatsAppAccessTokenEncrypted")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)")
+                        .HasColumnName("whatsapp_access_token_encrypted");
+
+                    b.Property<string>("WhatsAppBusinessAccountId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("whatsapp_business_account_id");
+
+                    b.Property<string>("WhatsAppDisplayNumber")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasColumnName("whatsapp_display_number");
+
+                    b.Property<bool>("WhatsAppEnabled")
+                        .HasColumnType("bit")
+                        .HasColumnName("whatsapp_enabled");
+
+                    b.Property<string>("WhatsAppPhoneNumberId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("whatsapp_phone_number_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId")
+                        .IsUnique();
+
+                    b.ToTable("clinic_messaging_settings", (string)null);
+                });
+
             modelBuilder.Entity("OrthoFlowAI.Domain.Entities.Doctor", b =>
                 {
                     b.Property<string>("Id")
@@ -2658,6 +2790,17 @@ namespace OrthoFlowAI.Infrastructure.Migrations
                     b.Navigation("Receiver");
 
                     b.Navigation("Sender");
+                });
+
+            modelBuilder.Entity("OrthoFlowAI.Domain.Entities.ClinicMessagingSettings", b =>
+                {
+                    b.HasOne("OrthoFlowAI.Domain.Entities.Clinic", "Clinic")
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.ClientCascade)
+                        .IsRequired();
+
+                    b.Navigation("Clinic");
                 });
 
             modelBuilder.Entity("OrthoFlowAI.Domain.Entities.Doctor", b =>

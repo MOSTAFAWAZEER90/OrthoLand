@@ -1,4 +1,4 @@
-using System.Net.Http.Json;
+﻿using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -66,10 +66,26 @@ public sealed class LogWhatsAppSender(ILogger<LogWhatsAppSender> logger) : IWhat
 }
 
 /// <summary>WhatsApp Business Cloud API (graph.facebook.com/{version}/{phone-number-id}/messages).</summary>
-public sealed class MetaWhatsAppSender(HttpClient http, IOptions<WhatsAppSettings> options, ILogger<MetaWhatsAppSender> logger)
-    : IWhatsAppSender
+public sealed class MetaWhatsAppSender : IWhatsAppSender
 {
-    private readonly MetaWhatsAppSettings _meta = options.Value.Meta;
+    private readonly HttpClient http;
+    private readonly ILogger logger;
+    private readonly MetaWhatsAppSettings _meta;
+
+    /// <summary>Site-wide account from configuration (WhatsApp:Meta).</summary>
+    public MetaWhatsAppSender(HttpClient http, IOptions<WhatsAppSettings> options, ILogger<MetaWhatsAppSender> logger)
+        : this(http, options.Value.Meta, logger) { }
+
+    private MetaWhatsAppSender(HttpClient http, MetaWhatsAppSettings meta, ILogger logger)
+    {
+        this.http = http;
+        _meta = meta;
+        this.logger = logger;
+    }
+
+    /// <summary>A clinic's own WhatsApp Business account.</summary>
+    public static MetaWhatsAppSender ForAccount(HttpClient http, MetaWhatsAppSettings meta, ILogger logger) =>
+        new(http, meta, logger);
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(_meta.PhoneNumberId) && !string.IsNullOrWhiteSpace(_meta.AccessToken);
 
@@ -94,7 +110,10 @@ public sealed class MetaWhatsAppSender(HttpClient http, IOptions<WhatsAppSetting
 
             var error = await response.Content.ReadAsStringAsync(ct);
             logger.LogWarning("WhatsApp Cloud API returned {Status}: {Error}", (int)response.StatusCode, error);
-            return ApiResponse.FailResponse($"WhatsApp error {(int)response.StatusCode}");
+            var reason = MetaErrorMessage(error);
+            return ApiResponse.FailResponse(reason is null
+                ? $"WhatsApp error {(int)response.StatusCode}"
+                : $"WhatsApp error {(int)response.StatusCode}: {reason}");
         }
         catch (HttpRequestException ex)
         {
@@ -103,17 +122,31 @@ public sealed class MetaWhatsAppSender(HttpClient http, IOptions<WhatsAppSetting
         }
     }
 
+    /// <summary>Meta's human-readable reason ({"error":{"message":...}}), so the clinic sees why it failed.</summary>
+    public static string? MetaErrorMessage(string body)
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(body);
+            if (doc.RootElement.TryGetProperty("error", out var e) && e.TryGetProperty("message", out var m))
+            {
+                var text = m.GetString();
+                return string.IsNullOrWhiteSpace(text) ? null : text.Length > 300 ? text[..300] : text;
+            }
+        }
+        catch (System.Text.Json.JsonException) { }
+        return null;
+    }
+
     /// <summary>Template message when one is configured for the kind, otherwise plain text.</summary>
     public static object BuildPayload(string to, PatientMessage message, MetaWhatsAppSettings meta)
     {
         if (meta.Templates.TryGetValue(message.Kind.ToString(), out var template) && !string.IsNullOrWhiteSpace(template))
         {
-            return new
-            {
-                messaging_product = "whatsapp",
-                to,
-                type = "template",
-                template = new
+            // A template without placeholders (e.g. hello_world) must be sent without components.
+            object templateBody = message.TemplateParameters.Count == 0
+                ? new { name = template, language = new { code = message.Language } }
+                : new
                 {
                     name = template,
                     language = new { code = message.Language },
@@ -125,8 +158,8 @@ public sealed class MetaWhatsAppSender(HttpClient http, IOptions<WhatsAppSetting
                             parameters = message.TemplateParameters.Select(p => new { type = "text", text = p }).ToArray(),
                         },
                     },
-                },
-            };
+                };
+            return new { messaging_product = "whatsapp", to, type = "template", template = templateBody };
         }
 
         return new

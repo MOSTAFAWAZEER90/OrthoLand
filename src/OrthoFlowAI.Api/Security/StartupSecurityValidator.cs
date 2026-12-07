@@ -17,6 +17,7 @@ public static class StartupSecurityValidator
         "OrthoFlowAI_DEV_ONLY_Key_NotForProduction_0123456789",
         "OrthoFlowAI_DevSecretKey_2024_MustBe32Chars!!",
         "CHANGE_ME_generate_with_openssl_rand_base64_64",
+        "OrthoFlowAI_DEV_ONLY_EncryptionKey_NotForProduction_0123456789",
     };
 
     public static IReadOnlyList<string> Validate(IConfiguration configuration, bool isDevelopment)
@@ -40,6 +41,18 @@ public static class StartupSecurityValidator
         var signingKey = configuration["Storage:UrlSigningKey"];
         if (!isDevelopment && !string.IsNullOrEmpty(signingKey) && PublicKeys.Contains(signingKey))
             errors.Add("Storage:UrlSigningKey uses a value that is published in the repository.");
+
+        // Encrypts secrets stored in the database (clinics' WhatsApp tokens).
+        var encryptionKey = configuration["Security:EncryptionKey"];
+        if (!isDevelopment)
+        {
+            if (string.IsNullOrWhiteSpace(encryptionKey))
+                errors.Add("Security:EncryptionKey is not set (used to encrypt clinics' WhatsApp tokens). Generate one with openssl rand -base64 48.");
+            else if (Encoding.UTF8.GetByteCount(encryptionKey) < MinJwtKeyBytes)
+                errors.Add($"Security:EncryptionKey must be at least {MinJwtKeyBytes} bytes.");
+            else if (PublicKeys.Contains(encryptionKey))
+                errors.Add("Security:EncryptionKey uses a value that is published in the repository.");
+        }
 
         if (string.IsNullOrWhiteSpace(configuration.GetConnectionString("DefaultConnection")))
             errors.Add("ConnectionStrings:DefaultConnection is not set.");

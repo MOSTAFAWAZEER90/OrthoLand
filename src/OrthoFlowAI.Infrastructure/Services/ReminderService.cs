@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Hangfire;
@@ -23,13 +23,16 @@ public class ReminderService : IReminderService
     private readonly INotificationChannelFactory _channelFactory;
     private readonly ILogger<ReminderService> _logger;
     private readonly ApplicationDbContext _context;
+    private readonly IClinicMessaging _clinicMessaging;
 
     public ReminderService(
         IUnitOfWork unitOfWork,
         INotificationChannelFactory channelFactory,
         ILogger<ReminderService> logger,
-        ApplicationDbContext context)
+        ApplicationDbContext context,
+        IClinicMessaging clinicMessaging)
     {
+        _clinicMessaging = clinicMessaging;
         _unitOfWork = unitOfWork;
         _channelFactory = channelFactory;
         _logger = logger;
@@ -90,6 +93,17 @@ public class ReminderService : IReminderService
 
                 if (shouldRemind && appointment.Patient != null)
                 {
+                    // Each clinic chooses which appointment reminders it sends.
+                    var prefs = await _clinicMessaging.GetSettingsAsync(appointment.ClinicId);
+                    var wanted = reminderType switch
+                    {
+                        "7_days" => prefs.AppointmentReminder7Days,
+                        "3_days" => prefs.AppointmentReminder3Days,
+                        "1_day" => prefs.AppointmentReminder1Day,
+                        _ => prefs.AppointmentReminder2Hours,
+                    };
+                    if (!wanted) continue;
+
                     var patient = appointment.Patient;
                     var doctorName = appointment.Doctor?.User != null
                         ? $"{appointment.Doctor.User.FirstName} {appointment.Doctor.User.LastName}"
@@ -163,7 +177,8 @@ public class ReminderService : IReminderService
                 appointment.UpdatedAt = DateTime.UtcNow;
                 _unitOfWork.Appointments.Update(appointment);
 
-                if (appointment.Patient != null)
+                if (appointment.Patient != null
+                    && (await _clinicMessaging.GetSettingsAsync(appointment.ClinicId)).MissedAppointmentFollowUp)
                 {
                     var doctorName = appointment.Doctor?.User != null 
                         ? $"Dr. {appointment.Doctor.User.FirstName} {appointment.Doctor.User.LastName}" 
@@ -211,7 +226,7 @@ public class ReminderService : IReminderService
             foreach (var patient in patients)
             {
                 // Check if monthly report is due (simplified: first day of month)
-                if (DateTime.UtcNow.Day == 1)
+                if (DateTime.UtcNow.Day == 1 && (await _clinicMessaging.GetSettingsAsync(patient.ClinicId)).MonthlyProgressReport)
                 {
                     var message = $"Your monthly treatment progress report is ready. Please check your portal for details.";
                     var subject = "Monthly Treatment Report";
@@ -263,6 +278,7 @@ public class ReminderService : IReminderService
             {
                 var patient = inst.Invoice?.Patient;
                 if (patient == null) continue;
+                if (!(await _clinicMessaging.GetSettingsAsync(inst.ClinicId)).InstallmentReminders) continue;
                 var clinic = await GetClinicAsync(patient.ClinicId);
                 var overdue = inst.DueDate < today;
 
@@ -310,6 +326,7 @@ public class ReminderService : IReminderService
             foreach (var invoice in invoices)
             {
                 if (invoice.Patient == null) continue;
+                if (!(await _clinicMessaging.GetSettingsAsync(invoice.ClinicId)).InstallmentReminders) continue;
 
                 var recentlyReminded = await _context.Notifications.AnyAsync(n =>
                     n.RelatedEntityId == invoice.Id && n.Type == NotificationType.PaymentDue && n.CreatedAt >= weekAgo);
@@ -369,6 +386,7 @@ public class ReminderService : IReminderService
 
             foreach (var patient in patients)
             {
+                if (!(await _clinicMessaging.GetSettingsAsync(patient.ClinicId)).BirthdayGreetings) continue;
                 var message = $"Happy Birthday {patient.FirstName}! 🎉 Wishing you a wonderful day and a healthy smile all year long!";
                 var subject = "Happy Birthday!";
 
@@ -413,7 +431,8 @@ public class ReminderService : IReminderService
             foreach (var patient in patients)
             {
                 // Simplified: send weekly treatment reminder
-                if (DateTime.UtcNow.DayOfWeek == DayOfWeek.Monday)
+                if (DateTime.UtcNow.DayOfWeek == DayOfWeek.Monday
+                    && (await _clinicMessaging.GetSettingsAsync(patient.ClinicId)).WeeklyTreatmentTips)
                 {
                     var message = $"Weekly reminder: Don't forget to wear your rubber bands as prescribed and maintain good oral hygiene! 🦷";
                     var subject = "Weekly Treatment Reminder";
@@ -486,9 +505,14 @@ public class ReminderService : IReminderService
                         if (!string.IsNullOrEmpty(patient.Phone))
                         {
                             recipient = patient.Phone;
+                            // clinic_id: sent from the clinic's own WhatsApp number when it connected one.
                             metadata = structured != null
-                                ? WhatsAppNotificationChannel.ToMetadata(structured)
-                                : new Dictionary<string, string> { ["channel"] = "whatsapp" };
+                                ? WhatsAppNotificationChannel.ToMetadata(structured, patient.ClinicId)
+                                : new Dictionary<string, string>
+                                {
+                                    ["channel"] = "whatsapp",
+                                    [WhatsAppNotificationChannel.ClinicIdKey] = patient.ClinicId,
+                                };
                         }
                         break;
                     case NotificationChannel.SMS:

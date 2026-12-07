@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OrthoFlowAI.Application.Services;
 
@@ -31,6 +31,11 @@ public static class WhatsAppServiceCollectionExtensions
                 services.AddSingleton<IWhatsAppSender, DisabledWhatsAppSender>();
                 break;
         }
+
+        // Clinics that connected their own WhatsApp Business number.
+        services.AddHttpClient(ClinicMessaging.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddSingleton<OrthoFlowAI.Infrastructure.Security.ISecretProtector, OrthoFlowAI.Infrastructure.Security.AesGcmSecretProtector>();
+        services.AddScoped<IClinicMessaging, ClinicMessaging>();
 
         services.AddScoped<INotificationChannel, WhatsAppNotificationChannel>();
         return services;

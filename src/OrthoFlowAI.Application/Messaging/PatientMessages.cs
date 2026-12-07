@@ -9,6 +9,8 @@ public enum PatientMessageKind
     InstallmentDueSoon,
     InstallmentOverdue,
     PaymentReceived,
+    /// <summary>"Test the connection" from the clinic settings (Meta's built-in hello_world template).</summary>
+    ConnectionTest,
 }
 
 /// <summary>
