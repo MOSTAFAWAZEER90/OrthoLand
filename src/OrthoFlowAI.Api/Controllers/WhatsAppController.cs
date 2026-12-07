@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -34,15 +34,15 @@ public class WhatsAppMessageResponse
 public class WhatsAppController : ControllerBase
 {
     private readonly ApplicationDbContext _db;
-    private readonly IWhatsAppSender _sender;
+    private readonly IClinicMessaging _clinics;
     private readonly WhatsAppSettings _settings;
     private readonly ILogger<WhatsAppController> _logger;
 
-    public WhatsAppController(ApplicationDbContext db, IWhatsAppSender sender, IOptions<WhatsAppSettings> settings,
+    public WhatsAppController(ApplicationDbContext db, IClinicMessaging clinics, IOptions<WhatsAppSettings> settings,
         ILogger<WhatsAppController> logger)
     {
         _db = db;
-        _sender = sender;
+        _clinics = clinics;
         _settings = settings.Value;
         _logger = logger;
     }
@@ -51,7 +51,7 @@ public class WhatsAppController : ControllerBase
     public async Task<IActionResult> AppointmentMessage(string id)
     {
         var built = await BuildAppointmentAsync(id);
-        return built is null ? NotFound(ApiResponse.FailResponse("Appointment not found")) : Ok(Wrap(built.Value));
+        return built is null ? NotFound(ApiResponse.FailResponse("Appointment not found")) : Ok(await WrapAsync(built.Value));
     }
 
     [HttpPost("appointments/{id}/send")]
@@ -65,7 +65,7 @@ public class WhatsAppController : ControllerBase
     public async Task<IActionResult> InvoiceMessage(string id)
     {
         var built = await BuildInvoiceAsync(id);
-        return built is null ? NotFound(ApiResponse.FailResponse("Invoice not found or nothing is due")) : Ok(Wrap(built.Value));
+        return built is null ? NotFound(ApiResponse.FailResponse("Invoice not found or nothing is due")) : Ok(await WrapAsync(built.Value));
     }
 
     [HttpPost("invoices/{id}/send")]
@@ -122,26 +122,28 @@ public class WhatsAppController : ControllerBase
         return (invoice.Patient, msg);
     }
 
-    private ApiResponse<WhatsAppMessageResponse> Wrap((Patient Patient, PatientMessage Message) built) =>
+    private async Task<ApiResponse<WhatsAppMessageResponse>> WrapAsync((Patient Patient, PatientMessage Message) built) =>
         ApiResponse<WhatsAppMessageResponse>.SuccessResponse(new WhatsAppMessageResponse
         {
             PatientName = $"{built.Patient.FirstName} {built.Patient.LastName}",
             Phone = PhoneNumbers.ToE164(built.Patient.Phone, _settings.DefaultCountryCode),
             Message = built.Message.Text,
             ClickToChatUrl = WhatsAppLinks.ClickToChat(built.Patient.Phone, built.Message.Text, _settings.DefaultCountryCode),
-            CanSendAutomatically = _sender.IsConfigured,
+            CanSendAutomatically = (await _clinics.GetSenderAsync(built.Patient.ClinicId)).IsConfigured,
         });
 
     private async Task<IActionResult> SendAsync((Patient Patient, PatientMessage Message) built)
     {
-        if (!_sender.IsConfigured)
+        // The clinic's own WhatsApp Business number when connected, else the site-wide provider.
+        var sender = await _clinics.GetSenderAsync(built.Patient.ClinicId);
+        if (!sender.IsConfigured)
             return BadRequest(ApiResponse.FailResponse("WhatsApp sending is not configured. Use the click-to-chat link instead."));
 
         var to = PhoneNumbers.ToInternationalDigits(built.Patient.Phone, _settings.DefaultCountryCode);
         if (to is null)
             return BadRequest(ApiResponse.FailResponse("The patient has no valid mobile number."));
 
-        var result = await _sender.SendAsync(to, built.Message, HttpContext.RequestAborted);
+        var result = await sender.SendAsync(to, built.Message, HttpContext.RequestAborted);
         _logger.LogInformation("Manual WhatsApp {Kind} to patient {PatientId}: {Success}", built.Message.Kind, built.Patient.Id, result.Success);
         return result.Success ? Ok(result) : BadRequest(result);
     }

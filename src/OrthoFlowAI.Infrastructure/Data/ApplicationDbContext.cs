@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +34,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Installment> Installments => Set<Installment>();
+    public DbSet<ClinicMessagingSettings> ClinicMessagingSettings => Set<ClinicMessagingSettings>();
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<PainReport> PainReports => Set<PainReport>();
@@ -587,6 +588,44 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
                 .WithMany()
                 .HasForeignKey(x => x.ClinicId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ClinicMessagingSettings>(e =>
+        {
+            e.ToTable("clinic_messaging_settings");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.ClinicId).HasColumnName("clinic_id").IsRequired();
+            e.Property(x => x.WhatsAppEnabled).HasColumnName("whatsapp_enabled");
+            e.Property(x => x.WhatsAppPhoneNumberId).HasColumnName("whatsapp_phone_number_id").HasMaxLength(64);
+            e.Property(x => x.WhatsAppBusinessAccountId).HasColumnName("whatsapp_business_account_id").HasMaxLength(64);
+            e.Property(x => x.WhatsAppDisplayNumber).HasColumnName("whatsapp_display_number").HasMaxLength(32);
+            e.Property(x => x.WhatsAppAccessTokenEncrypted).HasColumnName("whatsapp_access_token_encrypted").HasMaxLength(2048);
+            e.Property(x => x.AppointmentReminderTemplate).HasColumnName("appointment_reminder_template").HasMaxLength(128);
+            e.Property(x => x.InstallmentDueSoonTemplate).HasColumnName("installment_due_soon_template").HasMaxLength(128);
+            e.Property(x => x.InstallmentOverdueTemplate).HasColumnName("installment_overdue_template").HasMaxLength(128);
+            e.Property(x => x.PaymentReceivedTemplate).HasColumnName("payment_received_template").HasMaxLength(128);
+            e.Property(x => x.LastTestAt).HasColumnName("last_test_at");
+            e.Property(x => x.LastTestSucceeded).HasColumnName("last_test_succeeded");
+            e.Property(x => x.LastTestMessage).HasColumnName("last_test_message").HasMaxLength(500);
+            e.Property(x => x.AppointmentReminder7Days).HasColumnName("appointment_reminder_7_days");
+            e.Property(x => x.AppointmentReminder3Days).HasColumnName("appointment_reminder_3_days");
+            e.Property(x => x.AppointmentReminder1Day).HasColumnName("appointment_reminder_1_day");
+            e.Property(x => x.AppointmentReminder2Hours).HasColumnName("appointment_reminder_2_hours");
+            e.Property(x => x.InstallmentReminders).HasColumnName("installment_reminders");
+            e.Property(x => x.MissedAppointmentFollowUp).HasColumnName("missed_appointment_follow_up");
+            e.Property(x => x.BirthdayGreetings).HasColumnName("birthday_greetings");
+            e.Property(x => x.WeeklyTreatmentTips).HasColumnName("weekly_treatment_tips");
+            e.Property(x => x.MonthlyProgressReport).HasColumnName("monthly_progress_report");
+            e.Property(x => x.CreatedAt).HasColumnName("created_at");
+            e.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+            e.Property(x => x.IsDeleted).HasColumnName("is_deleted");
+            e.Property(x => x.CreatedBy).HasColumnName("created_by");
+            e.Property(x => x.UpdatedBy).HasColumnName("updated_by");
+
+            // One row per clinic.
+            e.HasIndex(x => x.ClinicId).IsUnique();
+            e.HasOne(x => x.Clinic).WithMany().HasForeignKey(x => x.ClinicId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<Document>(e =>

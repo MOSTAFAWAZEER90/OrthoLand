@@ -282,6 +282,7 @@ public class ApiService : IApiService
 
     public async Task<T?> PutAsync<T>(string endpoint, object? data = null, CancellationToken ct = default)
     {
+        LastErrorMessage = null;
         try
         {
             var response = await SendAsync(c => c.PutAsJsonAsync(endpoint, data, _jsonOptions, ct));
@@ -292,7 +293,9 @@ public class ApiService : IApiService
                 return DeserializeResponse<T>(content);
             }
 
+            var errorContent = await response.Content.ReadAsStringAsync(ct);
             _logger.LogWarning("API PUT {Endpoint} returned {StatusCode}", endpoint, response.StatusCode);
+            LastErrorMessage = ExtractMessage(errorContent);
             return default;
         }
         catch (Exception ex)

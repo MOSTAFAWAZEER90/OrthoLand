@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Options;
+﻿using Microsoft.Extensions.Options;
 using OrthoFlowAI.Application.Messaging;
 using OrthoFlowAI.Application.Services;
 using OrthoFlowAI.Domain.Common;
@@ -7,11 +7,14 @@ using OrthoFlowAI.Domain.Enums;
 namespace OrthoFlowAI.Infrastructure.WhatsApp;
 
 /// <summary>
-/// The WhatsApp notification channel. Uses whichever <see cref="IWhatsAppSender"/> is
-/// configured (Meta Cloud API, Twilio or Log) and normalises Egyptian phone numbers.
+/// The WhatsApp notification channel. Sends from the clinic's own WhatsApp Business number
+/// when the clinic connected one (metadata "clinic_id"), otherwise from the site-wide provider
+/// (Meta Cloud API, Twilio or Log), and normalises Egyptian phone numbers.
 /// </summary>
-public sealed class WhatsAppNotificationChannel(IWhatsAppSender sender, IOptions<WhatsAppSettings> options) : INotificationChannel
+public sealed class WhatsAppNotificationChannel(IWhatsAppSender siteSender, IClinicMessaging clinics,
+    IOptions<WhatsAppSettings> options) : INotificationChannel
 {
+    public const string ClinicIdKey = "clinic_id";
     // Metadata keys used to carry the structured message (needed for WhatsApp templates).
     public const string KindKey = "message_kind";
     public const string LanguageKey = "message_language";
@@ -20,20 +23,29 @@ public sealed class WhatsAppNotificationChannel(IWhatsAppSender sender, IOptions
 
     public NotificationChannel Channel => NotificationChannel.WhatsApp;
 
-    public Task<bool> IsAvailableAsync() => Task.FromResult(sender.IsConfigured);
+    // Clinics may have their own number even when no site-wide provider is configured;
+    // SendAsync decides per clinic.
+    public Task<bool> IsAvailableAsync() => Task.FromResult(true);
 
-    public Task<ApiResponse> SendAsync(string recipient, string subject, string body, Dictionary<string, string>? metadata = null)
+    public async Task<ApiResponse> SendAsync(string recipient, string subject, string body, Dictionary<string, string>? metadata = null)
     {
         var to = PhoneNumbers.ToInternationalDigits(recipient, options.Value.DefaultCountryCode);
         if (to is null)
-            return Task.FromResult(ApiResponse.FailResponse($"Invalid phone number for WhatsApp: {recipient}"));
+            return ApiResponse.FailResponse($"Invalid phone number for WhatsApp: {recipient}");
 
-        return sender.SendAsync(to, FromMetadata(subject, body, metadata));
+        var sender = metadata != null && metadata.TryGetValue(ClinicIdKey, out var clinicId) && !string.IsNullOrEmpty(clinicId)
+            ? await clinics.GetSenderAsync(clinicId)
+            : siteSender;
+        if (!sender.IsConfigured)
+            return ApiResponse.FailResponse("WhatsApp is not connected for this clinic.");
+
+        return await sender.SendAsync(to, FromMetadata(subject, body, metadata));
     }
 
-    public static Dictionary<string, string> ToMetadata(PatientMessage message) => new()
+    public static Dictionary<string, string> ToMetadata(PatientMessage message, string? clinicId = null) => new()
     {
         ["channel"] = "whatsapp",
+        [ClinicIdKey] = clinicId ?? string.Empty,
         [KindKey] = message.Kind.ToString(),
         [LanguageKey] = message.Language,
         [ParamsKey] = string.Join(ParamSeparator, message.TemplateParameters),

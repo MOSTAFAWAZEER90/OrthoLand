@@ -34,6 +34,10 @@
                                  ActiveClass="@(ActiveSection == 3 ? "active" : null)" OnClick="@(() => ActiveSection = 3)">
                         Notifications
                     </MudNavLink>
+                    <MudNavLink Icon="@Icons.Custom.Brands.WhatsApp"
+                                 ActiveClass="@(ActiveSection == 5 ? "active" : null)" OnClick="@(() => ActiveSection = 5)">
+                        WhatsApp
+                    </MudNavLink>
                     <MudNavLink Icon="@Icons.Material.Filled.Security"
                                  ActiveClass="@(ActiveSection == 4 ? "active" : null)" OnClick="@(() => ActiveSection = 4)">
                         Security
@@ -146,43 +150,35 @@
         {
             <MudCard Class="content-card">
                 <div class="card-header">
-                    <MudText Typo="Typo.h6" Style="font-weight:600;">Notification Preferences</MudText>
+                    <MudText Typo="Typo.h6" Style="font-weight:600;">Automatic patient messages</MudText>
                 </div>
                 <div class="card-body">
-                    <div style="display:flex;flex-direction:column;gap:1rem;">
-                        <div style="display:flex;align-items:center;justify-content:space-between;padding:0.75rem 0;border-bottom:1px solid var(--border-light);">
-                            <div>
-                                <MudText Typo="Typo.body2" Style="font-weight:600;">Appointment Reminders</MudText>
-                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Send reminders before appointments</MudText>
-                            </div>
-                            <MudSwitch @bind-Value="_notifReminders" Color="Color.Primary" />
+                    @if (_messaging is null)
+                    {
+                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@(_messagingError ?? "جاري التحميل...")</MudText>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-bottom:1rem;">
+                            اختار الرسايل اللي السيستم يبعتها للمرضى لوحده. بتتبعت واتساب من رقم العيادة لو مربوط (من قسم WhatsApp)، وبتظهر كمان في إشعارات البرنامج.
+                        </MudText>
+                        <div style="display:flex;flex-direction:column;">
+                            @foreach (var pref in _prefs)
+                            {
+                                <div style="display:flex;align-items:center;justify-content:space-between;padding:0.75rem 0;border-bottom:1px solid var(--border-light);">
+                                    <div>
+                                        <MudText Typo="Typo.body2" Style="font-weight:600;">@pref.Title</MudText>
+                                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@pref.Description</MudText>
+                                    </div>
+                                    <MudSwitch T="bool" Value="@pref.Get()" ValueChanged="@(v => pref.Set(v))" Color="Color.Primary" />
+                                </div>
+                            }
                         </div>
-                        <div style="display:flex;align-items:center;justify-content:space-between;padding:0.75rem 0;border-bottom:1px solid var(--border-light);">
-                            <div>
-                                <MudText Typo="Typo.body2" Style="font-weight:600;">Payment Alerts</MudText>
-                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Get notified about payments and overdue invoices</MudText>
-                            </div>
-                            <MudSwitch @bind-Value="_notifPayments" Color="Color.Primary" />
+                        <div style="margin-top:1.5rem;display:flex;justify-content:flex-end;">
+                            <MudButton Variant="Variant.Filled" Style="color:white;" Disabled="_busy"
+                                       OnClick="SaveNotifications">Save Changes</MudButton>
                         </div>
-                        <div style="display:flex;align-items:center;justify-content:space-between;padding:0.75rem 0;border-bottom:1px solid var(--border-light);">
-                            <div>
-                                <MudText Typo="Typo.body2" Style="font-weight:600;">Daily Reports</MudText>
-                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Receive daily clinic summary reports</MudText>
-                            </div>
-                            <MudSwitch @bind-Value="_notifReports" Color="Color.Primary" />
-                        </div>
-                        <div style="display:flex;align-items:center;justify-content:space-between;padding:0.75rem 0;">
-                            <div>
-                                <MudText Typo="Typo.body2" Style="font-weight:600;">Patient Messages</MudText>
-                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Notifications for new patient messages</MudText>
-                            </div>
-                            <MudSwitch @bind-Value="_notifMessages" Color="Color.Primary" />
-                        </div>
-                    </div>
-                    <div style="margin-top:1.5rem;display:flex;justify-content:flex-end;">
-                        <MudButton Variant="Variant.Filled" Style="color:white;"
-                                   OnClick="SaveNotifications">Save Changes</MudButton>
-                    </div>
+                    }
                 </div>
             </MudCard>
         }
@@ -216,10 +212,118 @@
                 </div>
             </MudCard>
         }
+        else if (ActiveSection == 5)
+        {
+            <MudCard Class="content-card">
+                <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+                    <MudText Typo="Typo.h6" Style="font-weight:600;">WhatsApp Business</MudText>
+                    @if (_messaging != null)
+                    {
+                        @if (_messaging.IsConnected)
+                        {
+                            <MudChip T="string" Color="Color.Success" Size="Size.Small" Icon="@Icons.Material.Filled.CheckCircle">رقم العيادة مربوط</MudChip>
+                        }
+                        else if (_messaging.SiteProviderAvailable)
+                        {
+                            <MudChip T="string" Color="Color.Info" Size="Size.Small">بيستخدم الرقم العام للبرنامج</MudChip>
+                        }
+                        else
+                        {
+                            <MudChip T="string" Color="Color.Default" Size="Size.Small">مش مربوط: الإرسال يدوي بلينك واتساب</MudChip>
+                        }
+                    }
+                </div>
+                <div class="card-body">
+                    @if (_messaging is null)
+                    {
+                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@(_messagingError ?? "جاري التحميل...")</MudText>
+                    }
+                    else
+                    {
+                        <MudAlert Severity="Severity.Info" Dense="true" Style="margin-bottom:1.25rem;">
+                            اربط رقم واتساب بيزنس بتاع العيادة علشان التذكيرات تتبعت أوتوماتيك من رقمكم. البيانات دي بتيجي من
+                            <b>Meta for Developers</b> (تطبيقك ← WhatsApp ← API Setup). التوكن بيتحفظ مشفّر ومحدش يقدر يشوفه تاني.
+                        </MudAlert>
+                        <MudGrid>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_waPhoneNumberId" Label="Phone Number ID" Variant="Variant.Outlined"
+                                              HelperText="رقم طويل من صفحة API Setup (مش رقم الموبايل)" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_waDisplayNumber" Label="رقم الواتساب (للعرض)" Variant="Variant.Outlined"
+                                              Placeholder="+20 100 000 0000" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_waBusinessAccountId" Label="WhatsApp Business Account ID (اختياري)" Variant="Variant.Outlined" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_waToken" Label="Access Token" Variant="Variant.Outlined" InputType="InputType.Password"
+                                              HelperText="@(_messaging.HasAccessToken ? "فيه توكن محفوظ. سيبه فاضي علشان يفضل زي ما هو." : "استخدم System User token دائم من Business Settings")" />
+                            </MudItem>
+                        </MudGrid>
+
+                        <MudText Typo="Typo.subtitle2" Style="font-weight:600;margin-top:1.5rem;">أسماء القوالب (Templates) المعتمدة من Meta</MudText>
+                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);display:block;margin-bottom:0.5rem;">
+                            واتساب مش بيسمح بتذكير أوتوماتيك غير بقالب متوافق عليه. اكتب اسم القالب زي ما هو في WhatsApp Manager. المتغيرات بالترتيب مكتوبة تحت كل خانة.
+                        </MudText>
+                        <MudGrid>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_tplAppointment" Label="تذكير بالميعاد" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                              HelperText="@TplHelpAppointment" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_tplDueSoon" Label="قسط قرب ميعاده" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                              HelperText="@TplHelpInstallment" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_tplOverdue" Label="قسط متأخر" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                              HelperText="@TplHelpInstallment" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_tplPayment" Label="تأكيد استلام دفعة" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                            </MudItem>
+                        </MudGrid>
+
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border-light);">
+                            <MudSwitch @bind-Value="_waEnabled" Color="Color.Success" Label="ابعت رسايل المرضى من رقم العيادة" />
+                            <div style="display:flex;gap:0.5rem;">
+                                @if (_messaging.HasAccessToken)
+                                {
+                                    <MudButton Variant="Variant.Text" Color="Color.Error" Disabled="_busy" OnClick="DisconnectWhatsApp">فصل الرقم</MudButton>
+                                }
+                                <MudButton Variant="Variant.Filled" Style="color:white;" Disabled="_busy" OnClick="SaveWhatsApp">Save Changes</MudButton>
+                            </div>
+                        </div>
+
+                        <MudText Typo="Typo.subtitle2" Style="font-weight:600;margin-top:1.75rem;">جرّب الربط</MudText>
+                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);display:block;margin-bottom:0.5rem;">
+                            بيبعت رسالة hello_world (القالب التجريبي اللي Meta بتديه لكل حساب) لأي رقم تختاره. احفظ الأول.
+                        </MudText>
+                        <div style="display:flex;gap:0.75rem;align-items:flex-start;flex-wrap:wrap;">
+                            <MudTextField @bind-Value="_testPhone" Label="رقم موبايل للتجربة" Placeholder="01012345678"
+                                          Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:260px;" />
+                            <MudButton Variant="Variant.Outlined" Color="Color.Success" StartIcon="@Icons.Custom.Brands.WhatsApp"
+                                       Disabled="@(_busy || !_messaging.HasAccessToken)" OnClick="TestWhatsApp" Style="margin-top:4px;">ابعت رسالة تجربة</MudButton>
+                        </div>
+                        @if (_messaging.LastTestAt is { } at)
+                        {
+                            <MudText Typo="Typo.caption" Style="@TestResultStyle">
+                                آخر تجربة @at.ToLocalTime().ToString("dd/MM/yyyy HH:mm"): @(_messaging.LastTestSucceeded == true ? "نجحت ✓" : $"فشلت ({_messaging.LastTestMessage})")
+                            </MudText>
+                        }
+                    }
+                </div>
+            </MudCard>
+        }
     </MudItem>
 </MudGrid>
 
 @code {
+    private const string TplHelpAppointment = "{{1}} الاسم، {{2}} العيادة، {{3}} اليوم، {{4}} الساعة";
+    private const string TplHelpInstallment = "{{1}} الاسم، {{2}} رقم القسط، {{3}} المبلغ، {{4}} التاريخ، {{5}} العيادة";
+    private string TestResultStyle => "display:block;margin-top:0.5rem;color:" +
+        (_messaging?.LastTestSucceeded == true ? "var(--mud-palette-success)" : "var(--mud-palette-error)") + ";";
+
     private int ActiveSection = 0;
 
     // Loaded from /api/clinics/current (these used to be hard-coded sample values).
@@ -232,10 +336,22 @@
     private string _selectedBrandColor = "#6366f1";
     private List<string> _brandColors = new() { "#6366f1", "#8b5cf6", "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#ec4899", "#06b6d4" };
 
-    private bool _notifReminders = true;
-    private bool _notifPayments = true;
-    private bool _notifReports = false;
-    private bool _notifMessages = true;
+    // Per-clinic messaging (api/clinic-messaging; clinic owner only).
+    private ClinicMessagingSettingsResponse? _messaging;
+    private string? _messagingError;
+    private bool _busy;
+    private List<Pref> _prefs = new();
+
+    private bool _waEnabled;
+    private string _waPhoneNumberId = "";
+    private string _waBusinessAccountId = "";
+    private string _waDisplayNumber = "";
+    private string _waToken = "";
+    private string _tplAppointment = "";
+    private string _tplDueSoon = "";
+    private string _tplOverdue = "";
+    private string _tplPayment = "";
+    private string _testPhone = "";
 
     private string _currentPassword = "";
     private string _newPassword = "";
@@ -254,6 +370,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await LoadMessagingAsync();
         var result = await ApiService.GetAsync<ApiResponse<ClinicResponse>>("api/clinics/current");
         var c = result?.Data;
         if (c is null)
@@ -292,8 +409,126 @@
         }, "تم حفظ مواعيد العمل");
     }
 
-    // No storage for notification preferences yet: say so instead of pretending to save.
-    private void SaveNotifications() => Snackbar.Add("إعدادات الإشعارات لسه مش متاحة للحفظ", Severity.Info);
+    private async Task LoadMessagingAsync()
+    {
+        var result = await ApiService.GetAsync<ApiResponse<ClinicMessagingSettingsResponse>>("api/clinic-messaging");
+        if (result?.Data is null)
+        {
+            _messagingError = "الإعدادات دي متاحة لصاحب العيادة بس.";
+            return;
+        }
+        ApplyMessaging(result.Data);
+    }
+
+    private void ApplyMessaging(ClinicMessagingSettingsResponse m)
+    {
+        _messaging = m;
+        _waEnabled = m.WhatsAppEnabled;
+        _waPhoneNumberId = m.WhatsAppPhoneNumberId ?? "";
+        _waBusinessAccountId = m.WhatsAppBusinessAccountId ?? "";
+        _waDisplayNumber = m.WhatsAppDisplayNumber ?? "";
+        _waToken = "";
+        _tplAppointment = m.AppointmentReminderTemplate ?? "";
+        _tplDueSoon = m.InstallmentDueSoonTemplate ?? "";
+        _tplOverdue = m.InstallmentOverdueTemplate ?? "";
+        _tplPayment = m.PaymentReceivedTemplate ?? "";
+        _prefs = new()
+        {
+            new("تذكير قبل الميعاد بأسبوع", "رسالة قبل الميعاد بـ 7 أيام", () => m.AppointmentReminder7Days, v => m.AppointmentReminder7Days = v),
+            new("تذكير قبل الميعاد بـ 3 أيام", "رسالة قبل الميعاد بـ 3 أيام", () => m.AppointmentReminder3Days, v => m.AppointmentReminder3Days = v),
+            new("تذكير قبل الميعاد بيوم", "رسالة قبل الميعاد بـ 24 ساعة", () => m.AppointmentReminder1Day, v => m.AppointmentReminder1Day = v),
+            new("تذكير قبل الميعاد بساعتين", "رسالة في نفس اليوم قبل الميعاد بساعتين", () => m.AppointmentReminder2Hours, v => m.AppointmentReminder2Hours = v),
+            new("تذكير بالأقساط", "قبل ميعاد القسط بـ 3 أيام، ومرة لو اتأخر", () => m.InstallmentReminders, v => m.InstallmentReminders = v),
+            new("متابعة لو المريض غاب", "رسالة بعد الميعاد اللي فات علشان يحدد ميعاد جديد", () => m.MissedAppointmentFollowUp, v => m.MissedAppointmentFollowUp = v),
+            new("تهنئة عيد الميلاد", "رسالة تهنئة يوم عيد ميلاد المريض", () => m.BirthdayGreetings, v => m.BirthdayGreetings = v),
+            new("نصايح أسبوعية", "كل يوم اتنين: تذكير بالأستك ونظافة الأسنان", () => m.WeeklyTreatmentTips, v => m.WeeklyTreatmentTips = v),
+            new("تقرير شهري", "أول كل شهر: تقرير التقدم جاهز في بوابة المريض", () => m.MonthlyProgressReport, v => m.MonthlyProgressReport = v),
+        };
+    }
+
+    private async Task SaveNotifications()
+    {
+        if (_messaging is null) return;
+        _busy = true;
+        var m = _messaging;
+        var result = await ApiService.PutAsync<ApiResponse<ClinicMessagingSettingsResponse>>("api/clinic-messaging/notifications",
+            new UpdateClinicNotificationPreferencesRequest
+            {
+                AppointmentReminder7Days = m.AppointmentReminder7Days,
+                AppointmentReminder3Days = m.AppointmentReminder3Days,
+                AppointmentReminder1Day = m.AppointmentReminder1Day,
+                AppointmentReminder2Hours = m.AppointmentReminder2Hours,
+                InstallmentReminders = m.InstallmentReminders,
+                MissedAppointmentFollowUp = m.MissedAppointmentFollowUp,
+                BirthdayGreetings = m.BirthdayGreetings,
+                WeeklyTreatmentTips = m.WeeklyTreatmentTips,
+                MonthlyProgressReport = m.MonthlyProgressReport,
+            });
+        _busy = false;
+        if (result?.Data != null)
+        {
+            ApplyMessaging(result.Data);
+            Snackbar.Add("تم حفظ إعدادات الرسايل", Severity.Success);
+        }
+        else Snackbar.Add(ApiService.LastErrorMessage ?? "الحفظ فشل", Severity.Error);
+    }
+
+    private Task SaveWhatsApp() => SaveWhatsAppAsync(removeToken: false);
+
+    private Task DisconnectWhatsApp()
+    {
+        _waEnabled = false;
+        return SaveWhatsAppAsync(removeToken: true);
+    }
+
+    private async Task SaveWhatsAppAsync(bool removeToken)
+    {
+        _busy = true;
+        var result = await ApiService.PutAsync<ApiResponse<ClinicMessagingSettingsResponse>>("api/clinic-messaging/whatsapp",
+            new UpdateClinicWhatsAppRequest
+            {
+                WhatsAppEnabled = _waEnabled,
+                WhatsAppPhoneNumberId = _waPhoneNumberId,
+                WhatsAppBusinessAccountId = _waBusinessAccountId,
+                WhatsAppDisplayNumber = _waDisplayNumber,
+                AccessToken = _waToken,
+                RemoveAccessToken = removeToken,
+                AppointmentReminderTemplate = _tplAppointment,
+                InstallmentDueSoonTemplate = _tplDueSoon,
+                InstallmentOverdueTemplate = _tplOverdue,
+                PaymentReceivedTemplate = _tplPayment,
+            });
+        _busy = false;
+        if (result?.Data != null)
+        {
+            ApplyMessaging(result.Data);
+            Snackbar.Add(removeToken ? "تم فصل رقم الواتساب" : "تم حفظ إعدادات الواتساب", Severity.Success);
+        }
+        else Snackbar.Add(ApiService.LastErrorMessage ?? "الحفظ فشل", Severity.Error);
+    }
+
+    private async Task TestWhatsApp()
+    {
+        if (string.IsNullOrWhiteSpace(_testPhone))
+        {
+            Snackbar.Add("اكتب رقم الموبايل اللي هتجرب عليه", Severity.Warning);
+            return;
+        }
+        _busy = true;
+        var result = await ApiService.PostAsync<ApiResponse<ClinicMessagingSettingsResponse>>("api/clinic-messaging/whatsapp/test",
+            new TestClinicWhatsAppRequest { Phone = _testPhone });
+        _busy = false;
+        if (result?.Data != null)
+        {
+            ApplyMessaging(result.Data);
+            Snackbar.Add("الرسالة اتبعتت. شوف الواتساب على الرقم ده", Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add("التجربة فشلت: " + (ApiService.LastErrorMessage ?? "خطأ غير معروف"), Severity.Error);
+            await LoadMessagingAsync();
+        }
+    }
 
     private async Task SaveAsync(UpdateClinicRequest request, string success)
     {
@@ -351,6 +586,8 @@
     }
 
     private static string Hhmm(TimeSpan? t) => (t ?? TimeSpan.Zero).ToString(@"hh\:mm");
+
+    record Pref(string Title, string Description, Func<bool> Get, Action<bool> Set);
 
     class BusinessHour
     {
