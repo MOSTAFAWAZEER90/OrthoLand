@@ -6,55 +6,55 @@
 <MudDialog>
     <DialogContent>
         <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1.5rem;">
-            @(_editing ? "Edit Treatment Visit" : "Add Treatment Visit")
+            @(_editing ? L["Edit Treatment Visit"] : L["Add Treatment Visit"])
         </MudText>
 
         <MudGrid>
             <MudItem xs="12" md="6">
-                <MudDatePicker @bind-Value="_visit.VisitDate" Label="Visit Date" Variant="Variant.Outlined" FullWidth="true" />
+                <MudDatePicker @bind-Value="_visit.VisitDate" Label="@L["Visit Date"]" Variant="Variant.Outlined" FullWidth="true" />
             </MudItem>
             <MudItem xs="12" md="6">
-                <MudSelect T="PainLevel" @bind-Value="_visit.PainLevel" Label="Pain Level" Variant="Variant.Outlined" FullWidth="true">
-                    <MudSelectItem T="PainLevel" Value="PainLevel.None">None</MudSelectItem>
-                    <MudSelectItem T="PainLevel" Value="PainLevel.Minimal">Minimal</MudSelectItem>
-                    <MudSelectItem T="PainLevel" Value="PainLevel.Mild">Mild</MudSelectItem>
-                    <MudSelectItem T="PainLevel" Value="PainLevel.Moderate">Moderate</MudSelectItem>
-                    <MudSelectItem T="PainLevel" Value="PainLevel.Severe">Severe</MudSelectItem>
-                    <MudSelectItem T="PainLevel" Value="PainLevel.VerySevere">Very Severe</MudSelectItem>
-                    <MudSelectItem T="PainLevel" Value="PainLevel.Extreme">Extreme</MudSelectItem>
-                    <MudSelectItem T="PainLevel" Value="PainLevel.VeryExtreme">Very Extreme</MudSelectItem>
-                    <MudSelectItem T="PainLevel" Value="PainLevel.Unbearable">Unbearable</MudSelectItem>
-                    <MudSelectItem T="PainLevel" Value="PainLevel.Worst">Worst</MudSelectItem>
-                    <MudSelectItem T="PainLevel" Value="PainLevel.WorstPossible">Worst Possible</MudSelectItem>
+                <MudSelect T="PainLevel" @bind-Value="_visit.PainLevel" Label="@L["Pain Level"]" Variant="Variant.Outlined" FullWidth="true">
+                    <MudSelectItem T="PainLevel" Value="PainLevel.None">@L["None"]</MudSelectItem>
+                    <MudSelectItem T="PainLevel" Value="PainLevel.Minimal">@L["Minimal"]</MudSelectItem>
+                    <MudSelectItem T="PainLevel" Value="PainLevel.Mild">@L["Mild"]</MudSelectItem>
+                    <MudSelectItem T="PainLevel" Value="PainLevel.Moderate">@L["Moderate"]</MudSelectItem>
+                    <MudSelectItem T="PainLevel" Value="PainLevel.Severe">@L["Severe"]</MudSelectItem>
+                    <MudSelectItem T="PainLevel" Value="PainLevel.VerySevere">@L["Very Severe"]</MudSelectItem>
+                    <MudSelectItem T="PainLevel" Value="PainLevel.Extreme">@L["Extreme"]</MudSelectItem>
+                    <MudSelectItem T="PainLevel" Value="PainLevel.VeryExtreme">@L["Very Extreme"]</MudSelectItem>
+                    <MudSelectItem T="PainLevel" Value="PainLevel.Unbearable">@L["Unbearable"]</MudSelectItem>
+                    <MudSelectItem T="PainLevel" Value="PainLevel.Worst">@L["Worst"]</MudSelectItem>
+                    <MudSelectItem T="PainLevel" Value="PainLevel.WorstPossible">@L["Worst Possible"]</MudSelectItem>
                 </MudSelect>
             </MudItem>
         </MudGrid>
 
         <MudGrid Style="margin-top:1rem;">
             <MudItem xs="12" md="4">
-                <MudCheckBox T="bool" @bind-Value="_visit.WireChanged" Label="Wire Changed" Color="Color.Primary" />
+                <MudCheckBox T="bool" @bind-Value="_visit.WireChanged" Label="@L["Wire Changed"]" Color="Color.Primary" />
             </MudItem>
             <MudItem xs="12" md="4">
-                <MudCheckBox T="bool" @bind-Value="_visit.BracketReplaced" Label="Bracket Replaced" Color="Color.Secondary" />
+                <MudCheckBox T="bool" @bind-Value="_visit.BracketReplaced" Label="@L["Bracket Replaced"]" Color="Color.Secondary" />
             </MudItem>
             <MudItem xs="12" md="4">
-                <MudCheckBox T="bool" @bind-Value="_visit.RubberBandsUsed" Label="Rubber Bands Used" Color="Color.Success" />
+                <MudCheckBox T="bool" @bind-Value="_visit.RubberBandsUsed" Label="@L["Rubber Bands Used"]" Color="Color.Success" />
             </MudItem>
         </MudGrid>
 
         <MudTextField @bind-Value="_visit.Medication" Label="Medication (if any)" Variant="Variant.Outlined" FullWidth="true" Margin="Margin.Dense" Style="margin-top:1rem;" />
 
-        <MudTextField @bind-Value="_visit.DoctorNotes" Label="Doctor Notes" Variant="Variant.Outlined" FullWidth="true" Margin="Margin.Dense" Lines="4" Style="margin-top:1rem;" />
+        <MudTextField @bind-Value="_visit.DoctorNotes" Label="@L["Doctor Notes"]" Variant="Variant.Outlined" FullWidth="true" Margin="Margin.Dense" Lines="4" Style="margin-top:1rem;" />
 
         <MudDatePicker @bind-Value="_visit.NextAppointmentDate" Label="Next Appointment Date (optional)" Variant="Variant.Outlined" FullWidth="true" Style="margin-top:1rem;" />
 
         <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);margin-top:1rem;">
-            Attach photos to this visit from the Photos tab after saving.
+            @L["Attach photos to this visit from the Photos tab after saving."]
         </MudText>
     </DialogContent>
 
     <DialogActions>
-        <MudButton Variant="Variant.Text" OnClick="Cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Text" OnClick="Cancel">@L["Cancel"]</MudButton>
         <MudButton Variant="Variant.Filled" OnClick="Save" Disabled="_saving">
             @if (_saving) { <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Inherit" /> } else { @(_editing ? "Update" : "Create") }
         </MudButton>
@@ -120,17 +120,17 @@
 
             if (result?.Success == true)
             {
-                Snackbar.Add(_editing ? "Visit updated" : "Visit created", Severity.Success);
+                Snackbar.Add(_editing ? L["Visit updated"] : L["Visit created"], Severity.Success);
                 MudDialog.Close(DialogResult.Ok(true));
             }
             else
             {
-                Snackbar.Add(result?.Message ?? "Failed to save visit", Severity.Error);
+                Snackbar.Add(result?.Message ?? L["Failed to save visit"], Severity.Error);
             }
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Error: {0}", ex.Message), Severity.Error);
         }
         finally
         {

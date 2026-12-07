@@ -1,0 +1,7 @@
+@* Switches the UI between Arabic and English (saved in this browser). *@
+<MudTooltip Text="@L["Change language"]">
+    <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.Translate"
+               OnClick="L.SwitchAsync" Style="color:var(--text-secondary);text-transform:none;font-weight:600;">
+        @(L.IsArabic ? "English" : "العربية")
+    </MudButton>
+</MudTooltip>

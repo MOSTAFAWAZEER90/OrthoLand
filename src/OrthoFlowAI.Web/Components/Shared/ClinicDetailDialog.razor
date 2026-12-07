@@ -14,20 +14,20 @@
                 <MudText Typo="Typo.h6" Style="font-weight:700;">@Clinic.Name</MudText>
                 <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">ID: @Clinic.Id</MudText>
                 <div style="display:flex;gap:1rem;margin-top:0.5rem;flex-wrap:wrap;">
-                    <MudChip T="string" Style="@GetPlanStyle(Clinic.SubscriptionPlan)">@Clinic.SubscriptionPlan</MudChip>
-                    <MudChip T="string" Style="@GetStatusStyle(Clinic.SubscriptionStatus, Clinic.IsActive)">@(Clinic.IsActive ? Clinic.SubscriptionStatus : "Inactive")</MudChip>
+                    <MudChip T="string" Style="@GetPlanStyle(Clinic.SubscriptionPlan)">@L.Of(Clinic.SubscriptionPlan)</MudChip>
+                    <MudChip T="string" Style="@GetStatusStyle(Clinic.SubscriptionStatus, Clinic.IsActive)">@(Clinic.IsActive ? L.Of(Clinic.SubscriptionStatus) : L["Inactive"])</MudChip>
                 </div>
             </div>
         </div>
 
         <MudTabs @bind-ActivePanelIndex="_activeTab" Elevation="0" Style="background:var(--bg-tertiary);border-radius:var(--radius-lg);">
-            <MudTabPanel Text="Overview" Icon="@Icons.Material.Filled.Dashboard">
+            <MudTabPanel Text="@L["Overview"]" Icon="@Icons.Material.Filled.Dashboard">
                 <div style="padding:1.5rem;">
                     <MudGrid>
                         <MudItem xs="12" sm="6">
                             <MudCard Style="background:var(--bg-card);border:1px solid var(--border-color);">
                                 <MudCardContent>
-                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">Total Patients</MudText>
+                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">@L["Total Patients"]</MudText>
                                     <MudText Typo="Typo.h5" Style="font-weight:700;color:var(--primary);">@Clinic.Stats.TotalPatients</MudText>
                                 </MudCardContent>
                             </MudCard>
@@ -35,7 +35,7 @@
                         <MudItem xs="12" sm="6">
                             <MudCard Style="background:var(--bg-card);border:1px solid var(--border-color);">
                                 <MudCardContent>
-                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">Total Doctors</MudText>
+                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">@L["Total Doctors"]</MudText>
                                     <MudText Typo="Typo.h5" Style="font-weight:700;color:var(--success);">@Clinic.Stats.TotalDoctors</MudText>
                                 </MudCardContent>
                             </MudCard>
@@ -43,7 +43,7 @@
                         <MudItem xs="12" sm="6">
                             <MudCard Style="background:var(--bg-card);border:1px solid var(--border-color);">
                                 <MudCardContent>
-                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">Total Staff</MudText>
+                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">@L["Total Staff"]</MudText>
                                     <MudText Typo="Typo.h5" Style="font-weight:700;color:var(--info);">@Clinic.Stats.TotalStaff</MudText>
                                 </MudCardContent>
                             </MudCard>
@@ -51,7 +51,7 @@
                         <MudItem xs="12" sm="6">
                             <MudCard Style="background:var(--bg-card);border:1px solid var(--border-color);">
                                 <MudCardContent>
-                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">Branches</MudText>
+                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">@L["Branches"]</MudText>
                                     <MudText Typo="Typo.h5" Style="font-weight:700;color:var(--warning);">@Clinic.Stats.TotalBranches</MudText>
                                 </MudCardContent>
                             </MudCard>
@@ -59,7 +59,7 @@
                         <MudItem xs="12" sm="6">
                             <MudCard Style="background:var(--bg-card);border:1px solid var(--border-color);">
                                 <MudCardContent>
-                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">Appointments</MudText>
+                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">@L["Appointments"]</MudText>
                                     <MudText Typo="Typo.h5" Style="font-weight:700;color:var(--secondary);">@Clinic.Stats.TotalAppointments</MudText>
                                 </MudCardContent>
                             </MudCard>
@@ -67,7 +67,7 @@
                         <MudItem xs="12" sm="6">
                             <MudCard Style="background:var(--bg-card);border:1px solid var(--border-color);">
                                 <MudCardContent>
-                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">Invoices</MudText>
+                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">@L["Invoices"]</MudText>
                                     <MudText Typo="Typo.h5" Style="font-weight:700;color:var(--tertiary);">@Clinic.Stats.TotalInvoices</MudText>
                                 </MudCardContent>
                             </MudCard>
@@ -80,23 +80,23 @@
                         <MudItem xs="12" sm="6">
                             <MudCard Style="background:var(--bg-card);border:1px solid var(--border-color);">
                                 <MudCardContent>
-                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">Total Revenue</MudText>
-                                    <MudText Typo="Typo.h5" Style="font-weight:700;color:var(--success);">@Clinic.Stats.TotalRevenue.ToString("N0") ج.م</MudText>
+                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">@L["Total Revenue"]</MudText>
+                                    <MudText Typo="Typo.h5" Style="font-weight:700;color:var(--success);">@Clinic.Stats.TotalRevenue.ToString("N0") @L["EGP"]</MudText>
                                 </MudCardContent>
                             </MudCard>
                         </MudItem>
                         <MudItem xs="12" sm="6">
                             <MudCard Style="background:var(--bg-card);border:1px solid var(--border-color);">
                                 <MudCardContent>
-                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">Outstanding Balance</MudText>
-                                    <MudText Typo="Typo.h5" Style="font-weight:700;color:var(--danger);">@Clinic.Stats.OutstandingBalance.ToString("N0") ج.م</MudText>
+                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">@L["Outstanding Balance"]</MudText>
+                                    <MudText Typo="Typo.h5" Style="font-weight:700;color:var(--danger);">@Clinic.Stats.OutstandingBalance.ToString("N0") @L["EGP"]</MudText>
                                 </MudCardContent>
                             </MudCard>
                         </MudItem>
                         <MudItem xs="12" sm="6">
                             <MudCard Style="background:var(--bg-card);border:1px solid var(--border-color);">
                                 <MudCardContent>
-                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">Active Subscriptions</MudText>
+                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);font-weight:600;">@L["Active Subscriptions"]</MudText>
                                     <MudText Typo="Typo.h5" Style="font-weight:700;color:var(--info);">@Clinic.Stats.ActiveSubscriptions</MudText>
                                 </MudCardContent>
                             </MudCard>
@@ -105,11 +105,11 @@
                 </div>
             </MudTabPanel>
 
-            <MudTabPanel Text="Details" Icon="@Icons.Material.Filled.Info">
+            <MudTabPanel Text="@L["Details"]" Icon="@Icons.Material.Filled.Info">
                 <div style="padding:1.5rem;">
                     <MudGrid>
                         <MudItem xs="12" md="6">
-                            <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">Contact Information</MudText>
+                            <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">@L["Contact Information"]</MudText>
                             <div style="display:flex;flex-direction:column;gap:0.5rem;">
                                 @if (!string.IsNullOrEmpty(Clinic.Email))
                                 {
@@ -122,7 +122,7 @@
                                 {
                                     <div style="display:flex;align-items:center;gap:0.5rem;">
                                         <MudIcon Icon="@Icons.Material.Filled.Phone" Size="Size.Small" Style="color:var(--text-tertiary);" />
-                                        <MudText Typo="Typo.body2">@Clinic.Phone</MudText>
+                                        <MudText Typo="Typo.body2"><span dir="ltr">@Clinic.Phone</span></MudText>
                                     </div>
                                 }
                                 @if (!string.IsNullOrEmpty(Clinic.Address))
@@ -142,15 +142,15 @@
                             </div>
                         </MudItem>
                         <MudItem xs="12" md="6">
-                            <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">Business Information</MudText>
+                            <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">@L["Business Information"]</MudText>
                             <div style="display:flex;flex-direction:column;gap:0.5rem;">
                                 <div style="display:flex;align-items:center;gap:0.5rem;">
                                     <MudIcon Icon="@Icons.Material.Filled.AccessTime" Size="Size.Small" Style="color:var(--text-tertiary);" />
-                                    <MudText Typo="Typo.body2">Hours: @(Clinic.BusinessHours ?? "Not set")</MudText>
+                                    <MudText Typo="Typo.body2">@L["Hours:"] @(Clinic.BusinessHours ?? L["Not set"])</MudText>
                                 </div>
                                 <div style="display:flex;align-items:center;gap:0.5rem;">
                                     <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" Size="Size.Small" Style="color:var(--text-tertiary);" />
-                                    <MudText Typo="Typo.body2">Working Days: @(Clinic.WorkingDays ?? "Not set")</MudText>
+                                    <MudText Typo="Typo.body2">@L["Working Days:"] @(Clinic.WorkingDays ?? L["Not set"])</MudText>
                                 </div>
                                 <div style="display:flex;align-items:center;gap:0.5rem;">
                                     <MudIcon Icon="@Icons.Material.Filled.Palette" Size="Size.Small" Style="color:var(--text-tertiary);" />
@@ -174,14 +174,14 @@
                 </div>
             </MudTabPanel>
 
-            <MudTabPanel Text="Subscription" Icon="@Icons.Material.Filled.CreditCard">
+            <MudTabPanel Text="@L["Subscription"]" Icon="@Icons.Material.Filled.CreditCard">
                 <div style="padding:1.5rem;">
                     <MudCard Style="background:var(--bg-card);border:1px solid var(--border-color);">
                         <MudCardContent>
                             <MudGrid>
                                 <MudItem xs="12" md="6">
-                                    <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">Subscription Plan</MudText>
-                                    <MudChip T="string" Size="Size.Large" Style="@GetPlanStyle(Clinic.SubscriptionPlan)">@Clinic.SubscriptionPlan</MudChip>
+                                    <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">@L["Subscription Plan"]</MudText>
+                                    <MudChip T="string" Size="Size.Large" Style="@GetPlanStyle(Clinic.SubscriptionPlan)">@L.Of(Clinic.SubscriptionPlan)</MudChip>
                                     <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-top:0.5rem;">
                                         @GetPlanDescription(Clinic.SubscriptionPlan)
                                     </MudText>
@@ -190,12 +190,12 @@
                                     <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">Status & Billing</MudText>
                                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
                                         <div>
-                                            <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Status</MudText>
-                                            <MudChip T="string" Style="@GetStatusStyle(Clinic.SubscriptionStatus, Clinic.IsActive)">@Clinic.SubscriptionStatus</MudChip>
+                                            <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Status"]</MudText>
+                                            <MudChip T="string" Style="@GetStatusStyle(Clinic.SubscriptionStatus, Clinic.IsActive)">@L.Of(Clinic.SubscriptionStatus)</MudChip>
                                         </div>
                                         <div>
-                                            <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Billing Period</MudText>
-                                            <MudText Typo="Typo.body2" Style="font-weight:600;">Monthly</MudText>
+                                            <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Billing Period"]</MudText>
+                                            <MudText Typo="Typo.body2" Style="font-weight:600;">@L["Monthly"]</MudText>
                                         </div>
                                     </div>
                                 </MudItem>
@@ -209,7 +209,7 @@
     </DialogContent>
 
     <DialogActions>
-        <MudButton Variant="Variant.Filled" OnClick="Close" Style="color:white;">Close</MudButton>
+        <MudButton Variant="Variant.Filled" OnClick="Close" Style="color:white;">@L["Close"]</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -247,9 +247,9 @@
 
     private string GetPlanDescription(string? plan) => plan switch
     {
-        "Starter" => "Up to 300 patients, 2 users, 1 branch, basic features",
-        "Professional" => "Unlimited patients, 10 users, 5 branches, WhatsApp, AI Reports, advanced analytics",
-        "Enterprise" => "Unlimited everything, custom branding, API access, dedicated support, white-label app",
-        _ => "Basic features"
+        "Starter" => L["Up to 300 patients, 2 users, 1 branch, basic features"],
+        "Professional" => L["Unlimited patients, 10 users, 5 branches, WhatsApp, AI Reports, advanced analytics"],
+        "Enterprise" => L["Unlimited everything, custom branding, API access, dedicated support, white-label app"],
+        _ => L["Basic features"]
     };
 }

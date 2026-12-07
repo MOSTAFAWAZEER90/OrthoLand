@@ -3,9 +3,14 @@
 <MudThemeProvider Theme="_theme" />
 <MudPopoverProvider />
 
-<div style="min-height:100vh;background:var(--bg-primary);">
-    @Body
-</div>
+<MudRTLProvider RightToLeft="@L.IsArabic">
+    <div style="min-height:100vh;background:var(--bg-primary);position:relative;">
+        <div style="position:absolute;top:1rem;inset-inline-end:1rem;z-index:10;">
+            <LanguageSwitch />
+        </div>
+        @Body
+    </div>
+</MudRTLProvider>
 
 @code {
     private MudTheme _theme = new()
@@ -34,7 +39,7 @@
         {
             Default = new DefaultTypography()
             {
-                FontFamily = new[] { "Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif" }
+                FontFamily = new[] { "Inter", "Cairo", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif" }
             }
         }
     };

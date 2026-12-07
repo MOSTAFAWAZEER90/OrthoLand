@@ -3,17 +3,17 @@
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
 
-<PageTitle>Branches - OrthoFlowAI</PageTitle>
+<PageTitle>@L["Branches - OrthoFlowAI"]</PageTitle>
 
 <div class="page-header">
     <div>
-        <MudText Typo="Typo.h4" Style="font-weight:800;">Branches</MudText>
+        <MudText Typo="Typo.h4" Style="font-weight:800;">@L["Branches"]</MudText>
         <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-top:0.25rem;">
-            Manage clinic locations
+            @L["Manage clinic locations"]
         </MudText>
     </div>
     <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" OnClick="OpenCreateDialog" Style="color:white;">
-        Add Branch
+        @L["Add Branch"]
     </MudButton>
 </div>
 
@@ -25,7 +25,7 @@ else if (_branches.Count == 0)
 {
     <div style="text-align:center;padding:3rem;">
         <MudIcon Icon="@Icons.Material.Filled.Storefront" Size="Size.Large" Style="color:var(--text-tertiary);opacity:0.5;" />
-        <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);margin-top:0.5rem;">No branches yet.</MudText>
+        <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);margin-top:0.5rem;">@L["No branches yet."]</MudText>
     </div>
 }
 else
@@ -44,13 +44,13 @@ else
                                 <MudText Typo="Typo.subtitle1" Style="font-weight:700;">@branch.Name</MudText>
                                 @if (branch.IsMainBranch)
                                 {
-                                    <MudChip T="string" Size="Size.Small" Style="background:var(--info-light);color:var(--info);font-weight:600;">Main Branch</MudChip>
+                                    <MudChip T="string" Size="Size.Small" Style="background:var(--info-light);color:var(--info);font-weight:600;">@L["Main Branch"]</MudChip>
                                 }
                             </div>
                         </div>
                         <div style="display:flex;gap:0.25rem;">
-                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => OpenEditDialog(branch))" Title="Edit" />
-                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => DeleteBranch(branch))" Title="Delete" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => OpenEditDialog(branch))" Title="@L["Edit"]" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => DeleteBranch(branch))" Title="@L["Delete"]" />
                         </div>
                     </div>
                     @if (!string.IsNullOrEmpty(branch.Address))
@@ -64,7 +64,7 @@ else
                     {
                         <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.5rem;">
                             <MudIcon Icon="@Icons.Material.Filled.Phone" Size="Size.Small" Style="color:var(--text-tertiary);" />
-                            <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@branch.Phone</MudText>
+                            <MudText Typo="Typo.body2" Style="color:var(--text-secondary);"><span dir="ltr">@branch.Phone</span></MudText>
                         </div>
                     }
                     @if (!string.IsNullOrEmpty(branch.OperatingHours))
@@ -101,7 +101,7 @@ else
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Failed to load branches: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Failed to load branches: {0}", ex.Message), Severity.Error);
         }
         finally
         {
@@ -113,7 +113,7 @@ else
     private async Task OpenCreateDialog()
     {
         var parameters = new DialogParameters<BranchDialog> { { x => x.IsEdit, false } };
-        var dialog = await DialogService.ShowAsync<BranchDialog>("Add Branch", parameters);
+        var dialog = await DialogService.ShowAsync<BranchDialog>(L["Add Branch"], parameters);
         var result = await dialog.Result;
         if (!result.Canceled) await LoadBranches();
     }
@@ -125,7 +125,7 @@ else
             { x => x.IsEdit, true },
             { x => x.Branch, branch }
         };
-        var dialog = await DialogService.ShowAsync<BranchDialog>("Edit Branch", parameters);
+        var dialog = await DialogService.ShowAsync<BranchDialog>(L["Edit Branch"], parameters);
         var result = await dialog.Result;
         if (!result.Canceled) await LoadBranches();
     }
@@ -134,8 +134,8 @@ else
     {
         var parameters = new DialogParameters<ConfirmDialog>
         {
-            { x => x.Title, "Delete Branch" },
-            { x => x.Message, $"Delete {branch.Name}?" },
+            { x => x.Title, L["Delete Branch"] },
+            { x => x.Message, L.Format("Delete {0}?", branch.Name) },
             { x => x.ConfirmText, "Delete" },
             { x => x.OnConfirm, EventCallback.Factory.Create(this, async () =>
             {
@@ -144,6 +144,6 @@ else
             })}
         };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true };
-        await DialogService.ShowAsync<ConfirmDialog>("Delete Confirmation", parameters, options);
+        await DialogService.ShowAsync<ConfirmDialog>(L["Delete Confirmation"], parameters, options);
     }
 }

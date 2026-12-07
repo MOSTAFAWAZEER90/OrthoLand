@@ -4,27 +4,27 @@
 @inject IDialogService DialogService
 @inject PatientActions Actions
 
-<PageTitle>Appointments - OrthoFlowAI</PageTitle>
+<PageTitle>@L["Appointments - OrthoFlowAI"]</PageTitle>
 
 <div class="page-header">
     <div>
-        <MudText Typo="Typo.h4" Style="font-weight:800;">Appointments</MudText>
+        <MudText Typo="Typo.h4" Style="font-weight:800;">@L["Appointments"]</MudText>
         <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-top:0.25rem;">
-            Manage appointments and schedule
+            @L["Manage appointments and schedule"]
         </MudText>
     </div>
     <div style="display:flex;gap:0.5rem;align-items:center;">
         <MudButtonGroup Variant="Variant.Outlined" Size="Size.Small">
             <MudButton OnClick="@(() => _viewMode = "month")"
-                       Class="@(_viewMode == "month" ? "mud-button-filled" : "")">Month</MudButton>
+                       Class="@(_viewMode == "month" ? "mud-button-filled" : "")">@L["Month"]</MudButton>
             <MudButton OnClick="@(() => _viewMode = "week")"
-                       Class="@(_viewMode == "week" ? "mud-button-filled" : "")">Week</MudButton>
+                       Class="@(_viewMode == "week" ? "mud-button-filled" : "")">@L["Week"]</MudButton>
             <MudButton OnClick="@(() => _viewMode = "day")"
-                       Class="@(_viewMode == "day" ? "mud-button-filled" : "")">Day</MudButton>
+                       Class="@(_viewMode == "day" ? "mud-button-filled" : "")">@L["Day"]</MudButton>
         </MudButtonGroup>
         <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled"
                    OnClick="OpenCreateDialog" Style="color:white;">
-            New Appointment
+            @L["New Appointment"]
         </MudButton>
     </div>
 </div>
@@ -38,17 +38,17 @@
     <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" OnClick="NextPeriod" Size="Size.Medium"
                    Style="color:var(--text-secondary);" />
     <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="GoToToday"
-               Style="color:var(--accent-primary);margin-left:0.5rem;">Today</MudButton>
+               Style="color:var(--accent-primary);margin-inline-start:0.5rem;">@L["Today"]</MudButton>
     <div style="flex:1;"></div>
-    <MudSelect T="AppointmentStatus?" @bind-Value="_statusFilter" Label="Status"
+    <MudSelect T="AppointmentStatus?" @bind-Value="_statusFilter" Label="@L["Status"]"
                Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true"
                Style="min-width:160px;">
-        <MudSelectItem T="AppointmentStatus?" Value="null">All</MudSelectItem>
-        <MudSelectItem T="AppointmentStatus?" Value="AppointmentStatus.Scheduled">Scheduled</MudSelectItem>
-        <MudSelectItem T="AppointmentStatus?" Value="AppointmentStatus.Confirmed">Confirmed</MudSelectItem>
-        <MudSelectItem T="AppointmentStatus?" Value="AppointmentStatus.Completed">Completed</MudSelectItem>
-        <MudSelectItem T="AppointmentStatus?" Value="AppointmentStatus.Cancelled">Cancelled</MudSelectItem>
-        <MudSelectItem T="AppointmentStatus?" Value="AppointmentStatus.NoShow">No Show</MudSelectItem>
+        <MudSelectItem T="AppointmentStatus?" Value="null">@L["All"]</MudSelectItem>
+        <MudSelectItem T="AppointmentStatus?" Value="AppointmentStatus.Scheduled">@L["Scheduled"]</MudSelectItem>
+        <MudSelectItem T="AppointmentStatus?" Value="AppointmentStatus.Confirmed">@L["Confirmed"]</MudSelectItem>
+        <MudSelectItem T="AppointmentStatus?" Value="AppointmentStatus.Completed">@L["Completed"]</MudSelectItem>
+        <MudSelectItem T="AppointmentStatus?" Value="AppointmentStatus.Cancelled">@L["Cancelled"]</MudSelectItem>
+        <MudSelectItem T="AppointmentStatus?" Value="AppointmentStatus.NoShow">@L["No Show"]</MudSelectItem>
     </MudSelect>
 </div>
 
@@ -129,13 +129,13 @@ else
                             </div>
                             @* span stops the click from also opening the appointment details *@
                             <span @onclick:stopPropagation="true">
-                                <MudTooltip Text="تذكير واتساب">
+                                <MudTooltip Text="@L["WhatsApp reminder"]">
                                     <MudIconButton Icon="@Icons.Custom.Brands.WhatsApp" Size="Size.Small" Style="color:#25D366;"
                                                    OnClick="@(() => Actions.WhatsAppAsync("appointments", appt.Id))" />
                                 </MudTooltip>
                             </span>
                             <MudChip T="string" Size="Size.Small" Style="@GetStatusChipStyle(appt.Status)">
-                                @appt.Status
+                                @L.Of(appt.Status)
                             </MudChip>
                         </div>
                     }
@@ -144,7 +144,7 @@ else
                 {
                     <div style="text-align:center;padding:3rem;">
                         <MudIcon Icon="@Icons.Material.Filled.EventAvailable" Size="Size.Large" Style="color:var(--text-tertiary);" />
-                        <MudText Typo="Typo.body1" Style="color:var(--text-secondary);margin-top:0.75rem;">No appointments found</MudText>
+                        <MudText Typo="Typo.body1" Style="color:var(--text-secondary);margin-top:0.75rem;">@L["No appointments found"]</MudText>
                     </div>
                 }
             </div>
@@ -186,7 +186,7 @@ else
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Failed to load appointments: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Failed to load appointments: {0}", ex.Message), Severity.Error);
         }
         finally
         {
@@ -198,7 +198,7 @@ else
     private string GetCurrentPeriodLabel() => _viewMode switch
     {
         "month" => _currentMonth.ToString("MMMM yyyy"),
-        "week" => $"Week of {_currentMonth.ToString("MMM dd, yyyy")}",
+        "week" => L.Format("Week of {0}", _currentMonth.ToString("MMM dd, yyyy")),
         "day" => _currentMonth.ToString("EEEE, MMMM dd, yyyy"),
         _ => _currentMonth.ToString("MMMM yyyy")
     };
@@ -247,7 +247,7 @@ else
 
     private void ShowAppointmentDetails(AppointmentResponse appt)
     {
-        Snackbar.Add($"Appointment: {appt.PatientName} at {appt.AppointmentDate:HH:mm}", Severity.Info);
+        Snackbar.Add(L.Format("Appointment: {0} at {1:HH:mm}", appt.PatientName, appt.AppointmentDate), Severity.Info);
     }
 
     private async Task OpenCreateDialog()
@@ -258,7 +258,7 @@ else
             { x => x.Model, new CreateAppointmentRequest { Duration = 30, Type = AppointmentType.Adjustment } }
         };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
-        var dialog = await DialogService.ShowAsync<AppointmentDialog>("New Appointment", parameters, options);
+        var dialog = await DialogService.ShowAsync<AppointmentDialog>(L["New Appointment"], parameters, options);
         var result = await dialog.Result;
         if (result is { Canceled: false })
         {

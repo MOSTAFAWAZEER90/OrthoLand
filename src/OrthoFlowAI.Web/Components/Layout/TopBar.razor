@@ -5,7 +5,7 @@
 <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:1rem;">
     <div style="flex:1;max-width:480px;">
         <MudTextField @bind-Value="_searchTerm"
-                      Placeholder="Search patients, appointments, invoices..."
+                      Placeholder="@L["Search patients, appointments, invoices..."]"
                       Adornment="Adornment.Start"
                       AdornmentIcon="@Icons.Material.Filled.Search"
                       IconSize="Size.Small"
@@ -17,7 +17,8 @@
     </div>
 
     <div style="display:flex;align-items:center;gap:0.5rem;">
-        <MudTooltip Text="@(IsDarkMode ? "Light mode" : "Dark mode")">
+        <LanguageSwitch />
+        <MudTooltip Text="@(IsDarkMode ? L["Light mode"] : L["Dark mode"])">
             <MudIconButton Icon="@(IsDarkMode ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
                            Size="Size.Medium"
                            OnClick="OnToggleDarkMode"
@@ -28,7 +29,7 @@
             @* MudBlazor 9: a custom activator must toggle the menu via its MenuContext,
                otherwise the menu never opens (this was the case for both top-bar menus). *@
             <ActivatorContent Context="menu">
-                <div style="padding:0.5rem;cursor:pointer;display:flex;" title="Notifications" @onclick="menu.ToggleAsync">
+                <div style="padding:0.5rem;cursor:pointer;display:flex;" title="@L["Notifications"]" @onclick="menu.ToggleAsync">
                     <MudBadge Content="@_notificationCount" Color="Color.Error" Overlap="true" Visible="@(_notificationCount > 0)">
                         <MudIcon Icon="@Icons.Material.Filled.Notifications" Style="color:var(--text-secondary);" />
                     </MudBadge>
@@ -37,15 +38,15 @@
             <ChildContent>
                 <div style="width:320px;max-height:420px;overflow-y:auto;">
                     <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 1rem;">
-                        <MudText Typo="Typo.subtitle2" Style="font-weight:700;">Notifications</MudText>
+                        <MudText Typo="Typo.subtitle2" Style="font-weight:700;">@L["Notifications"]</MudText>
                         @if (_notificationCount > 0)
                         {
-                            <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="MarkAllRead">Mark all read</MudButton>
+                            <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="MarkAllRead">@L["Mark all read"]</MudButton>
                         }
                     </div>
                     @if (_notifications.Count == 0)
                     {
-                        <MudText Typo="Typo.body2" Style="padding:1rem;color:var(--text-tertiary);">No notifications</MudText>
+                        <MudText Typo="Typo.body2" Style="padding:1rem;color:var(--text-tertiary);">@L["No notifications"]</MudText>
                     }
                     @foreach (var n in _notifications)
                     {
@@ -71,10 +72,10 @@
                 </div>
             </ActivatorContent>
             <ChildContent>
-                <MudMenuItem Icon="@Icons.Material.Filled.Person" Href="/settings">Profile</MudMenuItem>
-                <MudMenuItem Icon="@Icons.Material.Filled.Settings" Href="/settings">Settings</MudMenuItem>
+                <MudMenuItem Icon="@Icons.Material.Filled.Person" Href="/settings">@L["Profile"]</MudMenuItem>
+                <MudMenuItem Icon="@Icons.Material.Filled.Settings" Href="/settings">@L["Settings"]</MudMenuItem>
                 <MudDivider />
-                <MudMenuItem Icon="@Icons.Material.Filled.Logout" OnClick="HandleLogout" Style="color:var(--danger);">Logout</MudMenuItem>
+                <MudMenuItem Icon="@Icons.Material.Filled.Logout" OnClick="HandleLogout" Style="color:var(--danger);">@L["Logout"]</MudMenuItem>
             </ChildContent>
         </MudMenu>
     </div>

@@ -6,43 +6,43 @@
     <TitleContent>
         <div style="display:flex;align-items:center;gap:0.75rem;">
             <MudIcon Icon="@Icons.Material.Filled.Badge" Color="Color.Primary" Size="Size.Medium" />
-            <MudText Typo="Typo.h6" Style="font-weight:600;">@(IsEdit ? "Edit Staff" : "Add Staff")</MudText>
+            <MudText Typo="Typo.h6" Style="font-weight:600;">@(IsEdit ? L["Edit Staff"] : L["Add Staff"])</MudText>
         </div>
     </TitleContent>
     <DialogContent>
         @if (!IsEdit)
         {
             <div style="display:flex;gap:0.5rem;">
-                <MudTextField @bind-Value="Model.FirstName" Label="First Name" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                <MudTextField @bind-Value="Model.LastName" Label="Last Name" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudTextField @bind-Value="Model.FirstName" Label="@L["First Name"]" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudTextField @bind-Value="Model.LastName" Label="@L["Last Name"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </div>
             <MudTextField @bind-Value="Model.Email" Label="Email (login)" Required="true" InputType="InputType.Email" Variant="Variant.Outlined" Margin="Margin.Dense" />
-            <MudTextField @bind-Value="Model.Phone" Label="Phone" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudTextField @bind-Value="Model.Phone" Label="@L["Phone"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             <div style="display:flex;gap:0.5rem;">
-                <MudSelect T="string" @bind-Value="Model.Role" Label="Role" Variant="Variant.Outlined" Margin="Margin.Dense">
-                    <MudSelectItem T="string" Value="@("Receptionist")">Receptionist</MudSelectItem>
-                    <MudSelectItem T="string" Value="@("Assistant")">Assistant</MudSelectItem>
+                <MudSelect T="string" @bind-Value="Model.Role" Label="@L["Role"]" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem T="string" Value="@("Receptionist")">@L["Receptionist"]</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Assistant")">@L["Assistant"]</MudSelectItem>
                 </MudSelect>
-                <MudTextField @bind-Value="Model.Password" Label="Temporary password" Required="true" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense"
-                              HelperText="8+ chars, upper, lower, digit, symbol" />
+                <MudTextField @bind-Value="Model.Password" Label="@L["Temporary password"]" Required="true" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              HelperText="@L["8+ chars, upper, lower, digit, symbol"]" />
             </div>
         }
         <MudTextField @bind-Value="Model.Position" Label="Position (e.g. Receptionist, Assistant)" Variant="Variant.Outlined" Margin="Margin.Dense" />
-        <MudTextField @bind-Value="Model.Department" Label="Department" Variant="Variant.Outlined" Margin="Margin.Dense" />
-        <MudSelect T="StaffStatus" @bind-Value="Model.Status" Label="Status" Variant="Variant.Outlined" Margin="Margin.Dense">
+        <MudTextField @bind-Value="Model.Department" Label="@L["Department"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudSelect T="StaffStatus" @bind-Value="Model.Status" Label="@L["Status"]" Variant="Variant.Outlined" Margin="Margin.Dense">
             @foreach (var s in Enum.GetValues<StaffStatus>())
             {
                 <MudSelectItem T="StaffStatus" Value="s">@s</MudSelectItem>
             }
         </MudSelect>
-        <MudDatePicker @bind-Date="Model.HireDate" Label="Hire Date" Variant="Variant.Outlined" Margin="Margin.Dense" />
-        <MudNumericField @bind-Value="Model.Salary" Label="Salary" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
+        <MudDatePicker @bind-Date="Model.HireDate" Label="@L["Hire Date"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudNumericField @bind-Value="Model.Salary" Label="@L["Salary"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
 
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel" Variant="Variant.Outlined" Style="margin-right:0.5rem;">Cancel</MudButton>
+        <MudButton OnClick="Cancel" Variant="Variant.Outlined" Style="margin-inline-end:0.5rem;">@L["Cancel"]</MudButton>
         <MudButton OnClick="Submit" Color="Color.Primary" Variant="Variant.Filled" Style="color:white;" Disabled="_saving">
-            @if (_saving) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { @(IsEdit ? "Update" : "Add") }
+            @if (_saving) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { @(IsEdit ? L["Update"] : L["Add"]) }
         </MudButton>
     </DialogActions>
 </MudDialog>
@@ -108,17 +108,17 @@
 
             if (r?.Success == true)
             {
-                Snackbar.Add("Staff saved", Severity.Success);
+                Snackbar.Add(L["Staff saved"], Severity.Success);
                 MudDialog.Close(DialogResult.Ok(true));
             }
             else
             {
-                Snackbar.Add(ApiService.LastErrorMessage ?? "Failed to save staff", Severity.Error);
+                Snackbar.Add(ApiService.LastErrorMessage ?? L["Failed to save staff"], Severity.Error);
             }
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Error: {0}", ex.Message), Severity.Error);
         }
         finally
         {

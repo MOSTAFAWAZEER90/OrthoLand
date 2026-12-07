@@ -6,7 +6,7 @@
     <TitleContent>
         <div style="display:flex;align-items:center;gap:0.75rem;">
             <MudIcon Icon="@Icons.Material.Filled.AddPhotoAlternate" Color="Color.Primary" Size="Size.Medium" />
-            <MudText Typo="Typo.h6" Style="font-weight:600;">Upload New Photo</MudText>
+            <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Upload New Photo"]</MudText>
         </div>
     </TitleContent>
     <DialogContent>
@@ -20,7 +20,7 @@
             {
                 <MudIcon Icon="@Icons.Material.Filled.AddPhotoAlternate" Size="Size.Large" Style="color:var(--text-tertiary);" />
                 <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);margin-top:0.5rem;">
-                    Select an image (JPG, PNG, WebP)
+                    @L["Select an image (JPG, PNG, WebP)"]
                 </MudText>
             }
             <div style="margin-top:0.75rem;">
@@ -28,7 +28,7 @@
             </div>
         </div>
 
-        <MudSelect T="PhotoCategory" @bind-Value="_category" Label="Category" Variant="Variant.Outlined"
+        <MudSelect T="PhotoCategory" @bind-Value="_category" Label="@L["Category"]" Variant="Variant.Outlined"
                    Margin="Margin.Dense" FullWidth="true">
             @foreach (var cat in Enum.GetValues<PhotoCategory>())
             {
@@ -43,7 +43,7 @@
                        Margin="Margin.Dense" Style="margin-top:0.75rem;" DateFormat="yyyy-MM-dd" />
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel" Variant="Variant.Outlined" Style="margin-right:0.5rem;">Cancel</MudButton>
+        <MudButton OnClick="Cancel" Variant="Variant.Outlined" Style="margin-inline-end:0.5rem;">@L["Cancel"]</MudButton>
         <MudButton OnClick="Upload" Color="Color.Primary" Variant="Variant.Filled" Style="color:white;" Disabled="_uploading || _fileBytes == null">
             @if (_uploading)
             {
@@ -110,18 +110,18 @@
 
             if (result?.Success == true)
             {
-                Snackbar.Add("Photo uploaded successfully", Severity.Success);
+                Snackbar.Add(L["Photo uploaded successfully"], Severity.Success);
                 MudDialog.Close(DialogResult.Ok(true));
                 OnUploaded?.Invoke();
             }
             else
             {
-                Snackbar.Add("Failed to upload photo", Severity.Error);
+                Snackbar.Add(L["Failed to upload photo"], Severity.Error);
             }
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Upload error: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Upload error: {0}", ex.Message), Severity.Error);
         }
         finally
         {

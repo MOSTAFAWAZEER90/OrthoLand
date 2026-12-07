@@ -5,34 +5,34 @@
     <TitleContent>
         <div style="display:flex;align-items:center;gap:0.75rem;">
             <MudIcon Icon="@(IsEdit ? Icons.Material.Filled.Edit : Icons.Material.Filled.Event)" Color="Color.Primary" Size="Size.Medium" />
-            <MudText Typo="Typo.h6" Style="font-weight:600;">@(IsEdit ? "Edit Appointment" : "New Appointment")</MudText>
+            <MudText Typo="Typo.h6" Style="font-weight:600;">@(IsEdit ? L["Edit Appointment"] : L["New Appointment"])</MudText>
         </div>
     </TitleContent>
     <DialogContent>
         <MudGrid>
             <MudItem xs="12" sm="6">
-                <LookupPicker Kind="patients" Label="المريض" Required="true" @bind-Value="Model.PatientId" />
+                <LookupPicker Kind="patients" Label="@L["Patient"]" Required="true" @bind-Value="Model.PatientId" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <LookupPicker Kind="doctors" Label="الطبيب" Required="true" @bind-Value="Model.DoctorId" />
+                <LookupPicker Kind="doctors" Label="@L["Doctor"]" Required="true" @bind-Value="Model.DoctorId" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudDatePicker @bind-Date="_appointmentDate" Label="Appointment Date" Required="true"
+                <MudDatePicker @bind-Date="_appointmentDate" Label="@L["Appointment Date"]" Required="true"
                                Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
                 @* Editable: the receptionist can type "14:30" instead of using the clock. *@
-                <MudTimePicker @bind-Time="_appointmentTime" Label="Time" Required="true" Editable="true"
+                <MudTimePicker @bind-Time="_appointmentTime" Label="@L["Time"]" Required="true" Editable="true"
                                Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudSelect T="AppointmentType" @bind-Value="Model.Type" Label="Type" Required="true"
+                <MudSelect T="AppointmentType" @bind-Value="Model.Type" Label="@L["Type"]" Required="true"
                            Variant="Variant.Outlined" Margin="Margin.Dense">
-                    <MudSelectItem T="AppointmentType" Value="AppointmentType.Consultation">Consultation</MudSelectItem>
-                    <MudSelectItem T="AppointmentType" Value="AppointmentType.Adjustment">Adjustment</MudSelectItem>
-                    <MudSelectItem T="AppointmentType" Value="AppointmentType.FollowUp">Follow Up</MudSelectItem>
-                    <MudSelectItem T="AppointmentType" Value="AppointmentType.Emergency">Emergency</MudSelectItem>
-                    <MudSelectItem T="AppointmentType" Value="AppointmentType.Cleaning">Cleaning</MudSelectItem>
+                    <MudSelectItem T="AppointmentType" Value="AppointmentType.Consultation">@L["Consultation"]</MudSelectItem>
+                    <MudSelectItem T="AppointmentType" Value="AppointmentType.Adjustment">@L["Adjustment"]</MudSelectItem>
+                    <MudSelectItem T="AppointmentType" Value="AppointmentType.FollowUp">@L["Follow Up"]</MudSelectItem>
+                    <MudSelectItem T="AppointmentType" Value="AppointmentType.Emergency">@L["Emergency"]</MudSelectItem>
+                    <MudSelectItem T="AppointmentType" Value="AppointmentType.Cleaning">@L["Cleaning"]</MudSelectItem>
                 </MudSelect>
             </MudItem>
             <MudItem xs="12" sm="6">
@@ -40,12 +40,12 @@
                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12">
-                <MudTextField @bind-Value="Model.Notes" Label="Notes" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
+                <MudTextField @bind-Value="Model.Notes" Label="@L["Notes"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
             </MudItem>
         </MudGrid>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel" Variant="Variant.Outlined" Style="margin-right:0.5rem;">Cancel</MudButton>
+        <MudButton OnClick="Cancel" Variant="Variant.Outlined" Style="margin-inline-end:0.5rem;">@L["Cancel"]</MudButton>
         <MudButton OnClick="Submit" Color="Color.Primary" Variant="Variant.Filled" Style="color:white;" Disabled="_saving">
             @if (_saving)
             {
@@ -53,7 +53,7 @@
             }
             else
             {
-                @(IsEdit ? "Update" : "Create")
+                @(IsEdit ? L["Update"] : L["Create"])
             }
         </MudButton>
     </DialogActions>
@@ -75,13 +75,13 @@
     {
         if (string.IsNullOrWhiteSpace(Model.PatientId) || string.IsNullOrWhiteSpace(Model.DoctorId))
         {
-            Snackbar.Add("اختار المريض والطبيب", Severity.Warning);
+            Snackbar.Add(L["اختار المريض والطبيب"], Severity.Warning);
             return;
         }
 
         if (!_appointmentDate.HasValue || !_appointmentTime.HasValue)
         {
-            Snackbar.Add("Date and time are required", Severity.Warning);
+            Snackbar.Add(L["Date and time are required"], Severity.Warning);
             return;
         }
 
@@ -104,12 +104,12 @@
                 var result = await ApiService.PutAsync<object>($"api/appointments/{AppointmentId}", updateModel);
                 if (result != null)
                 {
-                    Snackbar.Add("Appointment updated successfully", Severity.Success);
+                    Snackbar.Add(L["Appointment updated successfully"], Severity.Success);
                     MudDialog.Close(DialogResult.Ok(true));
                 }
                 else
                 {
-                    Snackbar.Add("Failed to update appointment", Severity.Error);
+                    Snackbar.Add(L["Failed to update appointment"], Severity.Error);
                 }
             }
             else
@@ -117,18 +117,18 @@
                 var result = await ApiService.PostAsync<object>("api/appointments", Model);
                 if (result != null)
                 {
-                    Snackbar.Add("Appointment created successfully", Severity.Success);
+                    Snackbar.Add(L["Appointment created successfully"], Severity.Success);
                     MudDialog.Close(DialogResult.Ok(true));
                 }
                 else
                 {
-                    Snackbar.Add(ApiService.LastErrorMessage ?? "Failed to create appointment", Severity.Error);
+                    Snackbar.Add(ApiService.LastErrorMessage ?? L["Failed to create appointment"], Severity.Error);
                 }
             }
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Error: {0}", ex.Message), Severity.Error);
         }
         finally
         {

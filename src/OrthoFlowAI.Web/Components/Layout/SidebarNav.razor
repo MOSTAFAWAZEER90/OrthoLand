@@ -11,7 +11,7 @@
         {
             <div>
                 <MudText Style="color:white;font-weight:700;font-size:1rem;line-height:1.2;">OrthoFlowAI</MudText>
-                <MudText Style="color:rgba(255,255,255,0.4);font-size:0.6875rem;font-weight:500;">Dental Management</MudText>
+                <MudText Style="color:rgba(255,255,255,0.4);font-size:0.6875rem;font-weight:500;">@L["Dental Management"]</MudText>
             </div>
         }
     </div>
@@ -28,7 +28,7 @@
                             Style="color:var(--text-sidebar);">
                     @if (!IsCollapsed)
                     {
-                        @navItem.Label
+                        @L[navItem.Label]
                     }
                 </MudNavLink>
             }
@@ -94,12 +94,12 @@
         _initials = $"{user.FirstName.FirstOrDefault()}{user.LastName.FirstOrDefault()}".ToUpperInvariant();
         _roleLabel = user.Role switch
         {
-            UserRole.SuperAdmin => "System Admin",
-            UserRole.ClinicOwner => "Clinic Owner",
-            UserRole.Doctor => "Doctor",
-            UserRole.Receptionist => "Receptionist",
-            UserRole.Assistant => "Assistant",
-            UserRole.Patient => "Patient",
+            UserRole.SuperAdmin => L["System Admin"],
+            UserRole.ClinicOwner => L["Clinic Owner"],
+            UserRole.Doctor => L["Doctor"],
+            UserRole.Receptionist => L["Receptionist"],
+            UserRole.Assistant => L["Assistant"],
+            UserRole.Patient => L["Patient"],
             _ => user.Role.ToString(),
         };
 

@@ -11,15 +11,15 @@
     </TitleContent>
     <DialogContent>
         <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-bottom:1rem;">
-            Current stock: <strong>@Item.Quantity</strong> (min: @Item.MinQuantity)
+            @L["Current stock:"] <strong>@Item.Quantity</strong> (min: @Item.MinQuantity)
         </MudText>
-        <MudNumericField @bind-Value="_quantity" Label="Quantity to add" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" FullWidth="true" />
+        <MudNumericField @bind-Value="_quantity" Label="@L["Quantity to add"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" FullWidth="true" />
         <MudText Typo="Typo.body2" Style="color:var(--success);margin-top:0.5rem;">
-            New stock will be: @(Item.Quantity + _quantity)
+            @L["New stock will be:"] @(Item.Quantity + _quantity)
         </MudText>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel" Variant="Variant.Outlined" Style="margin-right:0.5rem;">Cancel</MudButton>
+        <MudButton OnClick="Cancel" Variant="Variant.Outlined" Style="margin-inline-end:0.5rem;">@L["Cancel"]</MudButton>
         <MudButton OnClick="Restock" Color="Color.Primary" Variant="Variant.Filled" Style="color:white;" Disabled="_saving || _quantity <= 0">
             @if (_saving) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { @("Restock") }
         </MudButton>
@@ -46,14 +46,14 @@
             var r = await ApiService.PostAsync<ApiResponse>($"api/inventory/{Item.Id}/restock", new RestockRequest { Quantity = _quantity });
             if (r?.Success == true)
             {
-                Snackbar.Add($"Added {_quantity} units", Severity.Success);
+                Snackbar.Add(L.Format("Added {0} units", _quantity), Severity.Success);
                 MudDialog.Close(DialogResult.Ok(true));
             }
-            else Snackbar.Add("Failed to restock", Severity.Error);
+            else Snackbar.Add(L["Failed to restock"], Severity.Error);
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Error: {0}", ex.Message), Severity.Error);
         }
         finally
         {

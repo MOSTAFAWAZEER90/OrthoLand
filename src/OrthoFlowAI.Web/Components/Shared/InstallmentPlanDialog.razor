@@ -3,7 +3,7 @@
 
 <MudDialog>
     <TitleContent>
-        <MudText Typo="Typo.h6">تقسيط الفاتورة @InvoiceNumber</MudText>
+        <MudText Typo="Typo.h6">@L["Installments for invoice"] @InvoiceNumber</MudText>
     </TitleContent>
     <DialogContent>
         @if (_loading)
@@ -15,25 +15,25 @@
             @if (_plan != null)
             {
                 <MudText Typo="Typo.body2" Class="mb-2">
-                    الإجمالي: @_plan.InvoiceTotal.ToString("#,0") ج.م —
-                    المدفوع: @_plan.PaidAmount.ToString("#,0") ج.م —
-                    المتبقي: <b>@_plan.RemainingAmount.ToString("#,0") ج.م</b>
+                    @L["Total:"] @_plan.InvoiceTotal.ToString("#,0") @L["EGP"] —
+                    @L["Paid:"] @_plan.PaidAmount.ToString("#,0") @L["EGP"] —
+                    @L["Remaining:"] <b>@_plan.RemainingAmount.ToString("#,0") @L["EGP"]</b>
                 </MudText>
             }
 
             <div style="display:flex;gap:1rem;align-items:flex-end;flex-wrap:wrap;">
-                <MudNumericField T="int" Label="عدد الأقساط" @bind-Value="_request.Count" Min="1" Max="60" Style="max-width:140px;" />
-                <MudNumericField T="int" Label="كل كام شهر" @bind-Value="_request.IntervalMonths" Min="1" Max="12" Style="max-width:140px;" />
-                <MudDatePicker Label="أول قسط" @bind-Date="_firstDue" Style="max-width:180px;" />
+                <MudNumericField T="int" Label="@L["عدد الأقساط"]" @bind-Value="_request.Count" Min="1" Max="60" Style="max-width:140px;" />
+                <MudNumericField T="int" Label="@L["كل كام شهر"]" @bind-Value="_request.IntervalMonths" Min="1" Max="12" Style="max-width:140px;" />
+                <MudDatePicker Label="@L["أول قسط"]" @bind-Date="_firstDue" Style="max-width:180px;" />
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="CreatePlan">
-                    @(_plan?.Installments.Count > 0 ? "إعادة التقسيط" : "قسّط")
+                    @(_plan?.Installments.Count > 0 ? L["إعادة التقسيط"] : L["قسّط"])
                 </MudButton>
             </div>
 
             @if (_plan?.Installments.Count > 0)
             {
                 <MudSimpleTable Dense="true" Class="mt-4">
-                    <thead><tr><th>#</th><th>الاستحقاق</th><th>المبلغ</th><th>المدفوع</th><th>الحالة</th></tr></thead>
+                    <thead><tr><th>#</th><th>@L["الاستحقاق"]</th><th>@L["المبلغ"]</th><th>@L["المدفوع"]</th><th>@L["الحالة"]</th></tr></thead>
                     <tbody>
                         @foreach (var i in _plan.Installments)
                         {
@@ -47,12 +47,12 @@
                         }
                     </tbody>
                 </MudSimpleTable>
-                <MudText Typo="Typo.caption" Class="mt-2">إعادة التقسيط بتغيّر الأقساط اللي لسه متدفعتش بس.</MudText>
+                <MudText Typo="Typo.caption" Class="mt-2">@L["إعادة التقسيط بتغيّر الأقساط اللي لسه متدفعتش بس."]</MudText>
             }
         }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Close">إغلاق</MudButton>
+        <MudButton OnClick="Close">@L["إغلاق"]</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -88,22 +88,22 @@
         {
             _plan = result.Data;
             _changed = true;
-            Snackbar.Add("تم تقسيط الفاتورة", Severity.Success);
+            Snackbar.Add(L["تم تقسيط الفاتورة"], Severity.Success);
         }
         else
         {
-            Snackbar.Add(result?.Message ?? "التقسيط فشل", Severity.Error);
+            Snackbar.Add(result?.Message ?? L["التقسيط فشل"], Severity.Error);
         }
     }
 
     private void Close() => MudDialog.Close(DialogResult.Ok(_changed));
 
-    private static string StatusText(InstallmentStatus s) => s switch
+    private string StatusText(InstallmentStatus s) => s switch
     {
-        InstallmentStatus.Paid => "مدفوع",
-        InstallmentStatus.PartiallyPaid => "مدفوع جزئياً",
-        InstallmentStatus.Overdue => "متأخر",
-        _ => "قادم",
+        InstallmentStatus.Paid => L["مدفوع"],
+        InstallmentStatus.PartiallyPaid => L["مدفوع جزئياً"],
+        InstallmentStatus.Overdue => L["متأخر"],
+        _ => L["قادم"],
     };
 
     private static string StatusColor(InstallmentStatus s) => s switch

@@ -3,7 +3,7 @@
 @inject NavigationManager Navigation
 @using OrthoFlowAI.Web.Models
 
-<PageTitle>OrthoFlow AI - AI-Powered Orthodontic Practice Management</PageTitle>
+<PageTitle>@L["OrthoFlow AI - AI-Powered Orthodontic Practice Management"]</PageTitle>
 
 <!-- Hero Section -->
 <section class="hero-section" style="position:relative;min-height:100vh;display:flex;align-items:center;background:linear-gradient(135deg,var(--bg-primary) 0%,var(--bg-secondary) 100%);overflow:hidden;">
@@ -14,27 +14,27 @@
             <!-- Left Content -->
             <div>
                 <div style="display:inline-block;padding:0.5rem 1rem;background:rgba(99,102,241,0.1);border-radius:9999px;margin-bottom:1.5rem;border:1px solid rgba(99,102,241,0.2);">
-                    <MudText Typo="Typo.caption" Style="color:var(--primary);font-weight:600;">New: AI Treatment Reports & Patient Portal</MudText>
+                    <MudText Typo="Typo.caption" Style="color:var(--primary);font-weight:600;">@L["New: AI Treatment Reports & Patient Portal"]</MudText>
                 </div>
                 
                 <h1 style="font-size:clamp(2.5rem,5vw,4rem);font-weight:800;line-height:1.1;margin-bottom:1.5rem;color:var(--text-primary);">
-                    Transform Your Orthodontic Practice with <span style="background:linear-gradient(135deg,var(--primary),var(--secondary));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">AI-Powered Intelligence</span>
+                    @L["Transform Your Orthodontic Practice with"] <span style="background:linear-gradient(135deg,var(--primary),var(--secondary));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">@L["AI-Powered Intelligence"]</span>
                 </h1>
                 
                 <p style="font-size:1.25rem;color:var(--text-secondary);line-height:1.7;margin-bottom:2rem;max-width:500px;">
-                    The complete SaaS platform for orthodontic clinics. Manage patients, appointments, treatments, payments, and AI-generated reports - all in one beautiful, modern interface.
+                    @L["The complete SaaS platform for orthodontic clinics. Manage patients, appointments, treatments, payments, and AI-generated reports - all in one beautiful, modern interface."]
                 </p>
                 
                 <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:3rem;">
                     <MudButton Variant="Variant.Filled" Size="Size.Large" Style="background:var(--accent-gradient);color:white;padding:1rem 2rem;font-weight:600;font-size:1.1rem;border-radius:12px;" 
                               OnClick="@(() => Navigation.NavigateTo("/login"))">
-                        <MudIcon Icon="@Icons.Material.Filled.RocketLaunch" Size="Size.Medium" Style="margin-right:0.5rem;" />
-                        Start Free Trial
+                        <MudIcon Icon="@Icons.Material.Filled.RocketLaunch" Size="Size.Medium" Style="margin-inline-end:0.5rem;" />
+                        @L["Start Free Trial"]
                     </MudButton>
                     <MudButton Variant="Variant.Outlined" Size="Size.Large" Style="border-color:var(--primary);color:var(--primary);padding:1rem 2rem;font-weight:600;font-size:1.1rem;border-radius:12px;"
                               OnClick="@(() => Navigation.NavigateTo("/login"))">
-                        <MudIcon Icon="@Icons.Material.Filled.Visibility" Size="Size.Medium" Style="margin-right:0.5rem;" />
-                        Watch Demo
+                        <MudIcon Icon="@Icons.Material.Filled.Visibility" Size="Size.Medium" Style="margin-inline-end:0.5rem;" />
+                        @L["Watch Demo"]
                     </MudButton>
                 </div>
                 
@@ -42,11 +42,11 @@
                 <div style="display:flex;gap:2rem;flex-wrap:wrap;">
                     <div style="display:flex;align-items:center;gap:0.5rem;">
                         <MudIcon Icon="@Icons.Material.Filled.Shield" Size="Size.Medium" Style="color:var(--success);" />
-                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">HIPAA Compliant</MudText>
+                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@L["HIPAA Compliant"]</MudText>
                     </div>
                     <div style="display:flex;align-items:center;gap:0.5rem;">
                         <MudIcon Icon="@Icons.Material.Filled.Cloud" Size="Size.Medium" Style="color:var(--info);" />
-                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">Cloud Native</MudText>
+                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@L["Cloud Native"]</MudText>
                     </div>
                     <div style="display:flex;align-items:center;gap:0.5rem;">
                         <MudIcon Icon="@Icons.Material.Filled.Language" Size="Size.Medium" Style="color:var(--warning);" />
@@ -68,19 +68,19 @@
                         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem;">
                             <div style="background:var(--bg-tertiary);border-radius:12px;padding:1rem;text-align:center;">
                                 <MudText Typo="Typo.h4" Style="font-weight:700;color:var(--primary);">247</MudText>
-                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Active Patients</MudText>
+                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Active Patients"]</MudText>
                             </div>
                             <div style="background:var(--bg-tertiary);border-radius:12px;padding:1rem;text-align:center;">
                                 <MudText Typo="Typo.h4" Style="font-weight:700;color:var(--success);">$12.4K</MudText>
-                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Monthly Revenue</MudText>
+                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Monthly Revenue"]</MudText>
                             </div>
                             <div style="background:var(--bg-tertiary);border-radius:12px;padding:1rem;text-align:center;">
                                 <MudText Typo="Typo.h4" Style="font-weight:700;color:var(--info);">18</MudText>
-                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Today's Appointments</MudText>
+                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Today's Appointments"]</MudText>
                             </div>
                             <div style="background:var(--bg-tertiary);border-radius:12px;padding:1rem;text-align:center;">
                                 <MudText Typo="Typo.h4" Style="font-weight:700;color:var(--warning);">94%</MudText>
-                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Treatment Compliance</MudText>
+                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Treatment Compliance"]</MudText>
                             </div>
                         </div>
                         <div style="background:var(--bg-tertiary);border-radius:12px;padding:1rem;height:200px;display:flex;align-items:end;justify-content:space-between;gap:0.5rem;">
@@ -105,12 +105,12 @@
 <section style="padding:5rem 1.5rem;background:var(--bg-primary);">
     <div class="container" style="max-width:1200px;margin:0 auto;">
         <div style="text-align:center;margin-bottom:4rem;">
-            <MudText Typo="Typo.caption" Style="color:var(--primary);font-weight:600;text-transform:uppercase;letter-spacing:0.1em;">Features</MudText>
+            <MudText Typo="Typo.caption" Style="color:var(--primary);font-weight:600;text-transform:uppercase;letter-spacing:0.1em;">@L["Features"]</MudText>
             <h2 style="font-size:clamp(2rem,4vw,3rem);font-weight:800;margin:1rem 0;color:var(--text-primary);">
-                Everything You Need to Run a Modern Orthodontic Practice
+                @L["Everything You Need to Run a Modern Orthodontic Practice"]
             </h2>
             <p style="font-size:1.125rem;color:var(--text-secondary);max-width:600px;margin:0 auto;">
-                From patient management to AI-powered insights, OrthoFlow AI handles every aspect of your clinic operations.
+                @L["From patient management to AI-powered insights, OrthoFlow AI handles every aspect of your clinic operations."]
             </p>
         </div>
         
@@ -127,12 +127,12 @@
 <section style="padding:5rem 1.5rem;background:var(--bg-secondary);">
     <div class="container" style="max-width:1200px;margin:0 auto;">
         <div style="text-align:center;margin-bottom:4rem;">
-            <MudText Typo="Typo.caption" Style="color:var(--primary);font-weight:600;text-transform:uppercase;letter-spacing:0.1em;">Pricing</MudText>
+            <MudText Typo="Typo.caption" Style="color:var(--primary);font-weight:600;text-transform:uppercase;letter-spacing:0.1em;">@L["Pricing"]</MudText>
             <h2 style="font-size:clamp(2rem,4vw,3rem);font-weight:800;margin:1rem 0;color:var(--text-primary);">
-                Simple, Transparent Pricing for Every Practice Size
+                @L["Simple, Transparent Pricing for Every Practice Size"]
             </h2>
             <p style="font-size:1.125rem;color:var(--text-secondary);max-width:600px;margin:0 auto;">
-                Choose the plan that fits your practice. All plans include a 14-day free trial. No credit card required.
+                @L["Choose the plan that fits your practice. All plans include a 14-day free trial. No credit card required."]
             </p>
         </div>
         
@@ -149,18 +149,18 @@
 <section style="padding:5rem 1.5rem;background:linear-gradient(135deg,var(--primary) 0%,var(--secondary) 100%);">
     <div class="container" style="max-width:800px;margin:0 auto;text-align:center;">
         <h2 style="font-size:clamp(2rem,4vw,3rem);font-weight:800;color:white;margin-bottom:1rem;">
-            Ready to Transform Your Practice?
+            @L["Ready to Transform Your Practice?"]
         </h2>
         <p style="font-size:1.25rem;color:rgba(255,255,255,0.9);margin-bottom:2rem;line-height:1.6;">
-            Join hundreds of orthodontic practices already using OrthoFlow AI. Start your 14-day free trial today.
+            @L["Join hundreds of orthodontic practices already using OrthoFlow AI. Start your 14-day free trial today."]
         </p>
         <MudButton Variant="Variant.Filled" Size="Size.Large" Style="background:white;color:var(--primary);padding:1rem 2.5rem;font-weight:600;font-size:1.1rem;border-radius:12px;"
                   OnClick="@(() => Navigation.NavigateTo("/login"))">
-            <MudIcon Icon="@Icons.Material.Filled.RocketLaunch" Size="Size.Medium" Style="margin-right:0.5rem;" />
-            Start Free Trial
+            <MudIcon Icon="@Icons.Material.Filled.RocketLaunch" Size="Size.Medium" Style="margin-inline-end:0.5rem;" />
+            @L["Start Free Trial"]
         </MudButton>
         <MudText Typo="Typo.caption" Style="color:rgba(255,255,255,0.7);display:block;margin-top:1rem;">
-            No credit card required · Cancel anytime · 14-day free trial
+            @L["No credit card required · Cancel anytime · 14-day free trial"]
         </MudText>
     </div>
 </section>
@@ -177,36 +177,36 @@
                     <MudText Style="color:white;font-weight:700;font-size:1.25rem;">OrthoFlowAI</MudText>
                 </div>
                 <MudText Typo="Typo.body2" Style="color:rgba(255,255,255,0.7);line-height:1.7;max-width:300px;">
-                    The AI-powered orthodontic practice management platform that helps you deliver exceptional patient care while growing your practice.
+                    @L["The AI-powered orthodontic practice management platform that helps you deliver exceptional patient care while growing your practice."]
                 </MudText>
             </div>
             
             <div>
-                <MudText Typo="Typo.subtitle1" Style="color:white;font-weight:600;margin-bottom:1rem;">Product</MudText>
+                <MudText Typo="Typo.subtitle1" Style="color:white;font-weight:600;margin-bottom:1rem;">@L["Product"]</MudText>
                 <div style="display:flex;flex-direction:column;gap:0.5rem;">
                     @foreach (var link in FooterLinks["Product"])
                     {
-                        <MudLink Href="#" Style="color:rgba(255,255,255,0.7);font-size:0.9375rem;">@link</MudLink>
+                        <MudLink Href="#" Style="color:rgba(255,255,255,0.7);font-size:0.9375rem;">@L[link]</MudLink>
                     }
                 </div>
             </div>
             
             <div>
-                <MudText Typo="Typo.subtitle1" Style="color:white;font-weight:600;margin-bottom:1rem;">Company</MudText>
+                <MudText Typo="Typo.subtitle1" Style="color:white;font-weight:600;margin-bottom:1rem;">@L["Company"]</MudText>
                 <div style="display:flex;flex-direction:column;gap:0.5rem;">
                     @foreach (var link in FooterLinks["Company"])
                     {
-                        <MudLink Href="#" Style="color:rgba(255,255,255,0.7);font-size:0.9375rem;">@link</MudLink>
+                        <MudLink Href="#" Style="color:rgba(255,255,255,0.7);font-size:0.9375rem;">@L[link]</MudLink>
                     }
                 </div>
             </div>
             
             <div>
-                <MudText Typo="Typo.subtitle1" Style="color:white;font-weight:600;margin-bottom:1rem;">Resources</MudText>
+                <MudText Typo="Typo.subtitle1" Style="color:white;font-weight:600;margin-bottom:1rem;">@L["Resources"]</MudText>
                 <div style="display:flex;flex-direction:column;gap:0.5rem;">
                     @foreach (var link in FooterLinks["Resources"])
                     {
-                        <MudLink Href="#" Style="color:rgba(255,255,255,0.7);font-size:0.9375rem;">@link</MudLink>
+                        <MudLink Href="#" Style="color:rgba(255,255,255,0.7);font-size:0.9375rem;">@L[link]</MudLink>
                     }
                 </div>
             </div>
@@ -214,12 +214,12 @@
         
         <div style="margin-top:3rem;padding-top:2rem;border-top:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
             <MudText Typo="Typo.caption" Style="color:rgba(255,255,255,0.5);">
-                © 2024 OrthoFlow AI. All rights reserved.
+                @L["© 2024 OrthoFlow AI. All rights reserved."]
             </MudText>
             <div style="display:flex;gap:1.5rem;">
-                <MudLink Href="#" Style="color:rgba(255,255,255,0.5);">Privacy Policy</MudLink>
-                <MudLink Href="#" Style="color:rgba(255,255,255,0.5);">Terms of Service</MudLink>
-                <MudLink Href="#" Style="color:rgba(255,255,255,0.5);">Cookie Policy</MudLink>
+                <MudLink Href="#" Style="color:rgba(255,255,255,0.5);">@L["Privacy Policy"]</MudLink>
+                <MudLink Href="#" Style="color:rgba(255,255,255,0.5);">@L["Terms of Service"]</MudLink>
+                <MudLink Href="#" Style="color:rgba(255,255,255,0.5);">@L["Cookie Policy"]</MudLink>
             </div>
         </div>
     </div>

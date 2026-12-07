@@ -6,31 +6,31 @@
     <TitleContent>
         <div style="display:flex;align-items:center;gap:0.75rem;">
             <MudIcon Icon="@Icons.Material.Filled.Inventory2" Color="Color.Primary" Size="Size.Medium" />
-            <MudText Typo="Typo.h6" Style="font-weight:600;">@(IsEdit ? "Edit Item" : "Add Inventory Item")</MudText>
+            <MudText Typo="Typo.h6" Style="font-weight:600;">@(IsEdit ? L["Edit Item"] : L["Add Inventory Item"])</MudText>
         </div>
     </TitleContent>
     <DialogContent>
-        <MudTextField @bind-Value="Model.Name" Label="Name" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
-        <MudSelect T="InventoryCategory" @bind-Value="Model.Category" Label="Category" Variant="Variant.Outlined" Margin="Margin.Dense">
+        <MudTextField @bind-Value="Model.Name" Label="@L["Name"]" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudSelect T="InventoryCategory" @bind-Value="Model.Category" Label="@L["Category"]" Variant="Variant.Outlined" Margin="Margin.Dense">
             @foreach (var cat in Enum.GetValues<InventoryCategory>())
             {
                 <MudSelectItem T="InventoryCategory" Value="cat">@cat</MudSelectItem>
             }
         </MudSelect>
-        <MudTextField @bind-Value="Model.Brand" Label="Brand" Variant="Variant.Outlined" Margin="Margin.Dense" />
-        <MudTextField @bind-Value="Model.Model" Label="Model" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudTextField @bind-Value="Model.Brand" Label="@L["Brand"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudTextField @bind-Value="Model.Model" Label="@L["Model"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.75rem;">
-            <MudNumericField @bind-Value="Model.Quantity" Label="Quantity" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
-            <MudNumericField @bind-Value="Model.MinQuantity" Label="Min Qty" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
-            <MudNumericField @bind-Value="Model.UnitPrice" Label="Price" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
+            <MudNumericField @bind-Value="Model.Quantity" Label="@L["Quantity"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
+            <MudNumericField @bind-Value="Model.MinQuantity" Label="@L["Min Qty"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
+            <MudNumericField @bind-Value="Model.UnitPrice" Label="@L["Price"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
         </div>
-        <MudTextField @bind-Value="Model.SupplierName" Label="Supplier" Variant="Variant.Outlined" Margin="Margin.Dense" />
-        <MudTextField @bind-Value="Model.SupplierPhone" Label="Supplier Phone" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudTextField @bind-Value="Model.SupplierName" Label="@L["Supplier"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudTextField @bind-Value="Model.SupplierPhone" Label="@L["Supplier Phone"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel" Variant="Variant.Outlined" Style="margin-right:0.5rem;">Cancel</MudButton>
+        <MudButton OnClick="Cancel" Variant="Variant.Outlined" Style="margin-inline-end:0.5rem;">@L["Cancel"]</MudButton>
         <MudButton OnClick="Submit" Color="Color.Primary" Variant="Variant.Filled" Style="color:white;" Disabled="_saving">
-            @if (_saving) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { @(IsEdit ? "Update" : "Add") }
+            @if (_saving) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { @(IsEdit ? L["Update"] : L["Add"]) }
         </MudButton>
     </DialogActions>
 </MudDialog>
@@ -69,7 +69,7 @@
     {
         if (string.IsNullOrWhiteSpace(Model.Name))
         {
-            Snackbar.Add("Name is required", Severity.Warning);
+            Snackbar.Add(L["Name is required"], Severity.Warning);
             return;
         }
 
@@ -81,19 +81,19 @@
             if (IsEdit && Item != null)
             {
                 var r = await ApiService.PutAsync<ApiResponse>($"api/inventory/{Item.Id}", Model);
-                if (r?.Success == true) { Snackbar.Add("Item updated", Severity.Success); MudDialog.Close(DialogResult.Ok(true)); }
-                else Snackbar.Add("Failed to update item", Severity.Error);
+                if (r?.Success == true) { Snackbar.Add(L["Item updated"], Severity.Success); MudDialog.Close(DialogResult.Ok(true)); }
+                else Snackbar.Add(L["Failed to update item"], Severity.Error);
             }
             else
             {
                 var r = await ApiService.PostAsync<ApiResponse>($"api/inventory", Model);
-                if (r?.Success == true) { Snackbar.Add("Item added", Severity.Success); MudDialog.Close(DialogResult.Ok(true)); }
-                else Snackbar.Add("Failed to add item", Severity.Error);
+                if (r?.Success == true) { Snackbar.Add(L["Item added"], Severity.Success); MudDialog.Close(DialogResult.Ok(true)); }
+                else Snackbar.Add(L["Failed to add item"], Severity.Error);
             }
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Error: {0}", ex.Message), Severity.Error);
         }
         finally
         {

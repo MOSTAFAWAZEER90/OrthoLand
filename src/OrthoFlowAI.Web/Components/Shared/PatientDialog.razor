@@ -5,65 +5,65 @@
     <TitleContent>
         <div style="display:flex;align-items:center;gap:0.75rem;">
             <MudIcon Icon="@(IsEdit ? Icons.Material.Filled.Edit : Icons.Material.Filled.PersonAdd)" Color="Color.Primary" Size="Size.Medium" />
-            <MudText Typo="Typo.h6" Style="font-weight:600;">@(IsEdit ? "Edit Patient" : "New Patient")</MudText>
+            <MudText Typo="Typo.h6" Style="font-weight:600;">@(IsEdit ? L["Edit Patient"] : L["New Patient"])</MudText>
         </div>
     </TitleContent>
     <DialogContent>
         <MudGrid>
             <MudItem xs="12" sm="6">
-                <MudTextField @bind-Value="Model.FirstName" Label="First Name" Required="true"
+                <MudTextField @bind-Value="Model.FirstName" Label="@L["First Name"]" Required="true"
                               Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudTextField @bind-Value="Model.LastName" Label="Last Name" Required="true"
+                <MudTextField @bind-Value="Model.LastName" Label="@L["Last Name"]" Required="true"
                               Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudTextField @bind-Value="Model.Email" Label="Email" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudTextField @bind-Value="Model.Email" Label="@L["Email"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudTextField @bind-Value="Model.Phone" Label="Phone" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudTextField @bind-Value="Model.Phone" Label="@L["Phone"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudDatePicker @bind-Date="Model.DateOfBirth" Label="Date of Birth" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudDatePicker @bind-Date="Model.DateOfBirth" Label="@L["Date of Birth"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudSelect T="Gender?" @bind-Value="Model.Gender" Label="Gender" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
-                    <MudSelectItem T="Gender?" Value="Gender.Male">Male</MudSelectItem>
-                    <MudSelectItem T="Gender?" Value="Gender.Female">Female</MudSelectItem>
+                <MudSelect T="Gender?" @bind-Value="Model.Gender" Label="@L["Gender"]" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
+                    <MudSelectItem T="Gender?" Value="Gender.Male">@L["Male"]</MudSelectItem>
+                    <MudSelectItem T="Gender?" Value="Gender.Female">@L["Female"]</MudSelectItem>
                 </MudSelect>
             </MudItem>
             <MudItem xs="12">
-                <MudTextField @bind-Value="Model.Address" Label="Address" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudTextField @bind-Value="Model.Address" Label="@L["Address"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudTextField @bind-Value="Model.City" Label="City" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudTextField @bind-Value="Model.City" Label="@L["City"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudSelect T="TreatmentType?" @bind-Value="Model.TreatmentType" Label="Treatment Type" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
-                    <MudSelectItem T="TreatmentType?" Value="TreatmentType.Traditional">Traditional</MudSelectItem>
-                    <MudSelectItem T="TreatmentType?" Value="TreatmentType.Ceramic">Ceramic</MudSelectItem>
-                    <MudSelectItem T="TreatmentType?" Value="TreatmentType.Invisalign">Invisalign</MudSelectItem>
-                    <MudSelectItem T="TreatmentType?" Value="TreatmentType.Lingual">Lingual</MudSelectItem>
-                    <MudSelectItem T="TreatmentType?" Value="TreatmentType.Damon">Damon</MudSelectItem>
+                <MudSelect T="TreatmentType?" @bind-Value="Model.TreatmentType" Label="@L["Treatment Type"]" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
+                    <MudSelectItem T="TreatmentType?" Value="TreatmentType.Traditional">@L["Traditional"]</MudSelectItem>
+                    <MudSelectItem T="TreatmentType?" Value="TreatmentType.Ceramic">@L["Ceramic"]</MudSelectItem>
+                    <MudSelectItem T="TreatmentType?" Value="TreatmentType.Invisalign">@L["Invisalign"]</MudSelectItem>
+                    <MudSelectItem T="TreatmentType?" Value="TreatmentType.Lingual">@L["Lingual"]</MudSelectItem>
+                    <MudSelectItem T="TreatmentType?" Value="TreatmentType.Damon">@L["Damon"]</MudSelectItem>
                 </MudSelect>
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudDatePicker @bind-Date="Model.TreatmentStartDate" Label="Treatment Start Date" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudDatePicker @bind-Date="Model.TreatmentStartDate" Label="@L["Treatment Start Date"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudNumericField @bind-Value="Model.TotalTreatmentCost" Label="Total Cost" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
+                <MudNumericField @bind-Value="Model.TotalTreatmentCost" Label="@L["Total Cost"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
             </MudItem>
             <MudItem xs="12">
-                <MudTextField @bind-Value="Model.Diagnosis" Label="Diagnosis" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
+                <MudTextField @bind-Value="Model.Diagnosis" Label="@L["Diagnosis"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
             </MudItem>
             <MudItem xs="12">
-                <MudTextField @bind-Value="Model.Notes" Label="Notes" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
+                <MudTextField @bind-Value="Model.Notes" Label="@L["Notes"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
             </MudItem>
         </MudGrid>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel" Variant="Variant.Outlined" Style="margin-right:0.5rem;">Cancel</MudButton>
+        <MudButton OnClick="Cancel" Variant="Variant.Outlined" Style="margin-inline-end:0.5rem;">@L["Cancel"]</MudButton>
         <MudButton OnClick="Submit" Color="Color.Primary" Variant="Variant.Filled" Style="color:white;" Disabled="_saving">
             @if (_saving)
             {
@@ -71,7 +71,7 @@
             }
             else
             {
-                @(IsEdit ? "Update" : "Create")
+                @(IsEdit ? L["Update"] : L["Create"])
             }
         </MudButton>
     </DialogActions>
@@ -91,7 +91,7 @@
     {
         if (string.IsNullOrWhiteSpace(Model.FirstName) || string.IsNullOrWhiteSpace(Model.LastName))
         {
-            Snackbar.Add("First name and last name are required", Severity.Warning);
+            Snackbar.Add(L["First name and last name are required"], Severity.Warning);
             return;
         }
 
@@ -121,12 +121,12 @@
                 var result = await ApiService.PutAsync<object>($"api/patients/{PatientId}", updateModel);
                 if (result != null)
                 {
-                    Snackbar.Add("Patient updated successfully", Severity.Success);
+                    Snackbar.Add(L["Patient updated successfully"], Severity.Success);
                     MudDialog.Close(DialogResult.Ok(true));
                 }
                 else
                 {
-                    Snackbar.Add("Failed to update patient", Severity.Error);
+                    Snackbar.Add(L["Failed to update patient"], Severity.Error);
                 }
             }
             else
@@ -134,18 +134,18 @@
                 var result = await ApiService.PostAsync<object>("api/patients", Model);
                 if (result != null)
                 {
-                    Snackbar.Add("Patient created successfully", Severity.Success);
+                    Snackbar.Add(L["Patient created successfully"], Severity.Success);
                     MudDialog.Close(DialogResult.Ok(true));
                 }
                 else
                 {
-                    Snackbar.Add("Failed to create patient", Severity.Error);
+                    Snackbar.Add(L["Failed to create patient"], Severity.Error);
                 }
             }
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Error: {0}", ex.Message), Severity.Error);
         }
         finally
         {

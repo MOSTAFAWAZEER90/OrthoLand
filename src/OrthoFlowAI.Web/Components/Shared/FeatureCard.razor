@@ -6,8 +6,8 @@
     <div style="width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin-bottom:1.5rem;background:@($"rgba({GetColorRgb(Feature.Color)},0.1)");color:@($"var(--{Feature.Color})");">
         <MudIcon Icon="@Feature.Icon" Size="Size.Large" />
     </div>
-    <MudText Typo="Typo.h6" Style="font-weight:700;margin-bottom:0.75rem;color:var(--text-primary);">@Feature.Title</MudText>
-    <MudText Typo="Typo.body2" Style="color:var(--text-secondary);line-height:1.7;">@Feature.Description</MudText>
+    <MudText Typo="Typo.h6" Style="font-weight:700;margin-bottom:0.75rem;color:var(--text-primary);">@L[Feature.Title]</MudText>
+    <MudText Typo="Typo.body2" Style="color:var(--text-secondary);line-height:1.7;">@L[Feature.Description]</MudText>
 </div>
 
 @code {

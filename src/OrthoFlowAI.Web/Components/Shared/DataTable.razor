@@ -36,7 +36,8 @@
             @if (ShowPager)
             {
                 <MudTablePager PageSizeOptions="@PageSizeOptions"
-                               HorizontalAlignment="HorizontalAlignment.End" />
+                               HorizontalAlignment="HorizontalAlignment.End"
+                               RowsPerPageString="@L["Rows per page:"]" InfoFormat="@L["{first_item}-{last_item} of {all_items}"]" />
             }
         </PagerContent>
     </MudTable>

@@ -1,17 +1,30 @@
-﻿@code {
+@code {
     // No prerendering: pages load data with the user's token, which only exists in the
     // browser (sessionStorage). Prerendering ran every API call twice, the first always 401.
     private static readonly IComponentRenderMode InteractiveNoPrerender = new InteractiveServerRenderMode(prerender: false);
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
+    <script>
+        // UI language (Arabic default / English), applied before anything renders so the
+        // page never flashes in the wrong direction. Switching saves and reloads.
+        window.orthoflowLang = {
+            get: () => { try { return localStorage.getItem('orthoflow-lang'); } catch { return null; } },
+            set: (lang) => { try { localStorage.setItem('orthoflow-lang', lang); } catch { } location.reload(); },
+        };
+        (function () {
+            const en = window.orthoflowLang.get() === 'en';
+            document.documentElement.lang = en ? 'en' : 'ar';
+            document.documentElement.dir = en ? 'ltr' : 'rtl';
+        })();
+    </script>
     <ResourcePreloader />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet" />
     <link rel="stylesheet" href="_content/MudBlazor/MudBlazor.min.css" />
     <link rel="stylesheet" href="@Assets["css/app.css"]" />

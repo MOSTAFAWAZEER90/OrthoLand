@@ -9,19 +9,20 @@
                    CloseButton="true" />
 <MudSnackbarProvider />
 
+<MudRTLProvider RightToLeft="@L.IsArabic">
 <MudLayout>
     <MudAppBar Elevation="0" Fixed="true" Class="mud-appbar"
-               Style="background:var(--bg-secondary);border-bottom:1px solid var(--border-color);height:var(--topbar-height);padding-left:calc(var(--sidebar-width) + 1rem);">
+               Style="background:var(--bg-secondary);border-bottom:1px solid var(--border-color);height:var(--topbar-height);padding-inline-start:calc(var(--sidebar-width) + 1rem);">
         <MudIconButton Icon="@Icons.Material.Filled.Menu" Size="Size.Medium"
                        OnClick="ToggleSidebar"
-                       Style="color:var(--text-primary);margin-right:0.5rem;" />
+                       Style="color:var(--text-primary);margin-inline-end:0.5rem;" />
 
         <TopBar IsDarkMode="_isDarkMode" OnToggleDarkMode="ToggleDarkMode" />
     </MudAppBar>
 
     <MudDrawer @bind-Open="_sidebarOpen" Variant="DrawerVariant.Responsive"
                ClipMode="DrawerClipMode.Always" Elevation="0"
-               Style="background:var(--bg-sidebar);width:var(--sidebar-width);transition:width var(--transition-base);border-right:1px solid rgba(255,255,255,0.06);">
+               Style="background:var(--bg-sidebar);width:var(--sidebar-width);transition:width var(--transition-base);border-inline-end:1px solid rgba(255,255,255,0.06);">
         <SidebarNav IsCollapsed="!_sidebarOpen" />
     </MudDrawer>
 
@@ -31,10 +32,11 @@
         </div>
     </MudMainContent>
 </MudLayout>
+</MudRTLProvider>
 
 <div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
+    @L["An unhandled error has occurred."]
+    <a href="." class="reload">@L["Reload"]</a>
     <span class="dismiss">X</span>
 </div>
 
@@ -80,7 +82,7 @@
         {
             Default = new DefaultTypography()
             {
-                FontFamily = new[] { "Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif" }
+                FontFamily = new[] { "Inter", "Cairo", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif" }
             }
         }
     };

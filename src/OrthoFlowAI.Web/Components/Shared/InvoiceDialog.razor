@@ -5,45 +5,45 @@
     <TitleContent>
         <div style="display:flex;align-items:center;gap:0.75rem;">
             <MudIcon Icon="@Icons.Material.Filled.Receipt" Color="Color.Primary" Size="Size.Medium" />
-            <MudText Typo="Typo.h6" Style="font-weight:600;">Create Invoice</MudText>
+            <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Create Invoice"]</MudText>
         </div>
     </TitleContent>
     <DialogContent>
         <MudGrid>
             <MudItem xs="12" sm="6">
-                <LookupPicker Kind="patients" Label="المريض" Required="true" @bind-Value="Model.PatientId" />
+                <LookupPicker Kind="patients" Label="@L["Patient"]" Required="true" @bind-Value="Model.PatientId" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <LookupPicker Kind="doctors" Label="الطبيب" Required="false" @bind-Value="Model.DoctorId" />
+                <LookupPicker Kind="doctors" Label="@L["Doctor"]" Required="false" @bind-Value="Model.DoctorId" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudNumericField @bind-Value="Model.TotalAmount" Label="Total Amount" Required="true" Min="0.01m"
-                                 Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentText="ج.م" />
+                <MudNumericField @bind-Value="Model.TotalAmount" Label="@L["Total Amount"]" Required="true" Min="0.01m"
+                                 Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentText="@L["EGP"]" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudNumericField @bind-Value="Model.Discount" Label="Discount" Min="0"
-                                 Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentText="ج.م" />
+                <MudNumericField @bind-Value="Model.Discount" Label="@L["Discount"]" Min="0"
+                                 Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentText="@L["EGP"]" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudNumericField @bind-Value="Model.Tax" Label="Tax" Min="0"
-                                 Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentText="ج.م" />
+                <MudNumericField @bind-Value="Model.Tax" Label="@L["Tax"]" Min="0"
+                                 Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentText="@L["EGP"]" />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudDatePicker @bind-Date="Model.DueDate" Label="Due Date"
+                <MudDatePicker @bind-Date="Model.DueDate" Label="@L["Due Date"]"
                                Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12">
-                <MudTextField @bind-Value="Model.Notes" Label="Notes" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
+                <MudTextField @bind-Value="Model.Notes" Label="@L["Notes"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
             </MudItem>
             <MudItem xs="12">
                 <MudText Typo="Typo.body2" Style="color:var(--text-secondary);font-weight:600;">
-                    الإجمالي: @((Model.TotalAmount - Model.Discount + Model.Tax).ToString("N0")) ج.م
+                    @L["Total:"] @((Model.TotalAmount - Model.Discount + Model.Tax).ToString("N0")) @L["EGP"]
                 </MudText>
             </MudItem>
         </MudGrid>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel" Variant="Variant.Outlined" Style="margin-right:0.5rem;">Cancel</MudButton>
+        <MudButton OnClick="Cancel" Variant="Variant.Outlined" Style="margin-inline-end:0.5rem;">@L["Cancel"]</MudButton>
         <MudButton OnClick="Submit" Color="Color.Primary" Variant="Variant.Filled" Style="color:white;" Disabled="_saving">
             @if (_saving)
             {
@@ -69,7 +69,7 @@
     {
         if (string.IsNullOrWhiteSpace(Model.PatientId) || Model.TotalAmount <= 0)
         {
-            Snackbar.Add("اختار المريض واكتب المبلغ", Severity.Warning);
+            Snackbar.Add(L["اختار المريض واكتب المبلغ"], Severity.Warning);
             return;
         }
 
@@ -81,17 +81,17 @@
             var result = await ApiService.PostAsync<object>("api/invoices", Model);
             if (result != null)
             {
-                Snackbar.Add("Invoice created successfully", Severity.Success);
+                Snackbar.Add(L["Invoice created successfully"], Severity.Success);
                 MudDialog.Close(DialogResult.Ok(true));
             }
             else
             {
-                Snackbar.Add(ApiService.LastErrorMessage ?? "Failed to create invoice", Severity.Error);
+                Snackbar.Add(ApiService.LastErrorMessage ?? L["Failed to create invoice"], Severity.Error);
             }
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Error: {0}", ex.Message), Severity.Error);
         }
         finally
         {

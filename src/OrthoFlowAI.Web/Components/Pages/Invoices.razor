@@ -4,22 +4,22 @@
 @inject IDialogService DialogService
 @inject PatientActions Actions
 
-<PageTitle>Invoices - OrthoFlowAI</PageTitle>
+<PageTitle>@L["Invoices - OrthoFlowAI"]</PageTitle>
 
 <div class="page-header">
     <div>
-        <MudText Typo="Typo.h4" Style="font-weight:800;">Invoices</MudText>
+        <MudText Typo="Typo.h4" Style="font-weight:800;">@L["Invoices"]</MudText>
         <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-top:0.25rem;">
-            Track payments and manage billing
+            @L["Track payments and manage billing"]
         </MudText>
     </div>
     <div style="display:flex;gap:0.5rem;">
         <MudButton StartIcon="@Icons.Material.Filled.FileDownload" Variant="Variant.Outlined" Size="Size.Small">
-            Export
+            @L["Export"]
         </MudButton>
         <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled"
                    OnClick="OpenCreateDialog" Style="color:white;">
-            Create Invoice
+            @L["Create Invoice"]
         </MudButton>
     </div>
 </div>
@@ -28,25 +28,25 @@
     <MudItem xs="12" sm="6" md="3">
         <StatCard Icon="@Icons.Material.Filled.Receipt"
                   Value="@_invoices.Count.ToString()"
-                  Label="Total Invoices"
+                  Label="@L["Total Invoices"]"
                   Color="primary" />
     </MudItem>
     <MudItem xs="12" sm="6" md="3">
         <StatCard Icon="@Icons.Material.Filled.CheckCircle"
                   Value="@_invoices.Count(i => i.PaymentStatus == PaymentStatus.Paid).ToString()"
-                  Label="Paid"
+                  Label="@L["Paid"]"
                   Color="success" />
     </MudItem>
     <MudItem xs="12" sm="6" md="3">
         <StatCard Icon="@Icons.Material.Filled.Schedule"
                   Value="@_invoices.Count(i => i.PaymentStatus == PaymentStatus.Pending || i.PaymentStatus == PaymentStatus.Partial).ToString()"
-                  Label="Pending"
+                  Label="@L["Pending"]"
                   Color="warning" />
     </MudItem>
     <MudItem xs="12" sm="6" md="3">
         <StatCard Icon="@Icons.Material.Filled.Warning"
                   Value="@_invoices.Count(i => i.PaymentStatus == PaymentStatus.Overdue).ToString()"
-                  Label="Overdue"
+                  Label="@L["Overdue"]"
                   Color="danger" />
     </MudItem>
 </MudGrid>
@@ -55,7 +55,7 @@
     <div class="card-header" style="flex-wrap:wrap;gap:0.75rem;">
         <div style="display:flex;align-items:center;gap:0.75rem;flex:1;flex-wrap:wrap;">
             <MudTextField @bind-Value="_searchTerm"
-                          Placeholder="Search invoices..."
+                          Placeholder="@L["Search invoices..."]"
                           Adornment="Adornment.Start"
                           AdornmentIcon="@Icons.Material.Filled.Search"
                           IconSize="Size.Small"
@@ -66,16 +66,16 @@
                           DebounceInterval="300"
                           OnDebounceIntervalElapsed="Search" />
 
-            <MudSelect T="InvoiceStatus?" @bind-Value="_statusFilter" Label="Status"
+            <MudSelect T="InvoiceStatus?" @bind-Value="_statusFilter" Label="@L["Status"]"
                        Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true"
                        Style="min-width:150px;">
-                <MudSelectItem T="InvoiceStatus?" Value="null">All Statuses</MudSelectItem>
-                <MudSelectItem T="InvoiceStatus?" Value="InvoiceStatus.Draft">Draft</MudSelectItem>
-                <MudSelectItem T="InvoiceStatus?" Value="InvoiceStatus.Sent">Sent</MudSelectItem>
-                <MudSelectItem T="InvoiceStatus?" Value="InvoiceStatus.Paid">Paid</MudSelectItem>
-                <MudSelectItem T="InvoiceStatus?" Value="InvoiceStatus.Partial">Partial</MudSelectItem>
-                <MudSelectItem T="InvoiceStatus?" Value="InvoiceStatus.Overdue">Overdue</MudSelectItem>
-                <MudSelectItem T="InvoiceStatus?" Value="InvoiceStatus.Cancelled">Cancelled</MudSelectItem>
+                <MudSelectItem T="InvoiceStatus?" Value="null">@L["All Statuses"]</MudSelectItem>
+                <MudSelectItem T="InvoiceStatus?" Value="InvoiceStatus.Draft">@L["Draft"]</MudSelectItem>
+                <MudSelectItem T="InvoiceStatus?" Value="InvoiceStatus.Sent">@L["Sent"]</MudSelectItem>
+                <MudSelectItem T="InvoiceStatus?" Value="InvoiceStatus.Paid">@L["Paid"]</MudSelectItem>
+                <MudSelectItem T="InvoiceStatus?" Value="InvoiceStatus.Partial">@L["Partial"]</MudSelectItem>
+                <MudSelectItem T="InvoiceStatus?" Value="InvoiceStatus.Overdue">@L["Overdue"]</MudSelectItem>
+                <MudSelectItem T="InvoiceStatus?" Value="InvoiceStatus.Cancelled">@L["Cancelled"]</MudSelectItem>
             </MudSelect>
         </div>
     </div>
@@ -84,15 +84,15 @@
               Loading="@_loading" LoadingProgressColor="Color.Primary"
               FixedHeader="true" Height="calc(100vh - 440px)">
         <HeaderContent>
-            <MudTh Style="font-weight:600;">Invoice #</MudTh>
-            <MudTh Style="font-weight:600;">Patient</MudTh>
-            <MudTh Style="font-weight:600;">Amount</MudTh>
-            <MudTh Style="font-weight:600;">Paid</MudTh>
-            <MudTh Style="font-weight:600;">Remaining</MudTh>
-            <MudTh Style="font-weight:600;">Status</MudTh>
-            <MudTh Style="font-weight:600;">Payment</MudTh>
-            <MudTh Style="font-weight:600;">Due Date</MudTh>
-            <MudTh Style="font-weight:600;">Actions</MudTh>
+            <MudTh Style="font-weight:600;">@L["Invoice #"]</MudTh>
+            <MudTh Style="font-weight:600;">@L["Patient"]</MudTh>
+            <MudTh Style="font-weight:600;">@L["Amount"]</MudTh>
+            <MudTh Style="font-weight:600;">@L["Paid"]</MudTh>
+            <MudTh Style="font-weight:600;">@L["Remaining"]</MudTh>
+            <MudTh Style="font-weight:600;">@L["Status"]</MudTh>
+            <MudTh Style="font-weight:600;">@L["Payment"]</MudTh>
+            <MudTh Style="font-weight:600;">@L["Due Date"]</MudTh>
+            <MudTh Style="font-weight:600;">@L["Actions"]</MudTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd>
@@ -109,27 +109,27 @@
             </MudTd>
             <MudTd>
                 <MudText Typo="Typo.body2" Style="font-weight:700;">
-                    @context.TotalAmount.ToString("N0") ج.م
+                    @context.TotalAmount.ToString("N0") @L["EGP"]
                 </MudText>
             </MudTd>
             <MudTd>
                 <MudText Typo="Typo.body2" Style="color:var(--success);font-weight:600;">
-                    @context.PaidAmount.ToString("N0") ج.م
+                    @context.PaidAmount.ToString("N0") @L["EGP"]
                 </MudText>
             </MudTd>
             <MudTd>
                 <MudText Typo="Typo.body2" Style="color:var(--danger);font-weight:600;">
-                    @context.RemainingAmount.ToString("N0") ج.م
+                    @context.RemainingAmount.ToString("N0") @L["EGP"]
                 </MudText>
             </MudTd>
             <MudTd>
                 <MudChip T="string" Size="Size.Small" Style="@GetInvoiceStatusStyle(context.Status)">
-                    @context.Status
+                    @L.Of(context.Status)
                 </MudChip>
             </MudTd>
             <MudTd>
                 <MudChip T="string" Size="Size.Small" Style="@GetPaymentStatusStyle(context.PaymentStatus)">
-                    @context.PaymentStatus
+                    @L.Of(context.PaymentStatus)
                 </MudChip>
             </MudTd>
             <MudTd>
@@ -141,7 +141,7 @@
                 <div style="display:flex;gap:0.25rem;">
                     @if (context.PaymentStatus != PaymentStatus.Paid)
                     {
-                        <MudTooltip Text="Record Payment">
+                        <MudTooltip Text="@L["Record Payment"]">
                             <MudIconButton Icon="@Icons.Material.Filled.Payment" Size="Size.Small"
                                            Style="color:var(--success);"
                                            OnClick="@(() => RecordPayment(context))" />
@@ -149,18 +149,18 @@
                     }
                     @if (context.PaymentStatus != PaymentStatus.Paid)
                     {
-                        <MudTooltip Text="تقسيط">
+                        <MudTooltip Text="@L["Installments"]">
                             <MudIconButton Icon="@Icons.Material.Filled.CalendarMonth" Size="Size.Small"
                                            Style="color:var(--accent-primary);"
                                            OnClick="@(() => OpenInstallments(context))" />
                         </MudTooltip>
-                        <MudTooltip Text="تذكير واتساب">
+                        <MudTooltip Text="@L["WhatsApp reminder"]">
                             <MudIconButton Icon="@Icons.Custom.Brands.WhatsApp" Size="Size.Small"
                                            Style="color:#25D366;"
                                            OnClick="@(() => Actions.WhatsAppAsync("invoices", context.Id))" />
                         </MudTooltip>
                     }
-                    <MudTooltip Text="تحميل PDF">
+                    <MudTooltip Text="@L["Download PDF"]">
                         <MudIconButton Icon="@Icons.Material.Filled.PictureAsPdf" Size="Size.Small"
                                        Style="color:#d32f2f;"
                                        OnClick="@(() => Actions.DownloadInvoicePdfAsync(context.Id, context.InvoiceNumber))" />
@@ -169,7 +169,7 @@
             </MudTd>
         </RowTemplate>
         <PagerContent>
-            <MudTablePager PageSizeOptions="new[] { 10, 25, 50 }" HorizontalAlignment="HorizontalAlignment.End" />
+            <MudTablePager PageSizeOptions="new[] { 10, 25, 50 }" HorizontalAlignment="HorizontalAlignment.End" RowsPerPageString="@L["Rows per page:"]" InfoFormat="@L["{first_item}-{last_item} of {all_items}"]" />
         </PagerContent>
     </MudTable>
 </MudCard>
@@ -204,7 +204,7 @@
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Failed to load invoices: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Failed to load invoices: {0}", ex.Message), Severity.Error);
         }
         finally
         {
@@ -222,7 +222,7 @@
             { x => x.Model, new CreateInvoiceRequest() }
         };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
-        var dialog = await DialogService.ShowAsync<InvoiceDialog>("New Invoice", parameters, options);
+        var dialog = await DialogService.ShowAsync<InvoiceDialog>(L["New Invoice"], parameters, options);
         var result = await dialog.Result;
         if (result is { Canceled: false })
         {
@@ -237,7 +237,7 @@
             { x => x.InvoiceId, invoice.Id },
             { x => x.InvoiceNumber, invoice.InvoiceNumber }
         };
-        var dialog = await DialogService.ShowAsync<InstallmentPlanDialog>("تقسيط", parameters,
+        var dialog = await DialogService.ShowAsync<InstallmentPlanDialog>(L["Installments"], parameters,
             new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true });
         await dialog.Result;
     }
@@ -252,7 +252,7 @@
             { x => x.RemainingAmount, invoice.RemainingAmount }
         };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true };
-        var dialog = await DialogService.ShowAsync<RecordPaymentDialog>("Record Payment", parameters, options);
+        var dialog = await DialogService.ShowAsync<RecordPaymentDialog>(L["Record Payment"], parameters, options);
         var result = await dialog.Result;
         if (result is { Canceled: false })
         {

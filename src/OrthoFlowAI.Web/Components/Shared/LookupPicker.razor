@@ -8,7 +8,7 @@
                  SearchFunc="Search"
                  ToStringFunc="@(i => i?.Name)"
                  Required="Required"
-                 RequiredError="@($"اختار {Label}")"
+                 RequiredError="@L.Format("Choose {0}", Label)"
                  ResetValueOnEmptyText="true"
                  CoerceText="true"
                  DebounceInterval="250"
@@ -24,7 +24,7 @@
         </div>
     </ItemTemplate>
     <NoItemsTemplate>
-        <div style="padding:0.5rem;">مفيش نتايج</div>
+        <div style="padding:0.5rem;">@L["No results"]</div>
     </NoItemsTemplate>
 </MudAutocomplete>
 

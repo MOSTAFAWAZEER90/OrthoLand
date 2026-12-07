@@ -2,13 +2,13 @@
 @inject ISnackbar Snackbar
 @inject IApiService ApiService
 
-<PageTitle>Settings - OrthoFlowAI</PageTitle>
+<PageTitle>@L["Settings - OrthoFlowAI"]</PageTitle>
 
 <div class="page-header">
     <div>
-        <MudText Typo="Typo.h4" Style="font-weight:800;">Settings</MudText>
+        <MudText Typo="Typo.h4" Style="font-weight:800;">@L["Settings"]</MudText>
         <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-top:0.25rem;">
-            Manage your clinic profile and preferences
+            @L["Manage your clinic profile and preferences"]
         </MudText>
     </div>
 </div>
@@ -20,19 +20,19 @@
                 <MudNavMenu>
                     <MudNavLink Icon="@Icons.Material.Filled.Business"
                                  ActiveClass="@(ActiveSection == 0 ? "active" : null)" OnClick="@(() => ActiveSection = 0)">
-                        Clinic Profile
+                        @L["Clinic Profile"]
                     </MudNavLink>
                     <MudNavLink Icon="@Icons.Material.Filled.Palette"
                                  ActiveClass="@(ActiveSection == 1 ? "active" : null)" OnClick="@(() => ActiveSection = 1)">
-                        Branding
+                        @L["Branding"]
                     </MudNavLink>
                     <MudNavLink Icon="@Icons.Material.Filled.Schedule"
                                  ActiveClass="@(ActiveSection == 2 ? "active" : null)" OnClick="@(() => ActiveSection = 2)">
-                        Business Hours
+                        @L["Business Hours"]
                     </MudNavLink>
                     <MudNavLink Icon="@Icons.Material.Filled.Notifications"
                                  ActiveClass="@(ActiveSection == 3 ? "active" : null)" OnClick="@(() => ActiveSection = 3)">
-                        Notifications
+                        @L["Notifications"]
                     </MudNavLink>
                     <MudNavLink Icon="@Icons.Custom.Brands.WhatsApp"
                                  ActiveClass="@(ActiveSection == 5 ? "active" : null)" OnClick="@(() => ActiveSection = 5)">
@@ -40,7 +40,7 @@
                     </MudNavLink>
                     <MudNavLink Icon="@Icons.Material.Filled.Security"
                                  ActiveClass="@(ActiveSection == 4 ? "active" : null)" OnClick="@(() => ActiveSection = 4)">
-                        Security
+                        @L["Security"]
                     </MudNavLink>
                 </MudNavMenu>
             </div>
@@ -52,34 +52,34 @@
         {
             <MudCard Class="content-card">
                 <div class="card-header">
-                    <MudText Typo="Typo.h6" Style="font-weight:600;">Clinic Profile</MudText>
+                    <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Clinic Profile"]</MudText>
                 </div>
                 <div class="card-body">
                     <MudGrid >
                         <MudItem xs="12" sm="6">
-                            <MudTextField @bind-Value="_clinicName" Label="Clinic Name"
+                            <MudTextField @bind-Value="_clinicName" Label="@L["Clinic Name"]"
                                           Variant="Variant.Outlined" FullWidth="true" />
                         </MudItem>
                         <MudItem xs="12" sm="6">
-                            <MudTextField @bind-Value="_clinicEmail" Label="Email"
+                            <MudTextField @bind-Value="_clinicEmail" Label="@L["Email"]"
                                           Variant="Variant.Outlined" FullWidth="true" InputType="InputType.Email" />
                         </MudItem>
                         <MudItem xs="12" sm="6">
-                            <MudTextField @bind-Value="_clinicPhone" Label="Phone"
+                            <MudTextField @bind-Value="_clinicPhone" Label="@L["Phone"]"
                                           Variant="Variant.Outlined" FullWidth="true" />
                         </MudItem>
                         <MudItem xs="12" sm="6">
-                            <MudTextField @bind-Value="_clinicWebsite" Label="Website"
+                            <MudTextField @bind-Value="_clinicWebsite" Label="@L["Website"]"
                                           Variant="Variant.Outlined" FullWidth="true" />
                         </MudItem>
                         <MudItem xs="12">
-                            <MudTextField @bind-Value="_clinicAddress" Label="Address"
+                            <MudTextField @bind-Value="_clinicAddress" Label="@L["Address"]"
                                           Variant="Variant.Outlined" FullWidth="true" Lines="2" />
                         </MudItem>
                     </MudGrid>
                     <div style="margin-top:1.5rem;display:flex;justify-content:flex-end;">
                         <MudButton Variant="Variant.Filled" Style="color:white;"
-                                   OnClick="SaveClinicProfile">Save Changes</MudButton>
+                                   OnClick="SaveClinicProfile">@L["Save Changes"]</MudButton>
                     </div>
                 </div>
             </MudCard>
@@ -88,15 +88,15 @@
         {
             <MudCard Class="content-card">
                 <div class="card-header">
-                    <MudText Typo="Typo.h6" Style="font-weight:600;">Branding</MudText>
+                    <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Branding"]</MudText>
                 </div>
                 <div class="card-body">
                     <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-bottom:1.5rem;">
-                        Customize the look and feel of your clinic's patient-facing pages.
+                        @L["Customize the look and feel of your clinic's patient-facing pages."]
                     </MudText>
                     <MudGrid >
                         <MudItem xs="12" sm="6">
-                            <MudText Typo="Typo.body2" Style="font-weight:600;margin-bottom:0.5rem;">Primary Color</MudText>
+                            <MudText Typo="Typo.body2" Style="font-weight:600;margin-bottom:0.5rem;">@L["Primary Color"]</MudText>
                             <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
                                 @foreach (var color in _brandColors)
                                 {
@@ -108,7 +108,7 @@
                     </MudGrid>
                     <div style="margin-top:1.5rem;display:flex;justify-content:flex-end;">
                         <MudButton Variant="Variant.Filled" Style="color:white;"
-                                   OnClick="SaveBranding">Save Changes</MudButton>
+                                   OnClick="SaveBranding">@L["Save Changes"]</MudButton>
                     </div>
                 </div>
             </MudCard>
@@ -117,7 +117,7 @@
         {
             <MudCard Class="content-card">
                 <div class="card-header">
-                    <MudText Typo="Typo.h6" Style="font-weight:600;">Business Hours</MudText>
+                    <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Business Hours"]</MudText>
                 </div>
                 <div class="card-body">
                     @foreach (var day in _businessHours)
@@ -129,19 +129,19 @@
                             {
                                 <MudTimePicker @bind-Time="day.OpenTime" Variant="Variant.Outlined" Margin="Margin.Dense"
                                                Style="max-width:120px;" />
-                                <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);">to</MudText>
+                                <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);">@L["to"]</MudText>
                                 <MudTimePicker @bind-Time="day.CloseTime" Variant="Variant.Outlined" Margin="Margin.Dense"
                                                Style="max-width:120px;" />
                             }
                             else
                             {
-                                <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);">Closed</MudText>
+                                <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);">@L["Closed"]</MudText>
                             }
                         </div>
                     }
                     <div style="margin-top:1.5rem;display:flex;justify-content:flex-end;">
                         <MudButton Variant="Variant.Filled" Style="color:white;"
-                                   OnClick="SaveBusinessHours">Save Changes</MudButton>
+                                   OnClick="SaveBusinessHours">@L["Save Changes"]</MudButton>
                     </div>
                 </div>
             </MudCard>
@@ -150,17 +150,17 @@
         {
             <MudCard Class="content-card">
                 <div class="card-header">
-                    <MudText Typo="Typo.h6" Style="font-weight:600;">Automatic patient messages</MudText>
+                    <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Automatic patient messages"]</MudText>
                 </div>
                 <div class="card-body">
                     @if (_messaging is null)
                     {
-                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@(_messagingError ?? "جاري التحميل...")</MudText>
+                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@(_messagingError ?? L["جاري التحميل..."])</MudText>
                     }
                     else
                     {
                         <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-bottom:1rem;">
-                            اختار الرسايل اللي السيستم يبعتها للمرضى لوحده. بتتبعت واتساب من رقم العيادة لو مربوط (من قسم WhatsApp)، وبتظهر كمان في إشعارات البرنامج.
+                            @L["اختار الرسايل اللي السيستم يبعتها للمرضى لوحده. بتتبعت واتساب من رقم العيادة لو مربوط (من قسم WhatsApp)، وبتظهر كمان في إشعارات البرنامج."]
                         </MudText>
                         <div style="display:flex;flex-direction:column;">
                             @foreach (var pref in _prefs)
@@ -176,7 +176,7 @@
                         </div>
                         <div style="margin-top:1.5rem;display:flex;justify-content:flex-end;">
                             <MudButton Variant="Variant.Filled" Style="color:white;" Disabled="_busy"
-                                       OnClick="SaveNotifications">Save Changes</MudButton>
+                                       OnClick="SaveNotifications">@L["Save Changes"]</MudButton>
                         </div>
                     }
                 </div>
@@ -186,28 +186,28 @@
         {
             <MudCard Class="content-card">
                 <div class="card-header">
-                    <MudText Typo="Typo.h6" Style="font-weight:600;">Security</MudText>
+                    <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Security"]</MudText>
                 </div>
                 <div class="card-body">
-                    <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">Change Password</MudText>
+                    <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">@L["Change Password"]</MudText>
                     <MudGrid >
                         <MudItem xs="12" sm="6">
-                            <MudTextField @bind-Value="_currentPassword" Label="Current Password"
+                            <MudTextField @bind-Value="_currentPassword" Label="@L["Current Password"]"
                                           Variant="Variant.Outlined" FullWidth="true" InputType="InputType.Password" />
                         </MudItem>
                         <MudItem xs="12" sm="6"></MudItem>
                         <MudItem xs="12" sm="6">
-                            <MudTextField @bind-Value="_newPassword" Label="New Password"
+                            <MudTextField @bind-Value="_newPassword" Label="@L["New Password"]"
                                           Variant="Variant.Outlined" FullWidth="true" InputType="InputType.Password" />
                         </MudItem>
                         <MudItem xs="12" sm="6">
-                            <MudTextField @bind-Value="_confirmPassword" Label="Confirm New Password"
+                            <MudTextField @bind-Value="_confirmPassword" Label="@L["Confirm New Password"]"
                                           Variant="Variant.Outlined" FullWidth="true" InputType="InputType.Password" />
                         </MudItem>
                     </MudGrid>
                     <div style="margin-top:1.5rem;display:flex;justify-content:flex-end;">
                         <MudButton Variant="Variant.Filled" Style="color:white;"
-                                   OnClick="ChangePassword">Update Password</MudButton>
+                                   OnClick="ChangePassword">@L["Update Password"]</MudButton>
                     </div>
                 </div>
             </MudCard>
@@ -216,99 +216,99 @@
         {
             <MudCard Class="content-card">
                 <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
-                    <MudText Typo="Typo.h6" Style="font-weight:600;">WhatsApp Business</MudText>
+                    <MudText Typo="Typo.h6" Style="font-weight:600;">@L["WhatsApp Business"]</MudText>
                     @if (_messaging != null)
                     {
                         @if (_messaging.IsConnected)
                         {
-                            <MudChip T="string" Color="Color.Success" Size="Size.Small" Icon="@Icons.Material.Filled.CheckCircle">رقم العيادة مربوط</MudChip>
+                            <MudChip T="string" Color="Color.Success" Size="Size.Small" Icon="@Icons.Material.Filled.CheckCircle">@L["رقم العيادة مربوط"]</MudChip>
                         }
                         else if (_messaging.SiteProviderAvailable)
                         {
-                            <MudChip T="string" Color="Color.Info" Size="Size.Small">بيستخدم الرقم العام للبرنامج</MudChip>
+                            <MudChip T="string" Color="Color.Info" Size="Size.Small">@L["بيستخدم الرقم العام للبرنامج"]</MudChip>
                         }
                         else
                         {
-                            <MudChip T="string" Color="Color.Default" Size="Size.Small">مش مربوط: الإرسال يدوي بلينك واتساب</MudChip>
+                            <MudChip T="string" Color="Color.Default" Size="Size.Small">@L["مش مربوط: الإرسال يدوي بلينك واتساب"]</MudChip>
                         }
                     }
                 </div>
                 <div class="card-body">
                     @if (_messaging is null)
                     {
-                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@(_messagingError ?? "جاري التحميل...")</MudText>
+                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@(_messagingError ?? L["جاري التحميل..."])</MudText>
                     }
                     else
                     {
                         <MudAlert Severity="Severity.Info" Dense="true" Style="margin-bottom:1.25rem;">
-                            اربط رقم واتساب بيزنس بتاع العيادة علشان التذكيرات تتبعت أوتوماتيك من رقمكم. البيانات دي بتيجي من
-                            <b>Meta for Developers</b> (تطبيقك ← WhatsApp ← API Setup). التوكن بيتحفظ مشفّر ومحدش يقدر يشوفه تاني.
+                            @L["اربط رقم واتساب بيزنس بتاع العيادة علشان التذكيرات تتبعت أوتوماتيك من رقمكم. البيانات دي بتيجي من"]
+                            <b>@L["Meta for Developers"]</b> @L["(تطبيقك ← WhatsApp ← API Setup). التوكن بيتحفظ مشفّر ومحدش يقدر يشوفه تاني."]
                         </MudAlert>
                         <MudGrid>
                             <MudItem xs="12" sm="6">
-                                <MudTextField @bind-Value="_waPhoneNumberId" Label="Phone Number ID" Variant="Variant.Outlined"
-                                              HelperText="رقم طويل من صفحة API Setup (مش رقم الموبايل)" />
+                                <MudTextField @bind-Value="_waPhoneNumberId" Label="@L["Phone Number ID"]" Variant="Variant.Outlined"
+                                              HelperText="@L["رقم طويل من صفحة API Setup (مش رقم الموبايل)"]" />
                             </MudItem>
                             <MudItem xs="12" sm="6">
-                                <MudTextField @bind-Value="_waDisplayNumber" Label="رقم الواتساب (للعرض)" Variant="Variant.Outlined"
+                                <MudTextField @bind-Value="_waDisplayNumber" Label="@L["رقم الواتساب (للعرض)"]" Variant="Variant.Outlined"
                                               Placeholder="+20 100 000 0000" />
                             </MudItem>
                             <MudItem xs="12" sm="6">
-                                <MudTextField @bind-Value="_waBusinessAccountId" Label="WhatsApp Business Account ID (اختياري)" Variant="Variant.Outlined" />
+                                <MudTextField @bind-Value="_waBusinessAccountId" Label="@L["WhatsApp Business Account ID (اختياري)"]" Variant="Variant.Outlined" />
                             </MudItem>
                             <MudItem xs="12" sm="6">
-                                <MudTextField @bind-Value="_waToken" Label="Access Token" Variant="Variant.Outlined" InputType="InputType.Password"
-                                              HelperText="@(_messaging.HasAccessToken ? "فيه توكن محفوظ. سيبه فاضي علشان يفضل زي ما هو." : "استخدم System User token دائم من Business Settings")" />
+                                <MudTextField @bind-Value="_waToken" Label="@L["Access Token"]" Variant="Variant.Outlined" InputType="InputType.Password"
+                                              HelperText="@(_messaging.HasAccessToken ? L["فيه توكن محفوظ. سيبه فاضي علشان يفضل زي ما هو."] : L["استخدم System User token دائم من Business Settings"])" />
                             </MudItem>
                         </MudGrid>
 
-                        <MudText Typo="Typo.subtitle2" Style="font-weight:600;margin-top:1.5rem;">أسماء القوالب (Templates) المعتمدة من Meta</MudText>
+                        <MudText Typo="Typo.subtitle2" Style="font-weight:600;margin-top:1.5rem;">@L["أسماء القوالب (Templates) المعتمدة من Meta"]</MudText>
                         <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);display:block;margin-bottom:0.5rem;">
-                            واتساب مش بيسمح بتذكير أوتوماتيك غير بقالب متوافق عليه. اكتب اسم القالب زي ما هو في WhatsApp Manager. المتغيرات بالترتيب مكتوبة تحت كل خانة.
+                            @L["واتساب مش بيسمح بتذكير أوتوماتيك غير بقالب متوافق عليه. اكتب اسم القالب زي ما هو في WhatsApp Manager. المتغيرات بالترتيب مكتوبة تحت كل خانة."]
                         </MudText>
                         <MudGrid>
                             <MudItem xs="12" sm="6">
-                                <MudTextField @bind-Value="_tplAppointment" Label="تذكير بالميعاد" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                              HelperText="@TplHelpAppointment" />
+                                <MudTextField @bind-Value="_tplAppointment" Label="@L["تذكير بالميعاد"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                              HelperText="@L[TplHelpAppointment]" />
                             </MudItem>
                             <MudItem xs="12" sm="6">
-                                <MudTextField @bind-Value="_tplDueSoon" Label="قسط قرب ميعاده" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                              HelperText="@TplHelpInstallment" />
+                                <MudTextField @bind-Value="_tplDueSoon" Label="@L["قسط قرب ميعاده"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                              HelperText="@L[TplHelpInstallment]" />
                             </MudItem>
                             <MudItem xs="12" sm="6">
-                                <MudTextField @bind-Value="_tplOverdue" Label="قسط متأخر" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                              HelperText="@TplHelpInstallment" />
+                                <MudTextField @bind-Value="_tplOverdue" Label="@L["قسط متأخر"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                              HelperText="@L[TplHelpInstallment]" />
                             </MudItem>
                             <MudItem xs="12" sm="6">
-                                <MudTextField @bind-Value="_tplPayment" Label="تأكيد استلام دفعة" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                                <MudTextField @bind-Value="_tplPayment" Label="@L["تأكيد استلام دفعة"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
                             </MudItem>
                         </MudGrid>
 
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border-light);">
-                            <MudSwitch @bind-Value="_waEnabled" Color="Color.Success" Label="ابعت رسايل المرضى من رقم العيادة" />
+                            <MudSwitch @bind-Value="_waEnabled" Color="Color.Success" Label="@L["ابعت رسايل المرضى من رقم العيادة"]" />
                             <div style="display:flex;gap:0.5rem;">
                                 @if (_messaging.HasAccessToken)
                                 {
-                                    <MudButton Variant="Variant.Text" Color="Color.Error" Disabled="_busy" OnClick="DisconnectWhatsApp">فصل الرقم</MudButton>
+                                    <MudButton Variant="Variant.Text" Color="Color.Error" Disabled="_busy" OnClick="DisconnectWhatsApp">@L["فصل الرقم"]</MudButton>
                                 }
-                                <MudButton Variant="Variant.Filled" Style="color:white;" Disabled="_busy" OnClick="SaveWhatsApp">Save Changes</MudButton>
+                                <MudButton Variant="Variant.Filled" Style="color:white;" Disabled="_busy" OnClick="SaveWhatsApp">@L["Save Changes"]</MudButton>
                             </div>
                         </div>
 
-                        <MudText Typo="Typo.subtitle2" Style="font-weight:600;margin-top:1.75rem;">جرّب الربط</MudText>
+                        <MudText Typo="Typo.subtitle2" Style="font-weight:600;margin-top:1.75rem;">@L["جرّب الربط"]</MudText>
                         <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);display:block;margin-bottom:0.5rem;">
-                            بيبعت رسالة hello_world (القالب التجريبي اللي Meta بتديه لكل حساب) لأي رقم تختاره. احفظ الأول.
+                            @L["بيبعت رسالة hello_world (القالب التجريبي اللي Meta بتديه لكل حساب) لأي رقم تختاره. احفظ الأول."]
                         </MudText>
                         <div style="display:flex;gap:0.75rem;align-items:flex-start;flex-wrap:wrap;">
-                            <MudTextField @bind-Value="_testPhone" Label="رقم موبايل للتجربة" Placeholder="01012345678"
+                            <MudTextField @bind-Value="_testPhone" Label="@L["رقم موبايل للتجربة"]" Placeholder="01012345678"
                                           Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:260px;" />
                             <MudButton Variant="Variant.Outlined" Color="Color.Success" StartIcon="@Icons.Custom.Brands.WhatsApp"
-                                       Disabled="@(_busy || !_messaging.HasAccessToken)" OnClick="TestWhatsApp" Style="margin-top:4px;">ابعت رسالة تجربة</MudButton>
+                                       Disabled="@(_busy || !_messaging.HasAccessToken)" OnClick="TestWhatsApp" Style="margin-top:4px;">@L["ابعت رسالة تجربة"]</MudButton>
                         </div>
                         @if (_messaging.LastTestAt is { } at)
                         {
                             <MudText Typo="Typo.caption" Style="@TestResultStyle">
-                                آخر تجربة @at.ToLocalTime().ToString("dd/MM/yyyy HH:mm"): @(_messaging.LastTestSucceeded == true ? "نجحت ✓" : $"فشلت ({_messaging.LastTestMessage})")
+                                @L["Last test"] @at.ToLocalTime().ToString("dd/MM/yyyy HH:mm"): @(_messaging.LastTestSucceeded == true ? L["Succeeded ✓"] : L.Format("Failed ({0})", _messaging.LastTestMessage))
                             </MudText>
                         }
                     }
@@ -375,7 +375,7 @@
         var c = result?.Data;
         if (c is null)
         {
-            Snackbar.Add("تعذّر تحميل بيانات العيادة", Severity.Warning);
+            Snackbar.Add(L["تعذّر تحميل بيانات العيادة"], Severity.Warning);
             return;
         }
 
@@ -395,9 +395,9 @@
         Phone = _clinicPhone,
         Website = _clinicWebsite,
         Address = _clinicAddress,
-    }, "تم حفظ بيانات العيادة");
+    }, L["تم حفظ بيانات العيادة"]);
 
-    private Task SaveBranding() => SaveAsync(new UpdateClinicRequest { PrimaryColor = _selectedBrandColor }, "تم حفظ لون العيادة");
+    private Task SaveBranding() => SaveAsync(new UpdateClinicRequest { PrimaryColor = _selectedBrandColor }, L["تم حفظ لون العيادة"]);
 
     private Task SaveBusinessHours()
     {
@@ -406,7 +406,7 @@
         {
             WorkingDays = string.Join(",", open.Select(d => d.Day[..3])),
             BusinessHours = string.Join(";", open.Select(d => $"{d.Day[..3]}={Hhmm(d.OpenTime)}-{Hhmm(d.CloseTime)}")),
-        }, "تم حفظ مواعيد العمل");
+        }, L["تم حفظ مواعيد العمل"]);
     }
 
     private async Task LoadMessagingAsync()
@@ -414,7 +414,7 @@
         var result = await ApiService.GetAsync<ApiResponse<ClinicMessagingSettingsResponse>>("api/clinic-messaging");
         if (result?.Data is null)
         {
-            _messagingError = "الإعدادات دي متاحة لصاحب العيادة بس.";
+            _messagingError = L["الإعدادات دي متاحة لصاحب العيادة بس."];
             return;
         }
         ApplyMessaging(result.Data);
@@ -434,15 +434,15 @@
         _tplPayment = m.PaymentReceivedTemplate ?? "";
         _prefs = new()
         {
-            new("تذكير قبل الميعاد بأسبوع", "رسالة قبل الميعاد بـ 7 أيام", () => m.AppointmentReminder7Days, v => m.AppointmentReminder7Days = v),
-            new("تذكير قبل الميعاد بـ 3 أيام", "رسالة قبل الميعاد بـ 3 أيام", () => m.AppointmentReminder3Days, v => m.AppointmentReminder3Days = v),
-            new("تذكير قبل الميعاد بيوم", "رسالة قبل الميعاد بـ 24 ساعة", () => m.AppointmentReminder1Day, v => m.AppointmentReminder1Day = v),
-            new("تذكير قبل الميعاد بساعتين", "رسالة في نفس اليوم قبل الميعاد بساعتين", () => m.AppointmentReminder2Hours, v => m.AppointmentReminder2Hours = v),
-            new("تذكير بالأقساط", "قبل ميعاد القسط بـ 3 أيام، ومرة لو اتأخر", () => m.InstallmentReminders, v => m.InstallmentReminders = v),
-            new("متابعة لو المريض غاب", "رسالة بعد الميعاد اللي فات علشان يحدد ميعاد جديد", () => m.MissedAppointmentFollowUp, v => m.MissedAppointmentFollowUp = v),
-            new("تهنئة عيد الميلاد", "رسالة تهنئة يوم عيد ميلاد المريض", () => m.BirthdayGreetings, v => m.BirthdayGreetings = v),
-            new("نصايح أسبوعية", "كل يوم اتنين: تذكير بالأستك ونظافة الأسنان", () => m.WeeklyTreatmentTips, v => m.WeeklyTreatmentTips = v),
-            new("تقرير شهري", "أول كل شهر: تقرير التقدم جاهز في بوابة المريض", () => m.MonthlyProgressReport, v => m.MonthlyProgressReport = v),
+            new(L["تذكير قبل الميعاد بأسبوع"], L["رسالة قبل الميعاد بـ 7 أيام"], () => m.AppointmentReminder7Days, v => m.AppointmentReminder7Days = v),
+            new(L["تذكير قبل الميعاد بـ 3 أيام"], L["رسالة قبل الميعاد بـ 3 أيام"], () => m.AppointmentReminder3Days, v => m.AppointmentReminder3Days = v),
+            new(L["تذكير قبل الميعاد بيوم"], L["رسالة قبل الميعاد بـ 24 ساعة"], () => m.AppointmentReminder1Day, v => m.AppointmentReminder1Day = v),
+            new(L["تذكير قبل الميعاد بساعتين"], L["رسالة في نفس اليوم قبل الميعاد بساعتين"], () => m.AppointmentReminder2Hours, v => m.AppointmentReminder2Hours = v),
+            new(L["تذكير بالأقساط"], L["قبل ميعاد القسط بـ 3 أيام، ومرة لو اتأخر"], () => m.InstallmentReminders, v => m.InstallmentReminders = v),
+            new(L["متابعة لو المريض غاب"], L["رسالة بعد الميعاد اللي فات علشان يحدد ميعاد جديد"], () => m.MissedAppointmentFollowUp, v => m.MissedAppointmentFollowUp = v),
+            new(L["تهنئة عيد الميلاد"], L["رسالة تهنئة يوم عيد ميلاد المريض"], () => m.BirthdayGreetings, v => m.BirthdayGreetings = v),
+            new(L["نصايح أسبوعية"], L["كل يوم اتنين: تذكير بالأستك ونظافة الأسنان"], () => m.WeeklyTreatmentTips, v => m.WeeklyTreatmentTips = v),
+            new(L["تقرير شهري"], L["أول كل شهر: تقرير التقدم جاهز في بوابة المريض"], () => m.MonthlyProgressReport, v => m.MonthlyProgressReport = v),
         };
     }
 
@@ -468,9 +468,9 @@
         if (result?.Data != null)
         {
             ApplyMessaging(result.Data);
-            Snackbar.Add("تم حفظ إعدادات الرسايل", Severity.Success);
+            Snackbar.Add(L["تم حفظ إعدادات الرسايل"], Severity.Success);
         }
-        else Snackbar.Add(ApiService.LastErrorMessage ?? "الحفظ فشل", Severity.Error);
+        else Snackbar.Add(ApiService.LastErrorMessage ?? L["الحفظ فشل"], Severity.Error);
     }
 
     private Task SaveWhatsApp() => SaveWhatsAppAsync(removeToken: false);
@@ -502,16 +502,16 @@
         if (result?.Data != null)
         {
             ApplyMessaging(result.Data);
-            Snackbar.Add(removeToken ? "تم فصل رقم الواتساب" : "تم حفظ إعدادات الواتساب", Severity.Success);
+            Snackbar.Add(removeToken ? L["تم فصل رقم الواتساب"] : L["تم حفظ إعدادات الواتساب"], Severity.Success);
         }
-        else Snackbar.Add(ApiService.LastErrorMessage ?? "الحفظ فشل", Severity.Error);
+        else Snackbar.Add(ApiService.LastErrorMessage ?? L["الحفظ فشل"], Severity.Error);
     }
 
     private async Task TestWhatsApp()
     {
         if (string.IsNullOrWhiteSpace(_testPhone))
         {
-            Snackbar.Add("اكتب رقم الموبايل اللي هتجرب عليه", Severity.Warning);
+            Snackbar.Add(L["اكتب رقم الموبايل اللي هتجرب عليه"], Severity.Warning);
             return;
         }
         _busy = true;
@@ -521,11 +521,11 @@
         if (result?.Data != null)
         {
             ApplyMessaging(result.Data);
-            Snackbar.Add("الرسالة اتبعتت. شوف الواتساب على الرقم ده", Severity.Success);
+            Snackbar.Add(L["الرسالة اتبعتت. شوف الواتساب على الرقم ده"], Severity.Success);
         }
         else
         {
-            Snackbar.Add("التجربة فشلت: " + (ApiService.LastErrorMessage ?? "خطأ غير معروف"), Severity.Error);
+            Snackbar.Add(L["التجربة فشلت: "] + (ApiService.LastErrorMessage ?? L["خطأ غير معروف"]), Severity.Error);
             await LoadMessagingAsync();
         }
     }
@@ -534,14 +534,14 @@
     {
         var result = await ApiService.PutAsync<ApiResponse<ClinicResponse>>("api/clinics/current", request);
         if (result?.Success == true) Snackbar.Add(success, Severity.Success);
-        else Snackbar.Add(result?.Message ?? "الحفظ فشل", Severity.Error);
+        else Snackbar.Add(result?.Message ?? L["الحفظ فشل"], Severity.Error);
     }
 
     private async Task ChangePassword()
     {
         if (string.IsNullOrEmpty(_newPassword) || _newPassword != _confirmPassword)
         {
-            Snackbar.Add("الباسورد الجديد مش متطابق", Severity.Error);
+            Snackbar.Add(L["الباسورد الجديد مش متطابق"], Severity.Error);
             return;
         }
         var result = await ApiService.PostAsync<ApiResponse>("api/auth/change-password", new ChangePasswordRequest
@@ -552,12 +552,12 @@
         });
         if (result?.Success == true)
         {
-            Snackbar.Add("تم تغيير الباسورد", Severity.Success);
+            Snackbar.Add(L["تم تغيير الباسورد"], Severity.Success);
             _currentPassword = _newPassword = _confirmPassword = "";
         }
         else
         {
-            Snackbar.Add(ApiService.LastErrorMessage ?? result?.Message ?? "تغيير الباسورد فشل", Severity.Error);
+            Snackbar.Add(ApiService.LastErrorMessage ?? result?.Message ?? L["تغيير الباسورد فشل"], Severity.Error);
         }
     }
 

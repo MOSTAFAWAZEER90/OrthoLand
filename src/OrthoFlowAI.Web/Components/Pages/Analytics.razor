@@ -3,13 +3,13 @@
 @inject IApiService ApiService
 @inject ISnackbar Snackbar
 
-<PageTitle>Analytics - OrthoFlowAI</PageTitle>
+<PageTitle>@L["Analytics - OrthoFlowAI"]</PageTitle>
 
 <div class="page-header">
     <div>
-        <MudText Typo="Typo.h4" Style="font-weight:800;">Analytics</MudText>
+        <MudText Typo="Typo.h4" Style="font-weight:800;">@L["Analytics"]</MudText>
         <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-top:0.25rem;">
-            Business and clinical performance insights
+            @L["Business and clinical performance insights"]
         </MudText>
     </div>
 </div>
@@ -26,7 +26,7 @@ else
                 <MudIcon Icon="@Icons.Material.Filled.Groups" Size="Size.Small" Style="color:white;" />
             </div>
             <div class="stat-info">
-                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Patients</MudText>
+                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Patients"]</MudText>
                 <MudText Typo="Typo.h5" Style="font-weight:800;">@_stats.TotalPatients</MudText>
                 <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@_stats.NewPatientsThisMonth new this month</MudText>
             </div>
@@ -36,7 +36,7 @@ else
                 <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" Size="Size.Small" Style="color:var(--info);" />
             </div>
             <div class="stat-info">
-                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Appointments</MudText>
+                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Appointments"]</MudText>
                 <MudText Typo="Typo.h5" Style="font-weight:800;">@_stats.MonthAppointments</MudText>
                 <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@_stats.TodayAppointments today</MudText>
             </div>
@@ -56,7 +56,7 @@ else
                 <MudIcon Icon="@Icons.Material.Filled.Inventory2" Size="Size.Small" Style="color:var(--warning);" />
             </div>
             <div class="stat-info">
-                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Inventory</MudText>
+                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Inventory"]</MudText>
                 <MudText Typo="Typo.h5" Style="font-weight:800;">@_stats.TotalInvoices invoices</MudText>
                 <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@_stats.OverdueInvoices overdue</MudText>
             </div>
@@ -66,13 +66,13 @@ else
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem;">
         <MudCard Class="content-card">
             <MudCardContent>
-                <MudText Typo="Typo.h6" Style="font-weight:700;margin-bottom:1rem;">Revenue Trend</MudText>
+                <MudText Typo="Typo.h6" Style="font-weight:700;margin-bottom:1rem;">@L["Revenue Trend"]</MudText>
                 <RevenueChartComponent Data="RevenueData" Height="280px" />
             </MudCardContent>
         </MudCard>
         <MudCard Class="content-card">
             <MudCardContent>
-                <MudText Typo="Typo.h6" Style="font-weight:700;margin-bottom:1rem;">Appointments</MudText>
+                <MudText Typo="Typo.h6" Style="font-weight:700;margin-bottom:1rem;">@L["Appointments"]</MudText>
                 <RevenueChartComponent Data="AppointmentData" Height="280px" />
             </MudCardContent>
         </MudCard>
@@ -80,19 +80,19 @@ else
 
     <MudCard Class="content-card">
         <MudCardContent>
-            <MudText Typo="Typo.h6" Style="font-weight:700;margin-bottom:1rem;">Top Doctors</MudText>
+            <MudText Typo="Typo.h6" Style="font-weight:700;margin-bottom:1rem;">@L["Top Doctors"]</MudText>
             @if (_topDoctors.Count == 0)
             {
-                <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);">No data yet.</MudText>
+                <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);">@L["No data yet."]</MudText>
             }
             else
             {
                 <MudSimpleTable Dense="true" Hover="true">
                     <thead>
                         <tr>
-                            <th>Doctor</th>
-                            <th>Appointments</th>
-                            <th>Revenue</th>
+                            <th>@L["Doctor"]</th>
+                            <th>@L["Appointments"]</th>
+                            <th>@L["Revenue"]</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -144,7 +144,7 @@ else
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Failed to load analytics: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Failed to load analytics: {0}", ex.Message), Severity.Error);
         }
         finally
         {

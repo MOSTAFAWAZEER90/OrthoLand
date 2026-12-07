@@ -5,7 +5,7 @@
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
 
-<PageTitle>My Portal - OrthoFlowAI</PageTitle>
+<PageTitle>@L["My Portal - OrthoFlowAI"]</PageTitle>
 
 @if (_loading)
 {
@@ -15,9 +15,9 @@ else if (_summary == null)
 {
     <div style="text-align:center;padding:3rem;">
         <MudIcon Icon="@Icons.Material.Filled.PersonOff" Size="Size.Large" Style="color:var(--text-tertiary);" />
-        <MudText Typo="Typo.h6" Style="color:var(--text-secondary);margin-top:1rem;">No patient profile linked to your account.</MudText>
+        <MudText Typo="Typo.h6" Style="color:var(--text-secondary);margin-top:1rem;">@L["No patient profile linked to your account."]</MudText>
         <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);margin-top:0.5rem;">
-            Please contact your clinic to link your account to a patient record.
+            @L["Please contact your clinic to link your account to a patient record."]
         </MudText>
     </div>
 }
@@ -30,12 +30,12 @@ else
             </MudAvatar>
             <div>
                 <MudText Typo="Typo.h4" Style="font-weight:800;">@($"{_summary.FirstName} {_summary.LastName}")</MudText>
-                <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">My Treatment Portal</MudText>
+                <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@L["My Treatment Portal"]</MudText>
             </div>
         </div>
         <MudButton Variant="Variant.Filled" Style="background:var(--danger);color:white;"
                    StartIcon="@Icons.Material.Filled.EmergencyShare" OnClick="OpenEmergencyDialog">
-            Emergency
+            @L["Emergency"]
         </MudButton>
     </div>
 
@@ -43,32 +43,32 @@ else
         <MudCard Class="content-card">
             <MudCardContent>
                 <MudText Typo="Typo.body2" Style="font-weight:700;color:var(--accent-primary);font-size:1.5rem;">@_summary.Stats.TotalAppointments</MudText>
-                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Total Appointments</MudText>
+                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Total Appointments"]</MudText>
             </MudCardContent>
         </MudCard>
         <MudCard Class="content-card">
             <MudCardContent>
                 <MudText Typo="Typo.body2" Style="font-weight:700;color:var(--info);font-size:1.5rem;">@_summary.Stats.UpcomingAppointments</MudText>
-                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Upcoming</MudText>
+                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Upcoming"]</MudText>
             </MudCardContent>
         </MudCard>
         <MudCard Class="content-card">
             <MudCardContent>
                 <MudText Typo="Typo.body2" Style="font-weight:700;color:var(--success);font-size:1.5rem;">@_summary.JourneyScore.ToString("F0")%</MudText>
-                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Journey Progress</MudText>
+                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Journey Progress"]</MudText>
             </MudCardContent>
         </MudCard>
         <MudCard Class="content-card">
             <MudCardContent>
-                <MudText Typo="Typo.body2" Style="font-weight:700;color:var(--warning);font-size:1.5rem;">@_summary.Stats.OutstandingBalance.ToString("N0") ج.م</MudText>
-                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Outstanding Balance</MudText>
+                <MudText Typo="Typo.body2" Style="font-weight:700;color:var(--warning);font-size:1.5rem;">@_summary.Stats.OutstandingBalance.ToString("N0") @L["EGP"]</MudText>
+                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Outstanding Balance"]</MudText>
             </MudCardContent>
         </MudCard>
     </div>
 
     <MudTabs @bind-ActivePanelIndex="_activeTab" Elevation="0"
              Style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);">
-        <MudTabPanel Text="Overview" Icon="@Icons.Material.Filled.Dashboard">
+        <MudTabPanel Text="@L["Overview"]" Icon="@Icons.Material.Filled.Dashboard">
             <div style="padding:1.5rem;">
                 <MudGrid>
                     @if (!string.IsNullOrEmpty(_summary.Diagnosis))
@@ -76,7 +76,7 @@ else
                         <MudItem xs="12" md="6">
                             <MudCard Style="background:var(--bg-tertiary);border:none;">
                                 <MudCardContent>
-                                    <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:0.5rem;">Diagnosis</MudText>
+                                    <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:0.5rem;">@L["Diagnosis"]</MudText>
                                     <MudText Typo="Typo.body2" Style="color:var(--text-secondary);line-height:1.8;">@_summary.Diagnosis</MudText>
                                 </MudCardContent>
                             </MudCard>
@@ -87,7 +87,7 @@ else
                         <MudItem xs="12" md="6">
                             <MudCard Style="background:var(--bg-tertiary);border:none;">
                                 <MudCardContent>
-                                    <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:0.5rem;">Treatment Plan</MudText>
+                                    <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:0.5rem;">@L["Treatment Plan"]</MudText>
                                     <MudText Typo="Typo.body2" Style="color:var(--text-secondary);line-height:1.8;">@_summary.TreatmentPlanDescription</MudText>
                                 </MudCardContent>
                             </MudCard>
@@ -96,46 +96,46 @@ else
                 </MudGrid>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem;">
                     <div>
-                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Treatment Type</MudText>
-                        <MudText Typo="Typo.body2" Style="font-weight:600;">@(_summary.TreatmentType?.ToString() ?? "Not assigned")</MudText>
+                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Treatment Type"]</MudText>
+                        <MudText Typo="Typo.body2" Style="font-weight:600;">@(_summary.TreatmentType is null ? L["Not assigned"] : L.Of(_summary.TreatmentType))</MudText>
                     </div>
                     <div>
-                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Doctor</MudText>
-                        <MudText Typo="Typo.body2" Style="font-weight:600;">@(_summary.AssignedDoctorName ?? "Unassigned")</MudText>
+                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Doctor"]</MudText>
+                        <MudText Typo="Typo.body2" Style="font-weight:600;">@(_summary.AssignedDoctorName ?? L["Unassigned"])</MudText>
                     </div>
                     <div>
-                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Branch</MudText>
+                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Branch"]</MudText>
                         <MudText Typo="Typo.body2" Style="font-weight:600;">@(_summary.BranchName ?? "—")</MudText>
                     </div>
                     <div>
-                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Treatment Start</MudText>
+                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Treatment Start"]</MudText>
                         <MudText Typo="Typo.body2" Style="font-weight:600;">@(_summary.TreatmentStartDate?.ToString("MMM dd, yyyy") ?? "—")</MudText>
                     </div>
                 </div>
             </div>
         </MudTabPanel>
 
-        <MudTabPanel Text="Appointments" Icon="@Icons.Material.Filled.CalendarMonth">
+        <MudTabPanel Text="@L["Appointments"]" Icon="@Icons.Material.Filled.CalendarMonth">
             <div style="padding:1.5rem;">
-                <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">My Appointments</MudText>
+                <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">@L["My Appointments"]</MudText>
                 @if (_appointments == null)
                 {
                     <LoadingSpinner Message="Loading appointments..." />
                 }
                 else if (_appointments.Count == 0)
                 {
-                    <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);">No appointments available.</MudText>
+                    <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);">@L["No appointments available."]</MudText>
                 }
                 else
                 {
                     <MudSimpleTable Dense="true" Style="background:var(--bg-tertiary);border:none;">
                         <thead>
                             <tr>
-                                <th>Date</th>
-                                <th>Type</th>
-                                <th>Status</th>
-                                <th>Duration</th>
-                                <th>Notes</th>
+                                <th>@L["Date"]</th>
+                                <th>@L["Type"]</th>
+                                <th>@L["Status"]</th>
+                                <th>@L["Duration"]</th>
+                                <th>@L["Notes"]</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -143,8 +143,8 @@ else
                             {
                                 <tr>
                                     <td>@a.AppointmentDate.ToString("MMM dd, yyyy hh:mm tt")</td>
-                                    <td>@a.Type</td>
-                                    <td><MudChip T="string" Style="@GetApptStatusStyle(a.Status)">@a.Status</MudChip></td>
+                                    <td>@L.Of(a.Type)</td>
+                                    <td><MudChip T="string" Style="@GetApptStatusStyle(a.Status)">@L.Of(a.Status)</MudChip></td>
                                     <td>@a.Duration min</td>
                                     <td>@(a.Notes ?? "—")</td>
                                 </tr>
@@ -155,16 +155,16 @@ else
             </div>
         </MudTabPanel>
 
-        <MudTabPanel Text="My Photos" Icon="@Icons.Material.Filled.PhotoLibrary">
+        <MudTabPanel Text="@L["My Photos"]" Icon="@Icons.Material.Filled.PhotoLibrary">
             <div style="padding:1.5rem;">
-                <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">My Treatment Photos</MudText>
+                <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">@L["My Treatment Photos"]</MudText>
                 @if (_photos == null)
                 {
                     <LoadingSpinner Message="Loading photos..." />
                 }
                 else if (_photos.Count == 0)
                 {
-                    <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);">No photos available.</MudText>
+                    <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);">@L["No photos available."]</MudText>
                 }
                 else
                 {
@@ -177,7 +177,7 @@ else
                                          style="width:100%;height:100%;object-fit:cover;display:block;" />
                                 </div>
                                 <MudCardContent Style="padding:0.6rem;">
-                                    <MudText Typo="Typo.caption" Style="font-weight:600;">@photo.Category</MudText>
+                                    <MudText Typo="Typo.caption" Style="font-weight:600;">@L.Of(photo.Category)</MudText>
                                     @if (photo.VisitDate.HasValue)
                                     {
                                         <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@photo.VisitDate.Value.ToString("MMM dd, yyyy")</MudText>
@@ -190,27 +190,27 @@ else
             </div>
         </MudTabPanel>
 
-        <MudTabPanel Text="Invoices" Icon="@Icons.Material.Filled.Receipt">
+        <MudTabPanel Text="@L["Invoices"]" Icon="@Icons.Material.Filled.Receipt">
             <div style="padding:1.5rem;">
-                <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">My Invoices</MudText>
+                <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">@L["My Invoices"]</MudText>
                 @if (_invoices == null)
                 {
                     <LoadingSpinner Message="Loading invoices..." />
                 }
                 else if (_invoices.Count == 0)
                 {
-                    <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);">No invoices available.</MudText>
+                    <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);">@L["No invoices available."]</MudText>
                 }
                 else
                 {
                     <MudSimpleTable Dense="true" Style="background:var(--bg-tertiary);border:none;">
                         <thead>
                             <tr>
-                                <th>Date</th>
-                                <th>Total</th>
-                                <th>Paid</th>
-                                <th>Balance</th>
-                                <th>Status</th>
+                                <th>@L["Date"]</th>
+                                <th>@L["Total"]</th>
+                                <th>@L["Paid"]</th>
+                                <th>@L["Balance"]</th>
+                                <th>@L["Status"]</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -218,10 +218,10 @@ else
                             {
                                 <tr>
                                     <td>@inv.CreatedAt.ToString("MMM dd, yyyy")</td>
-                                    <td>@inv.TotalAmount.ToString("N0") ج.م</td>
-                                    <td style="color:var(--success);">@inv.PaidAmount.ToString("N0") ج.م</td>
-                                    <td style="color:var(--danger);font-weight:600;">@inv.Balance.ToString("N0") ج.م</td>
-                                    <td><MudChip T="string" Style="@GetPayStyle(inv.PaymentStatus)">@inv.PaymentStatus</MudChip></td>
+                                    <td>@inv.TotalAmount.ToString("N0") @L["EGP"]</td>
+                                    <td style="color:var(--success);">@inv.PaidAmount.ToString("N0") @L["EGP"]</td>
+                                    <td style="color:var(--danger);font-weight:600;">@inv.Balance.ToString("N0") @L["EGP"]</td>
+                                    <td><MudChip T="string" Style="@GetPayStyle(inv.PaymentStatus)">@L.Of(inv.PaymentStatus)</MudChip></td>
                                 </tr>
                             }
                         </tbody>
@@ -230,22 +230,22 @@ else
             </div>
         </MudTabPanel>
 
-        <MudTabPanel Text="Pain Tracker" Icon="@Icons.Material.Filled.MonitorHeart">
+        <MudTabPanel Text="@L["Pain Tracker"]" Icon="@Icons.Material.Filled.MonitorHeart">
             <div style="padding:1.5rem;">
-                <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:0.5rem;">Pain &amp; Symptoms Tracker</MudText>
+                <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:0.5rem;">@L["Pain & Symptoms Tracker"]</MudText>
                 <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);margin-bottom:1rem;">
-                    Report how you're feeling after your last adjustment. Your clinical team is notified for severe pain.
+                    @L["Report how you're feeling after your last adjustment. Your clinical team is notified for severe pain."]
                 </MudText>
 
                 <MudPaper Style="padding:1.25rem;background:var(--bg-tertiary);border:none;margin-bottom:1.5rem;">
-                    <MudText Typo="Typo.subtitle1" Style="font-weight:600;margin-bottom:0.75rem;">Submit Report</MudText>
-                    <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);margin-bottom:0.25rem;">Pain Level: @_painLevel</MudText>
+                    <MudText Typo="Typo.subtitle1" Style="font-weight:600;margin-bottom:0.75rem;">@L["Submit Report"]</MudText>
+                    <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);margin-bottom:0.25rem;">@L["Pain Level"]: @_painLevel</MudText>
                     <MudSlider @bind-Value="_painLevel" Min="0" Max="10" Color="Color.Primary" />
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0.75rem;margin:1rem 0;">
-                        <MudCheckBox T="bool" @bind-Value="_brokenWire" Label="Broken wire" />
-                        <MudCheckBox T="bool" @bind-Value="_looseBracket" Label="Loose bracket" />
-                        <MudCheckBox T="bool" @bind-Value="_bleeding" Label="Bleeding" />
-                        <MudCheckBox T="bool" @bind-Value="_swelling" Label="Swelling" />
+                        <MudCheckBox T="bool" @bind-Value="_brokenWire" Label="@L["Broken wire"]" />
+                        <MudCheckBox T="bool" @bind-Value="_looseBracket" Label="@L["Loose bracket"]" />
+                        <MudCheckBox T="bool" @bind-Value="_bleeding" Label="@L["Bleeding"]" />
+                        <MudCheckBox T="bool" @bind-Value="_swelling" Label="@L["Swelling"]" />
                     </div>
                     <MudTextField @bind-Value="_painDescription" Label="Description (optional)" Variant="Variant.Outlined" FullWidth="true" Margin="Margin.Dense" />
                     <MudButton Variant="Variant.Filled" Style="color:white;margin-top:0.75rem;" Disabled="_submittingPain" OnClick="SubmitPainReport">
@@ -255,14 +255,14 @@ else
 
                 @if (_painReports != null && _painReports.Count > 0)
                 {
-                    <MudText Typo="Typo.subtitle1" Style="font-weight:600;margin-bottom:0.75rem;">History</MudText>
+                    <MudText Typo="Typo.subtitle1" Style="font-weight:600;margin-bottom:0.75rem;">@L["History"]</MudText>
                     <MudSimpleTable Dense="true" Style="background:var(--bg-tertiary);border:none;">
                         <thead>
                             <tr>
-                                <th>Date</th>
-                                <th>Pain Level</th>
-                                <th>Symptoms</th>
-                                <th>Status</th>
+                                <th>@L["Date"]</th>
+                                <th>@L["Pain Level"]</th>
+                                <th>@L["Symptoms"]</th>
+                                <th>@L["Status"]</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -281,7 +281,7 @@ else
                                             @string.Join(", ", symptoms.Count > 0 ? symptoms : new List<string> { "—" });
                                         }
                                     </td>
-                                    <td>@(r.DoctorNotified ? "Notified" : "Logged")</td>
+                                    <td>@(r.DoctorNotified ? L["Doctor notified"] : L["Logged"])</td>
                                 </tr>
                             }
                         </tbody>
@@ -290,9 +290,9 @@ else
             </div>
         </MudTabPanel>
 
-        <MudTabPanel Text="Messages" Icon="@Icons.Material.Filled.Chat">
+        <MudTabPanel Text="@L["Messages"]" Icon="@Icons.Material.Filled.Chat">
             <div style="padding:1.5rem;">
-                <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">Messages</MudText>
+                <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">@L["Messages"]</MudText>
                 <div style="max-height:360px;overflow-y:auto;background:var(--bg-tertiary);border-radius:var(--radius-md);padding:1rem;margin-bottom:1rem;">
                     @if (_messages != null && _messages.Count > 0)
                     {
@@ -309,12 +309,12 @@ else
                     }
                     else
                     {
-                        <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);text-align:center;padding:1rem;">No messages yet.</MudText>
+                        <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);text-align:center;padding:1rem;">@L["No messages yet."]</MudText>
                     }
                 </div>
                 <div style="display:flex;gap:0.5rem;">
-                    <MudTextField @bind-Value="_newMessage" Placeholder="Type a message to your clinic..." Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" />
-                    <MudButton Variant="Variant.Filled" Style="color:white;" Disabled="_sendingMessage" OnClick="SendMessage">Send</MudButton>
+                    <MudTextField @bind-Value="_newMessage" Placeholder="@L["Type a message to your clinic..."]" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" />
+                    <MudButton Variant="Variant.Filled" Style="color:white;" Disabled="_sendingMessage" OnClick="SendMessage">@L["Send"]</MudButton>
                 </div>
             </div>
         </MudTabPanel>
@@ -374,7 +374,7 @@ else
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Error loading portal: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Error loading portal: {0}", ex.Message), Severity.Error);
         }
         finally
         {
@@ -432,19 +432,19 @@ else
             var r = await ApiService.PostAsync<ApiResponse<PortalPainReportResponse>>("api/portal/pain-reports", request);
             if (r?.Success == true)
             {
-                Snackbar.Add("Pain report submitted", Severity.Success);
+                Snackbar.Add(L["Pain report submitted"], Severity.Success);
                 _painLevel = 0; _brokenWire = _looseBracket = _bleeding = _swelling = false;
                 _painDescription = "";
                 await LoadPainReports();
             }
             else
             {
-                Snackbar.Add("Failed to submit report", Severity.Error);
+                Snackbar.Add(L["Failed to submit report"], Severity.Error);
             }
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Error: {0}", ex.Message), Severity.Error);
         }
         finally
         {
@@ -469,12 +469,12 @@ else
             }
             else
             {
-                Snackbar.Add(r?.Message ?? "Failed to send message", Severity.Error);
+                Snackbar.Add(r?.Message ?? L["Failed to send message"], Severity.Error);
             }
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Error: {0}", ex.Message), Severity.Error);
         }
         finally
         {
@@ -485,11 +485,11 @@ else
 
     private async Task OpenEmergencyDialog()
     {
-        var dialog = await DialogService.ShowAsync<EmergencyDialog>("Emergency Request");
+        var dialog = await DialogService.ShowAsync<EmergencyDialog>(L["Emergency Request"]);
         var result = await dialog.Result;
         if (!result.Canceled)
         {
-            Snackbar.Add("Emergency request submitted. Help is on the way.", Severity.Success);
+            Snackbar.Add(L["Emergency request submitted. Help is on the way."], Severity.Success);
         }
     }
 

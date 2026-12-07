@@ -32,6 +32,7 @@ try
         client.DefaultRequestHeaders.Add("Accept", "application/json");
     });
 
+    builder.Services.AddScoped<OrthoFlowAI.Web.Localization.Lang>();
     builder.Services.AddScoped<IApiService, ApiService>();
     builder.Services.AddScoped<PatientActions>();
     builder.Services.AddScoped<OrthoFlowAI.Web.Services.IAuthService, AuthService>();

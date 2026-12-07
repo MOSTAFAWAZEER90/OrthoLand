@@ -3,30 +3,30 @@
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
 
-<PageTitle>Inventory - OrthoFlowAI</PageTitle>
+<PageTitle>@L["Inventory - OrthoFlowAI"]</PageTitle>
 
 <div class="page-header">
     <div>
-        <MudText Typo="Typo.h4" Style="font-weight:800;">Inventory</MudText>
+        <MudText Typo="Typo.h4" Style="font-weight:800;">@L["Inventory"]</MudText>
         <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-top:0.25rem;">
-            Track orthodontic supplies and materials
+            @L["Track orthodontic supplies and materials"]
         </MudText>
     </div>
     <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" OnClick="OpenCreateDialog" Style="color:white;">
-        Add Item
+        @L["Add Item"]
     </MudButton>
 </div>
 
 <MudCard Class="content-card">
     <div class="card-header" style="flex-wrap:wrap;gap:0.75rem;">
         <div style="display:flex;align-items:center;gap:0.75rem;flex:1;flex-wrap:wrap;">
-            <MudTextField @bind-Value="_searchTerm" Placeholder="Search items..."
+            <MudTextField @bind-Value="_searchTerm" Placeholder="@L["Search items..."]"
                           Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
                           IconSize="Size.Small" Variant="Variant.Outlined" Margin="Margin.Dense"
                           Style="max-width:280px;min-width:200px;" Immediate="true" DebounceInterval="300"
                           OnDebounceIntervalElapsed="LoadItems" />
 
-            <MudSelect T="InventoryCategory?" @bind-Value="_categoryFilter" Label="Category"
+            <MudSelect T="InventoryCategory?" @bind-Value="_categoryFilter" Label="@L["Category"]"
                        Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Style="min-width:150px;">
                 @foreach (var cat in Enum.GetValues<InventoryCategory>())
                 {
@@ -34,7 +34,7 @@
                 }
             </MudSelect>
 
-            <MudSwitch T="bool" @bind-Value="_lowStockOnly" Label="Low stock only" Color="Color.Error" />
+            <MudSwitch T="bool" @bind-Value="_lowStockOnly" Label="@L["Low stock only"]" Color="Color.Error" />
         </div>
     </div>
 
@@ -42,40 +42,40 @@
               Loading="@_loading" LoadingProgressColor="Color.Primary" FixedHeader="true"
               Height="calc(100vh - 360px)">
         <HeaderContent>
-            <MudTh Style="font-weight:600;">Item</MudTh>
-            <MudTh Style="font-weight:600;">Category</MudTh>
-            <MudTh Style="font-weight:600;">Brand</MudTh>
-            <MudTh Style="font-weight:600;">Price</MudTh>
-            <MudTh Style="font-weight:600;">In Stock</MudTh>
-            <MudTh Style="font-weight:600;">Status</MudTh>
-            <MudTh Style="font-weight:600;">Actions</MudTh>
+            <MudTh Style="font-weight:600;">@L["Item"]</MudTh>
+            <MudTh Style="font-weight:600;">@L["Category"]</MudTh>
+            <MudTh Style="font-weight:600;">@L["Brand"]</MudTh>
+            <MudTh Style="font-weight:600;">@L["Price"]</MudTh>
+            <MudTh Style="font-weight:600;">@L["In Stock"]</MudTh>
+            <MudTh Style="font-weight:600;">@L["Status"]</MudTh>
+            <MudTh Style="font-weight:600;">@L["Actions"]</MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd DataLabel="Item">
+            <MudTd DataLabel="@L["Item"]">
                 <MudText Typo="Typo.body2" Style="font-weight:600;">@context.Name</MudText>
             </MudTd>
-            <MudTd DataLabel="Category">@context.Category</MudTd>
-            <MudTd DataLabel="Brand">@(context.Brand ?? "—")</MudTd>
-            <MudTd DataLabel="Price">@context.UnitPrice.ToString("N0") ج.م</MudTd>
-            <MudTd DataLabel="In Stock">
+            <MudTd DataLabel="@L["Category"]">@L.Of(context.Category)</MudTd>
+            <MudTd DataLabel="@L["Brand"]">@(context.Brand ?? "—")</MudTd>
+            <MudTd DataLabel="@L["Price"]">@context.UnitPrice.ToString("N0") @L["EGP"]</MudTd>
+            <MudTd DataLabel="@L["In Stock"]">
                 <MudText Typo="Typo.body2" Style="font-weight:700;">@context.Quantity</MudText>
             </MudTd>
-            <MudTd DataLabel="Status">
+            <MudTd DataLabel="@L["Status"]">
                 <MudChip T="string" Style="@GetStockStyle(context)">
-                    @(context.Quantity <= 0 ? "Out of Stock" : context.Quantity <= context.MinQuantity ? "Low" : "In Stock")
+                    @(context.Quantity <= 0 ? L["Out of Stock"] : context.Quantity <= context.MinQuantity ? L["Low stock"] : L["In Stock"])
                 </MudChip>
             </MudTd>
-            <MudTd DataLabel="Actions">
+            <MudTd DataLabel="@L["Actions"]">
                 <MudIconButton Icon="@Icons.Material.Filled.AddCircleOutline" Size="Size.Small"
-                               Color="Color.Primary" OnClick="@(() => OpenRestock(context))" Title="Restock" />
+                               Color="Color.Primary" OnClick="@(() => OpenRestock(context))" Title="@L["Restock"]" />
                 <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
-                               OnClick="@(() => OpenEditDialog(context))" Title="Edit" />
+                               OnClick="@(() => OpenEditDialog(context))" Title="@L["Edit"]" />
                 <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
-                               OnClick="@(() => DeleteItem(context))" Title="Delete" />
+                               OnClick="@(() => DeleteItem(context))" Title="@L["Delete"]" />
             </MudTd>
         </RowTemplate>
         <NoRecordsContent>
-            <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);text-align:center;padding:2rem;">No inventory items found.</MudText>
+            <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);text-align:center;padding:2rem;">@L["No inventory items found."]</MudText>
         </NoRecordsContent>
     </MudTable>
 </MudCard>
@@ -108,7 +108,7 @@
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Failed to load inventory: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Failed to load inventory: {0}", ex.Message), Severity.Error);
         }
         finally
         {
@@ -123,7 +123,7 @@
         {
             { x => x.IsEdit, false }
         };
-        var dialog = await DialogService.ShowAsync<InventoryDialog>("Add Inventory Item", parameters);
+        var dialog = await DialogService.ShowAsync<InventoryDialog>(L["Add Inventory Item"], parameters);
         var result = await dialog.Result;
         if (!result.Canceled) await LoadItems();
     }
@@ -135,7 +135,7 @@
             { x => x.IsEdit, true },
             { x => x.Item, item }
         };
-        var dialog = await DialogService.ShowAsync<InventoryDialog>("Edit Inventory Item", parameters);
+        var dialog = await DialogService.ShowAsync<InventoryDialog>(L["Edit Inventory Item"], parameters);
         var result = await dialog.Result;
         if (!result.Canceled) await LoadItems();
     }
@@ -146,7 +146,7 @@
         {
             { x => x.Item, item }
         };
-        var dialog = await DialogService.ShowAsync<RestockDialog>("Restock Item", parameters);
+        var dialog = await DialogService.ShowAsync<RestockDialog>(L["Restock Item"], parameters);
         var result = await dialog.Result;
         if (!result.Canceled) await LoadItems();
     }
@@ -155,8 +155,8 @@
     {
         var parameters = new DialogParameters<ConfirmDialog>
         {
-            { x => x.Title, "Delete Item" },
-            { x => x.Message, $"Delete {item.Name}?" },
+            { x => x.Title, L["Delete Item"] },
+            { x => x.Message, L.Format("Delete {0}?", item.Name) },
             { x => x.ConfirmText, "Delete" },
             { x => x.OnConfirm, EventCallback.Factory.Create(this, async () =>
             {
@@ -165,7 +165,7 @@
             })}
         };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true };
-        await DialogService.ShowAsync<ConfirmDialog>("Delete Confirmation", parameters, options);
+        await DialogService.ShowAsync<ConfirmDialog>(L["Delete Confirmation"], parameters, options);
     }
 
     private string GetStockStyle(InventoryItem item) => item.Quantity <= 0

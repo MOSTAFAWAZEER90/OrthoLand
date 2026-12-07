@@ -2,13 +2,13 @@
 @inject IApiService ApiService
 @inject ISnackbar Snackbar
 
-<PageTitle>AI Assistant - OrthoFlowAI</PageTitle>
+<PageTitle>@L["AI Assistant - OrthoFlowAI"]</PageTitle>
 
 <div class="page-header">
     <div>
-        <MudText Typo="Typo.h4" Style="font-weight:800;">AI Assistant</MudText>
+        <MudText Typo="Typo.h4" Style="font-weight:800;">@L["AI Assistant"]</MudText>
         <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-top:0.25rem;">
-            AI-powered treatment planning and insights
+            @L["AI-powered treatment planning and insights"]
         </MudText>
     </div>
 </div>
@@ -17,39 +17,39 @@
     <MudItem xs="12" md="4">
         <MudCard Class="content-card" Style="margin-bottom:1.5rem;">
             <div class="card-header">
-                <MudText Typo="Typo.h6" Style="font-weight:600;">AI Tools</MudText>
+                <MudText Typo="Typo.h6" Style="font-weight:600;">@L["AI Tools"]</MudText>
             </div>
             <div style="padding:0.5rem 1.5rem 1.5rem;display:flex;flex-direction:column;gap:0.5rem;">
                 <MudButton StartIcon="@Icons.Material.Filled.AutoAwesome" Variant="Variant.Outlined"
                            FullWidth="true" Style="justify-content:flex-start;text-transform:none;"
                            OnClick="@(() => _selectedTool = "treatment")">
-                    <div style="text-align:left;">
-                        <div style="font-weight:600;">Treatment Plan Generator</div>
-                        <div style="font-size:0.75rem;color:var(--text-tertiary);">Generate personalized treatment plans</div>
+                    <div style="text-align:start;">
+                        <div style="font-weight:600;">@L["Treatment Plan Generator"]</div>
+                        <div style="font-size:0.75rem;color:var(--text-tertiary);">@L["Generate personalized treatment plans"]</div>
                     </div>
                 </MudButton>
                 <MudButton StartIcon="@Icons.Material.Filled.Psychology" Variant="Variant.Outlined"
                            FullWidth="true" Style="justify-content:flex-start;text-transform:none;"
                            OnClick="@(() => _selectedTool = "analysis")">
-                    <div style="text-align:left;">
-                        <div style="font-weight:600;">Patient Analysis</div>
-                        <div style="font-size:0.75rem;color:var(--text-tertiary);">AI-driven patient risk assessment</div>
+                    <div style="text-align:start;">
+                        <div style="font-weight:600;">@L["Patient Analysis"]</div>
+                        <div style="font-size:0.75rem;color:var(--text-tertiary);">@L["AI-driven patient risk assessment"]</div>
                     </div>
                 </MudButton>
                 <MudButton StartIcon="@Icons.Material.Filled.Chat" Variant="Variant.Outlined"
                            FullWidth="true" Style="justify-content:flex-start;text-transform:none;"
                            OnClick="@(() => _selectedTool = "chat")">
-                    <div style="text-align:left;">
-                        <div style="font-weight:600;">Clinical Chat</div>
-                        <div style="font-size:0.75rem;color:var(--text-tertiary);">Ask AI clinical questions</div>
+                    <div style="text-align:start;">
+                        <div style="font-weight:600;">@L["Clinical Chat"]</div>
+                        <div style="font-size:0.75rem;color:var(--text-tertiary);">@L["Ask AI clinical questions"]</div>
                     </div>
                 </MudButton>
                 <MudButton StartIcon="@Icons.Material.Filled.Assessment" Variant="Variant.Outlined"
                            FullWidth="true" Style="justify-content:flex-start;text-transform:none;"
                            OnClick="@(() => _selectedTool = "predict")">
-                    <div style="text-align:left;">
-                        <div style="font-weight:600;">Outcome Prediction</div>
-                        <div style="font-size:0.75rem;color:var(--text-tertiary);">Predict treatment outcomes</div>
+                    <div style="text-align:start;">
+                        <div style="font-weight:600;">@L["Outcome Prediction"]</div>
+                        <div style="font-size:0.75rem;color:var(--text-tertiary);">@L["Predict treatment outcomes"]</div>
                     </div>
                 </MudButton>
             </div>
@@ -84,24 +84,24 @@
                 {
                     <MudGrid>
                         <MudItem xs="12" sm="6">
-                            <MudTextField @bind-Value="_treatmentPatientName" Label="Patient Name" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                            <MudTextField @bind-Value="_treatmentPatientName" Label="@L["Patient Name"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
                         </MudItem>
                         <MudItem xs="12" sm="6">
-                            <MudSelect T="string" @bind-Value="_treatmentType" Label="Treatment Type" Variant="Variant.Outlined" Margin="Margin.Dense">
-                                <MudSelectItem Value="@("Traditional")">Traditional</MudSelectItem>
-                                <MudSelectItem Value="@("Ceramic")">Ceramic</MudSelectItem>
-                                <MudSelectItem Value="@("Invisalign")">Invisalign</MudSelectItem>
-                                <MudSelectItem Value="@("Lingual")">Lingual</MudSelectItem>
-                                <MudSelectItem Value="@("Damon")">Damon</MudSelectItem>
+                            <MudSelect T="string" @bind-Value="_treatmentType" Label="@L["Treatment Type"]" Variant="Variant.Outlined" Margin="Margin.Dense">
+                                <MudSelectItem Value="@("Traditional")">@L["Traditional"]</MudSelectItem>
+                                <MudSelectItem Value="@("Ceramic")">@L["Ceramic"]</MudSelectItem>
+                                <MudSelectItem Value="@("Invisalign")">@L["Invisalign"]</MudSelectItem>
+                                <MudSelectItem Value="@("Lingual")">@L["Lingual"]</MudSelectItem>
+                                <MudSelectItem Value="@("Damon")">@L["Damon"]</MudSelectItem>
                             </MudSelect>
                         </MudItem>
                         <MudItem xs="12">
-                            <MudTextField @bind-Value="_treatmentDiagnosis" Label="Diagnosis / Description" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="3" />
+                            <MudTextField @bind-Value="_treatmentDiagnosis" Label="@L["Diagnosis / Description"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="3" />
                         </MudItem>
                         <MudItem xs="12">
                             <MudButton Variant="Variant.Filled" Style="color:white;" OnClick="GenerateTreatmentPlan" Disabled="_treatmentLoading">
-                                @if (_treatmentLoading) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { <MudIcon Icon="@Icons.Material.Filled.AutoAwesome" Size="Size.Small" Style="margin-right:0.5rem;" /> }
-                                Generate Treatment Plan
+                                @if (_treatmentLoading) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { <MudIcon Icon="@Icons.Material.Filled.AutoAwesome" Size="Size.Small" Style="margin-inline-end:0.5rem;" /> }
+                                @L["Generate Treatment Plan"]
                             </MudButton>
                         </MudItem>
                         @if (!string.IsNullOrEmpty(_treatmentResult))
@@ -122,8 +122,8 @@
                         </MudItem>
                         <MudItem xs="12">
                             <MudButton Variant="Variant.Filled" Style="color:white;" OnClick="GenerateAnalysis" Disabled="_analysisLoading">
-                                @if (_analysisLoading) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { <MudIcon Icon="@Icons.Material.Filled.Psychology" Size="Size.Small" Style="margin-right:0.5rem;" /> }
-                                Analyze Patient
+                                @if (_analysisLoading) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { <MudIcon Icon="@Icons.Material.Filled.Psychology" Size="Size.Small" Style="margin-inline-end:0.5rem;" /> }
+                                @L["Analyze Patient"]
                             </MudButton>
                         </MudItem>
                         @if (_analysisResults.Any())
@@ -143,12 +143,12 @@
                 {
                     <MudGrid>
                         <MudItem xs="12">
-                            <MudTextField @bind-Value="_predictPatientProfile" Label="Patient Profile for Prediction" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="4" />
+                            <MudTextField @bind-Value="_predictPatientProfile" Label="@L["Patient Profile for Prediction"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="4" />
                         </MudItem>
                         <MudItem xs="12">
                             <MudButton Variant="Variant.Filled" Style="color:white;" OnClick="GeneratePrediction" Disabled="_predictLoading">
-                                @if (_predictLoading) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { <MudIcon Icon="@Icons.Material.Filled.Assessment" Size="Size.Small" Style="margin-right:0.5rem;" /> }
-                                Predict Outcome
+                                @if (_predictLoading) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { <MudIcon Icon="@Icons.Material.Filled.Assessment" Size="Size.Small" Style="margin-inline-end:0.5rem;" /> }
+                                @L["Predict Outcome"]
                             </MudButton>
                         </MudItem>
                         @if (!string.IsNullOrEmpty(_predictResult))
@@ -166,19 +166,19 @@
                                 <div style="text-align:center;padding:3rem;">
                                     <MudIcon Icon="@Icons.Material.Filled.AutoAwesome" Size="Size.Large" Style="color:var(--accent-primary);opacity:0.5;" />
                                     <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);margin-top:0.5rem;">
-                                        Ask me anything about orthodontic treatment
+                                        @L["Ask me anything about orthodontic treatment"]
                                     </MudText>
                                 </div>
                             }
                         </div>
                         <div style="display:flex;gap:0.5rem;">
-                            <MudTextField @bind-Value="_chatInput" Placeholder="Ask a question..."
+                            <MudTextField @bind-Value="_chatInput" Placeholder="@L["Ask a question..."]"
                                           Variant="Variant.Outlined" Margin="Margin.Dense"
                                           FullWidth="true"
                                           OnKeyDown="OnChatKeyDown" />
                             <MudButton Variant="Variant.Filled" OnClick="SendChatMessage" Disabled="_chatLoading"
                                        Style="color:white;min-width:100px;">
-                                @if (_chatLoading) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { <text>Send</text> }
+                                @if (_chatLoading) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { <text>@L["Send"]</text> }
                             </MudButton>
                         </div>
                     </div>
@@ -196,7 +196,7 @@
                         </MudText>
                         <MudButton Variant="Variant.Filled" Style="margin-top:1.5rem;color:white;"
                                    StartIcon="@Icons.Material.Filled.PlayArrow">
-                            Get Started
+                            @L["Get Started"]
                         </MudButton>
                     </div>
                 }
@@ -227,19 +227,19 @@
 
     private string GetToolTitle() => _selectedTool switch
     {
-        "treatment" => "Treatment Plan Generator",
-        "analysis" => "Patient Analysis",
-        "chat" => "Clinical Chat",
-        "predict" => "Outcome Prediction",
-        _ => "AI Assistant"
+        "treatment" => L["Treatment Plan Generator"],
+        "analysis" => L["Patient Analysis"],
+        "chat" => L["Clinical Chat"],
+        "predict" => L["Outcome Prediction"],
+        _ => L["AI Assistant"]
     };
 
     private string GetToolDescription() => _selectedTool switch
     {
-        "treatment" => "Input patient parameters and get AI-generated treatment plan recommendations based on best practices.",
-        "analysis" => "Analyze patient data to identify risk factors and recommend preventive measures.",
-        "chat" => "Ask clinical questions and get evidence-based answers from our AI assistant.",
-        "predict" => "Predict treatment outcomes and estimated completion times based on historical data.",
+        "treatment" => L["Input patient parameters and get AI-generated treatment plan recommendations based on best practices."],
+        "analysis" => L["Analyze patient data to identify risk factors and recommend preventive measures."],
+        "chat" => L["Ask clinical questions and get evidence-based answers from our AI assistant."],
+        "predict" => L["Predict treatment outcomes and estimated completion times based on historical data."],
         _ => ""
     };
 
@@ -269,7 +269,7 @@
         catch (Exception)
         {
             _chatMessages.Add(new ChatMessageItem(
-                "An error occurred while connecting to the AI service. Please try again later.", false));
+                L["An error occurred while connecting to the AI service. Please try again later."], false));
         }
         finally
         {
@@ -282,7 +282,7 @@
     {
         if (string.IsNullOrWhiteSpace(_treatmentPatientName) || string.IsNullOrWhiteSpace(_treatmentDiagnosis))
         {
-            Snackbar.Add("Patient name and diagnosis are required", Severity.Warning);
+            Snackbar.Add(L["Patient name and diagnosis are required"], Severity.Warning);
             return;
         }
 
@@ -299,11 +299,11 @@
                 StartDate = DateTime.UtcNow
             };
             var result = await ApiService.PostAsync<ApiResponse<string>>("api/ai/generate-report", request);
-            _treatmentResult = result?.Success == true ? result.Data! : "Failed to generate treatment plan. Please check API configuration.";
+            _treatmentResult = result?.Success == true ? result.Data! : L["Failed to generate treatment plan. Please check API configuration."];
         }
         catch
         {
-            _treatmentResult = "Error connecting to AI service.";
+            _treatmentResult = L["Error connecting to AI service."];
         }
         finally
         {
@@ -316,7 +316,7 @@
     {
         if (string.IsNullOrWhiteSpace(_analysisPatientProfile))
         {
-            Snackbar.Add("Patient profile is required", Severity.Warning);
+            Snackbar.Add(L["Patient profile is required"], Severity.Warning);
             return;
         }
 
@@ -328,11 +328,11 @@
             var result = await ApiService.PostAsync<ApiResponse<List<string>>>(
                 "api/ai/generate-recommendations",
                 new { PatientProfile = _analysisPatientProfile });
-            _analysisResults = result?.Success == true ? result.Data! : new List<string> { "Failed to generate analysis." };
+            _analysisResults = result?.Success == true ? result.Data! : new List<string> { L["Failed to generate analysis."] };
         }
         catch
         {
-            _analysisResults = new List<string> { "Error connecting to AI service." };
+            _analysisResults = new List<string> { L["Error connecting to AI service."] };
         }
         finally
         {
@@ -345,7 +345,7 @@
     {
         if (string.IsNullOrWhiteSpace(_predictPatientProfile))
         {
-            Snackbar.Add("Patient profile is required", Severity.Warning);
+            Snackbar.Add(L["Patient profile is required"], Severity.Warning);
             return;
         }
 
@@ -362,11 +362,11 @@
                 StartDate = DateTime.UtcNow
             };
             var result = await ApiService.PostAsync<ApiResponse<string>>("api/ai/generate-report", request);
-            _predictResult = result?.Success == true ? result.Data! : "Failed to generate prediction.";
+            _predictResult = result?.Success == true ? result.Data! : L["Failed to generate prediction."];
         }
         catch
         {
-            _predictResult = "Error connecting to AI service.";
+            _predictResult = L["Error connecting to AI service."];
         }
         finally
         {

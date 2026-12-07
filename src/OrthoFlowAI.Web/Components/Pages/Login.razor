@@ -5,7 +5,7 @@
 @inject NavigationManager Navigation
 @inject ISnackbar Snackbar
 
-<PageTitle>Login - OrthoFlowAI</PageTitle>
+<PageTitle>@L["Login - OrthoFlowAI"]</PageTitle>
 
 <div class="login-page">
     <div class="login-bg">
@@ -22,14 +22,14 @@
                 </div>
                 <MudText Typo="Typo.h4" Style="font-weight:800;color:var(--text-primary);">OrthoFlowAI</MudText>
                 <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-top:0.5rem;">
-                    Sign in to your dental practice
+                    @L["Sign in to your dental practice"]
                 </MudText>
             </div>
 
             <EditForm Model="_model" OnValidSubmit="HandleLogin" FormName="LoginForm">
                 <div style="display:flex;flex-direction:column;gap:1.25rem;">
                     <MudTextField @bind-Value="_model.Email"
-                                  Label="Email address"
+                                  Label="@L["Email address"]"
                                   Placeholder="doctor@clinic.com"
                                   Adornment="Adornment.Start"
                                   AdornmentIcon="@Icons.Material.Filled.Email"
@@ -41,8 +41,8 @@
                                   Class="login-field" />
 
                     <MudTextField @bind-Value="_model.Password"
-                                  Label="Password"
-                                  Placeholder="Enter your password"
+                                  Label="@L["Password"]"
+                                  Placeholder="@L["Enter your password"]"
                                   Adornment="Adornment.Start"
                                   AdornmentIcon="@Icons.Material.Filled.Lock"
                                   IconSize="Size.Small"
@@ -57,16 +57,16 @@
                                    StartIcon="@(_showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
                                    Size="Size.Small" Variant="Variant.Text"
                                    Style="color:var(--text-tertiary);text-transform:none;font-size:0.75rem;">
-                            @(_showPassword ? "Hide" : "Show") password
+                            @(_showPassword ? L["Hide password"] : L["Show password"])
                         </MudButton>
                     </div>
 
                     <div style="display:flex;align-items:center;justify-content:space-between;">
                         <MudCheckBox @bind-Value="_model.RememberMe"
-                                     Label="Remember me"
+                                     Label="@L["Remember me"]"
                                      Color="Color.Primary"
                                      Style="font-size:0.875rem;" />
-                        <MudLink Href="/forgot-password" Style="font-size:0.875rem;font-weight:500;">Forgot password?</MudLink>
+                        <MudLink Href="/forgot-password" Style="font-size:0.875rem;font-weight:500;">@L["Forgot password?"]</MudLink>
                     </div>
 
                     <MudButton ButtonType="ButtonType.Submit"
@@ -81,7 +81,7 @@
                         }
                         else
                         {
-                            @:Sign In
+                            @L["Sign In"]
                         }
                     </MudButton>
                 </div>
@@ -89,7 +89,7 @@
 
             <div style="text-align:center;margin-top:1.5rem;">
                 <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">
-                    Demo credentials: admin@orthoflow.ai / Admin@123
+                    @L["Demo credentials:"] admin@orthoflow.ai / Admin@123
                 </MudText>
             </div>
         </div>
@@ -208,17 +208,17 @@
             if (result != null && !string.IsNullOrEmpty(result.Token))
             {
                 AuthStateProvider.NotifyAuthenticationStateChanged();
-                Snackbar.Add("Welcome back!", Severity.Success);
+                Snackbar.Add(L["Welcome back!"], Severity.Success);
                 Navigation.NavigateTo(ReturnUrl ?? "/", forceLoad: true);
             }
             else
             {
-                Snackbar.Add("Invalid email or password", Severity.Error);
+                Snackbar.Add(L["Invalid email or password"], Severity.Error);
             }
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Login failed: {ex.Message}", Severity.Error);
+            Snackbar.Add(L.Format("Login failed: {0}", ex.Message), Severity.Error);
         }
         finally
         {
