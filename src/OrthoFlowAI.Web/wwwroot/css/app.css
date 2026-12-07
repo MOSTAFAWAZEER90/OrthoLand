@@ -38,6 +38,9 @@
     --radius-lg: 14px;
     --radius-xl: 20px;
     --sidebar-width: 260px;
+    /* The drawer itself is always this wide; --sidebar-width (the space it takes from the page)
+       is 0 on phones and tablets, where the drawer opens on top of the page instead. */
+    --drawer-width: 260px;
     --sidebar-collapsed-width: 72px;
     --topbar-height: 64px;
     --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -399,10 +402,14 @@ a:hover {
     transform: translateY(-1px);
 }
 
-@media (max-width: 768px) {
+/* Below MudBlazor's "md" breakpoint the drawer is an overlay, so the page doesn't make room for it. */
+@media (max-width: 959.98px) {
     :root {
         --sidebar-width: 0px;
     }
+}
+
+@media (max-width: 768px) {
 
     .page-header {
         flex-direction: column;
@@ -445,4 +452,47 @@ input, select, textarea {
 [dir="rtl"] textarea.mud-input-slot {
     unicode-bidi: plaintext;
     text-align: right;
+}
+
+/* Top bar: full search box on wide screens, a search icon on phones. */
+.topbar-search-icon,
+.lang-short {
+    display: none !important;
+}
+
+@media (max-width: 600px) {
+    .topbar-search,
+    .topbar-username,
+    .lang-full {
+        display: none !important;
+    }
+
+    .topbar-search-icon {
+        display: inline-flex !important;
+    }
+
+    .lang-short {
+        display: inline !important;
+    }
+
+    .topbar-actions {
+        gap: 0.125rem !important;
+    }
+
+    .mud-main-content {
+        padding: 1rem 0.75rem !important;
+    }
+
+    /* Plain HTML tables (patient profile, portal) scroll sideways instead of widening the page. */
+    .mud-main-content table:not(.mud-table-root) {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+
+    /* Dialogs use the whole screen width on phones. */
+    .mud-dialog {
+        margin: 0.5rem !important;
+        max-width: calc(100vw - 1rem) !important;
+    }
 }

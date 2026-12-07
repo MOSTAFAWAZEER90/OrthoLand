@@ -145,7 +145,7 @@ else
                                     <td>@a.AppointmentDate.ToString("MMM dd, yyyy hh:mm tt")</td>
                                     <td>@L.Of(a.Type)</td>
                                     <td><MudChip T="string" Style="@GetApptStatusStyle(a.Status)">@L.Of(a.Status)</MudChip></td>
-                                    <td>@a.Duration min</td>
+                                    <td>@L.Format("{0} min", a.Duration)</td>
                                     <td>@(a.Notes ?? "—")</td>
                                 </tr>
                             }
@@ -274,10 +274,10 @@ else
                                     <td>
                                         @{
                                             var symptoms = new List<string>();
-                                            if (r.HasBrokenWire) symptoms.Add("Broken wire");
-                                            if (r.HasLooseBracket) symptoms.Add("Loose bracket");
-                                            if (r.HasBleeding) symptoms.Add("Bleeding");
-                                            if (r.HasSwelling) symptoms.Add("Swelling");
+                                            if (r.HasBrokenWire) symptoms.Add(L["Broken wire"]);
+                                            if (r.HasLooseBracket) symptoms.Add(L["Loose bracket"]);
+                                            if (r.HasBleeding) symptoms.Add(L["Bleeding"]);
+                                            if (r.HasSwelling) symptoms.Add(L["Swelling"]);
                                             @string.Join(", ", symptoms.Count > 0 ? symptoms : new List<string> { "—" });
                                         }
                                     </td>

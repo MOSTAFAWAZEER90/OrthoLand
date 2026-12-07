@@ -26,7 +26,9 @@ public class AIService : IAIService
         _settings = settings.Value;
         _logger = logger;
 
-        _httpClient.BaseAddress = new Uri(_settings.BaseUrl);
+        // The trailing slash matters: with "https://api.openai.com/v1" and "/chat/completions"
+        // the "/v1" part was dropped and every call went to a page that doesn't exist.
+        _httpClient.BaseAddress = new Uri(_settings.BaseUrl.TrimEnd('/') + "/");
         _httpClient.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", _settings.ApiKey);
     }
@@ -59,7 +61,7 @@ public class AIService : IAIService
             5. Estimated time to completion
             """;
 
-        return await CallOpenAIAsync(prompt, "You are an experienced orthodontist assistant that generates professional treatment reports.");
+        return await CallOpenAIAsync(prompt, "You are an experienced orthodontist assistant that generates professional treatment reports.", request.Language);
     }
 
     public async Task<ApiResponse<string>> GenerateTreatmentSummaryAsync(string patientId, List<TreatmentVisitData> visits)
@@ -102,7 +104,19 @@ public class AIService : IAIService
         return await CallOpenAIAsync(prompt, "You are an orthodontic pain specialist analyzing patient reports.");
     }
 
-    public async Task<ApiResponse<List<string>>> GenerateRecommendationsAsync(string patientProfile)
+    public async Task<ApiResponse<string>> ClinicalChatAsync(string question, string? language = null)
+    {
+        if (string.IsNullOrWhiteSpace(question))
+            return ApiResponse<string>.FailResponse("Write a question first.");
+
+        return await CallOpenAIAsync(question.Trim(),
+            "You are a clinical assistant for an orthodontic clinic. Answer the orthodontist's question " +
+            "clearly and briefly, based on current evidence. Say when something needs an in-person examination, " +
+            "and never present your answer as a final diagnosis.",
+            language);
+    }
+
+    public async Task<ApiResponse<List<string>>> GenerateRecommendationsAsync(string patientProfile, string? language = null)
     {
         var prompt = $"""
             Based on the following patient profile, generate orthodontic treatment recommendations:
@@ -112,7 +126,7 @@ public class AIService : IAIService
             Provide 5-10 specific, actionable recommendations as a numbered list.
             """;
 
-        var result = await CallOpenAIAsync(prompt, "You are an orthodontic treatment planning specialist.");
+        var result = await CallOpenAIAsync(prompt, "You are an orthodontic treatment planning specialist.", language);
         if (!result.Success)
         {
             return ApiResponse<List<string>>.FailResponse(result.Message, result.Errors);
@@ -145,8 +159,17 @@ public class AIService : IAIService
         return await CallOpenAIAsync(prompt, "You are an orthodontist generating clinical notes. Be professional and precise.");
     }
 
-    private async Task<ApiResponse<string>> CallOpenAIAsync(string userPrompt, string systemPrompt)
+    /// <summary>Shown when no API key is configured, so the page can explain it instead of a vague error.</summary>
+    public const string NotConfiguredMessage = "The AI assistant is not set up yet (no OpenAI API key).";
+
+    private async Task<ApiResponse<string>> CallOpenAIAsync(string userPrompt, string systemPrompt, string? language = null)
     {
+        if (string.IsNullOrWhiteSpace(_settings.ApiKey))
+            return ApiResponse<string>.FailResponse(NotConfiguredMessage);
+
+        if (string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase))
+            systemPrompt += " Write your whole answer in Arabic (simple Egyptian-friendly Modern Standard Arabic); keep drug and appliance names as they are.";
+
         try
         {
             var requestBody = new
@@ -164,7 +187,7 @@ public class AIService : IAIService
             var json = JsonSerializer.Serialize(requestBody, JsonOptions);
             var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-            var response = await _httpClient.PostAsync("/chat/completions", content);
+            var response = await _httpClient.PostAsync("chat/completions", content);
 
             if (!response.IsSuccessStatusCode)
             {

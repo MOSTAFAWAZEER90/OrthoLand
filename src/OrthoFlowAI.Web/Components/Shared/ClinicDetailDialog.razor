@@ -154,19 +154,19 @@
                                 </div>
                                 <div style="display:flex;align-items:center;gap:0.5rem;">
                                     <MudIcon Icon="@Icons.Material.Filled.Palette" Size="Size.Small" Style="color:var(--text-tertiary);" />
-                                    <MudText Typo="Typo.body2">Primary: @Clinic.PrimaryColor</MudText>
+                                    <MudText Typo="Typo.body2">@L["Primary Color"]: @Clinic.PrimaryColor</MudText>
                                 </div>
                                 <div style="display:flex;align-items:center;gap:0.5rem;">
                                     <MudIcon Icon="@Icons.Material.Filled.Palette" Size="Size.Small" Style="color:var(--text-tertiary);" />
-                                    <MudText Typo="Typo.body2">Secondary: @Clinic.SecondaryColor</MudText>
+                                    <MudText Typo="Typo.body2">@L["Secondary Color"]: @Clinic.SecondaryColor</MudText>
                                 </div>
                                 <div style="display:flex;align-items:center;gap:0.5rem;">
                                     <MudIcon Icon="@Icons.Material.Filled.Translate" Size="Size.Small" Style="color:var(--text-tertiary);" />
-                                    <MudText Typo="Typo.body2">Language: @Clinic.Language</MudText>
+                                    <MudText Typo="Typo.body2">@L["Language"]: @Clinic.Language</MudText>
                                 </div>
                                 <div style="display:flex;align-items:center;gap:0.5rem;">
                                     <MudIcon Icon="@Icons.Material.Filled.Event" Size="Size.Small" Style="color:var(--text-tertiary);" />
-                                    <MudText Typo="Typo.body2">Created: @Clinic.CreatedAt.ToString("MMM dd, yyyy")</MudText>
+                                    <MudText Typo="Typo.body2">@L["Created:"] @Clinic.CreatedAt.ToString("dd/MM/yyyy")</MudText>
                                 </div>
                             </div>
                         </MudItem>
@@ -187,7 +187,7 @@
                                     </MudText>
                                 </MudItem>
                                 <MudItem xs="12" md="6">
-                                    <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">Status & Billing</MudText>
+                                    <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">@L["Status & Billing"]</MudText>
                                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
                                         <div>
                                             <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Status"]</MudText>

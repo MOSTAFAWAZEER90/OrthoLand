@@ -2,6 +2,7 @@
 <MudTooltip Text="@L["Change language"]">
     <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.Translate"
                OnClick="L.SwitchAsync" Style="color:var(--text-secondary);text-transform:none;font-weight:600;">
-        @(L.IsArabic ? "English" : "العربية")
+        <span class="lang-full">@(L.IsArabic ? "English" : "العربية")</span>
+        <span class="lang-short">@(L.IsArabic ? "EN" : "ع")</span>
     </MudButton>
 </MudTooltip>

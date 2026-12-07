@@ -30,7 +30,7 @@ else if (_branches.Count == 0)
 }
 else
 {
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1rem;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:1rem;">
         @foreach (var branch in _branches)
         {
             <MudCard Class="content-card">

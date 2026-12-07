@@ -8,6 +8,8 @@ public class TreatmentReportRequest
     public DateTime StartDate { get; set; }
     public List<TreatmentVisitData> Visits { get; set; } = new();
     public string? AdditionalNotes { get; set; }
+    /// <summary>"ar" or "en": the language the answer is written in.</summary>
+    public string? Language { get; set; }
 }
 
 public class TreatmentVisitData
@@ -50,4 +52,11 @@ public class TreatmentSummaryRequest
 public class RecommendationsRequest
 {
     public string PatientProfile { get; set; } = string.Empty;
+    public string? Language { get; set; }
+}
+
+public class ClinicalChatRequest
+{
+    public string Message { get; set; } = string.Empty;
+    public string? Language { get; set; }
 }

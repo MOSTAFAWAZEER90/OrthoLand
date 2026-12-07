@@ -6,12 +6,12 @@
     <TitleContent>
         <div style="display:flex;align-items:center;gap:0.75rem;">
             <MudIcon Icon="@Icons.Material.Filled.AddCircleOutline" Color="Color.Primary" Size="Size.Medium" />
-            <MudText Typo="Typo.h6" Style="font-weight:600;">Restock @Item.Name</MudText>
+            <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Restock"] @Item.Name</MudText>
         </div>
     </TitleContent>
     <DialogContent>
         <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-bottom:1rem;">
-            @L["Current stock:"] <strong>@Item.Quantity</strong> (min: @Item.MinQuantity)
+            @L["Current stock:"] <strong>@Item.Quantity</strong> (@L["Min Qty"]: @Item.MinQuantity)
         </MudText>
         <MudNumericField @bind-Value="_quantity" Label="@L["Quantity to add"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" FullWidth="true" />
         <MudText Typo="Typo.body2" Style="color:var(--success);margin-top:0.5rem;">

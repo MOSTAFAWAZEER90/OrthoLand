@@ -185,7 +185,7 @@ else
                                     </MudAvatar>
                                     <div style="flex:1;min-width:0;">
                                         <MudText Typo="Typo.body2" Style="font-weight:600;">@clinic.ClinicName</MudText>
-                                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@clinic.PatientCount patients</MudText>
+                                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L.Format("{0} patients", clinic.PatientCount)</MudText>
                                     </div>
                                     <MudText Typo="Typo.body2" Style="font-weight:600;color:var(--success);">
                                         @clinic.Revenue.ToString("N0") @L["EGP"]

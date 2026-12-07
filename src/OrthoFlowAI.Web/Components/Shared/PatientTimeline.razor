@@ -60,7 +60,7 @@
                                     }
                                     @if (!string.IsNullOrEmpty(visit.PainLevel))
                                     {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined">Pain: @visit.PainLevel</MudChip>
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined">@L["Pain Level"]: @visit.PainLevel</MudChip>
                                     }
                                 </div>
 
@@ -90,7 +90,7 @@
                                 <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
                                     <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">@L.Of(appointment.AppointmentType)</MudChip>
                                     <MudChip T="string" Size="Size.Small" Style="@GetApptStatusStyle(appointment.Status)" Class="mud-chip-clickable">@L.Of(appointment.Status)</MudChip>
-                                    <MudChip T="string" Size="Size.Small" Color="Color.Default" Variant="Variant.Outlined">@appointment.Duration min</MudChip>
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Default" Variant="Variant.Outlined">@L.Format("{0} min", appointment.Duration)</MudChip>
                                 </div>
                                 @if (!string.IsNullOrEmpty(appointment.Notes))
                                 {

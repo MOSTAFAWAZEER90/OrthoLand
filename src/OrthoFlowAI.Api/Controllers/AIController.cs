@@ -8,7 +8,8 @@ namespace OrthoFlowAI.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+// Clinical team only: every call costs money and sends clinical text to the AI provider.
+[Authorize(Roles = "SuperAdmin,ClinicOwner,Doctor")]
 public class AIController : ControllerBase
 {
     private readonly IAIService _aiService;
@@ -67,7 +68,7 @@ public class AIController : ControllerBase
     public async Task<IActionResult> GenerateRecommendations([FromBody] RecommendationsRequest request)
     {
         _logger.LogInformation("Generating AI recommendations for patient profile");
-        var result = await _aiService.GenerateRecommendationsAsync(request.PatientProfile);
+        var result = await _aiService.GenerateRecommendationsAsync(request.PatientProfile, request.Language);
 
         if (!result.Success)
         {
@@ -85,29 +86,7 @@ public class AIController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ClinicalChat([FromBody] ClinicalChatRequest request)
     {
-        _logger.LogInformation("Clinical chat query: {Query}", request.Message);
-
-        var reportRequest = new TreatmentReportRequest
-        {
-            PatientName = "Clinical Query",
-            Diagnosis = request.Message,
-            TreatmentType = "General",
-            StartDate = DateTime.UtcNow,
-            AdditionalNotes = "The user is asking a clinical question. Provide a professional, evidence-based response."
-        };
-
-        var result = await _aiService.GenerateTreatmentReportAsync(reportRequest);
-
-        if (!result.Success)
-        {
-            return BadRequest(result);
-        }
-
-        return Ok(result);
+        var result = await _aiService.ClinicalChatAsync(request.Message, request.Language);
+        return result.Success ? Ok(result) : BadRequest(result);
     }
-}
-
-public class ClinicalChatRequest
-{
-    public string Message { get; set; } = string.Empty;
 }

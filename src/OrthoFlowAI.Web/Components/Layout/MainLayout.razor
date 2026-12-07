@@ -12,7 +12,7 @@
 <MudRTLProvider RightToLeft="@L.IsArabic">
 <MudLayout>
     <MudAppBar Elevation="0" Fixed="true" Class="mud-appbar"
-               Style="background:var(--bg-secondary);border-bottom:1px solid var(--border-color);height:var(--topbar-height);padding-inline-start:calc(var(--sidebar-width) + 1rem);">
+               Style="@($"background:var(--bg-secondary);border-bottom:1px solid var(--border-color);height:var(--topbar-height);padding-inline-start:{(_sidebarOpen ? "calc(var(--sidebar-width) + 1rem)" : "1rem")};")">
         <MudIconButton Icon="@Icons.Material.Filled.Menu" Size="Size.Medium"
                        OnClick="ToggleSidebar"
                        Style="color:var(--text-primary);margin-inline-end:0.5rem;" />
@@ -22,7 +22,7 @@
 
     <MudDrawer @bind-Open="_sidebarOpen" Variant="DrawerVariant.Responsive"
                ClipMode="DrawerClipMode.Always" Elevation="0"
-               Style="background:var(--bg-sidebar);width:var(--sidebar-width);transition:width var(--transition-base);border-inline-end:1px solid rgba(255,255,255,0.06);">
+               Style="background:var(--bg-sidebar);width:var(--drawer-width);transition:width var(--transition-base);border-inline-end:1px solid rgba(255,255,255,0.06);">
         <SidebarNav IsCollapsed="!_sidebarOpen" />
     </MudDrawer>
 

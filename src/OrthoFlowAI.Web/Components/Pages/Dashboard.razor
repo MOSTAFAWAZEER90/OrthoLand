@@ -30,7 +30,7 @@ else
 {
     <div class="fade-in">
         <MudGrid >
-            <MudItem xs="12" sm="6" md="3">
+            <MudItem xs="6" md="3">
                 <StatCard Icon="@Icons.Material.Filled.People"
                           Value="@(_dashboard?.TotalPatients.ToString("N0") ?? "0")"
                           Label="@L["Total Patients"]"
@@ -38,7 +38,7 @@ else
                           Trend="+12%"
                           TrendUp="true" />
             </MudItem>
-            <MudItem xs="12" sm="6" md="3">
+            <MudItem xs="6" md="3">
                 <StatCard Icon="@Icons.Material.Filled.CalendarMonth"
                           Value="@(_dashboard?.TodayAppointments.ToString() ?? "0")"
                           Label="@L["Today's Appointments"]"
@@ -46,7 +46,7 @@ else
                           Trend="+3"
                           TrendUp="true" />
             </MudItem>
-            <MudItem xs="12" sm="6" md="3">
+            <MudItem xs="6" md="3">
                 <StatCard Icon="@Icons.Material.Filled.AttachMoney"
                           Value="@($"{_dashboard?.MonthlyRevenue ?? 0:N0} {L["EGP"]}")"
                           Label="@L["Monthly Revenue"]"
@@ -54,7 +54,7 @@ else
                           Trend="+8.2%"
                           TrendUp="true" />
             </MudItem>
-            <MudItem xs="12" sm="6" md="3">
+            <MudItem xs="6" md="3">
                 <StatCard Icon="@Icons.Material.Filled.MedicalServices"
                           Value="@(_dashboard?.CompletedTreatments.ToString() ?? "0")"
                           Label="@L["Active Treatments"]"
@@ -154,7 +154,7 @@ else
                                     </MudAvatar>
                                     <div style="flex:1;min-width:0;">
                                         <MudText Typo="Typo.body2" Style="font-weight:600;">@doctor.DoctorName</MudText>
-                                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@doctor.PatientsCount patients</MudText>
+                                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L.Format("{0} patients", doctor.PatientsCount)</MudText>
                                     </div>
                                     <div style="text-align:end;">
                                         <MudText Typo="Typo.body2" Style="font-weight:600;color:var(--success);">
@@ -180,7 +180,7 @@ else
         </MudGrid>
 
         <MudGrid Style="margin-top:1.5rem;">
-            <MudItem xs="12" sm="6" md="3">
+            <MudItem xs="6" md="3">
                 <MudCard Class="content-card" Style="padding:1.25rem;text-align:center;">
                     <MudIcon Icon="@Icons.Material.Filled.EventAvailable" Size="Size.Large" Style="color:var(--success);" />
                     <MudText Typo="Typo.h5" Style="font-weight:700;margin-top:0.5rem;">
@@ -189,7 +189,7 @@ else
                     <MudText Typo="Typo.caption" Style="color:var(--text-secondary);">@L["Upcoming"]</MudText>
                 </MudCard>
             </MudItem>
-            <MudItem xs="12" sm="6" md="3">
+            <MudItem xs="6" md="3">
                 <MudCard Class="content-card" Style="padding:1.25rem;text-align:center;">
                     <MudIcon Icon="@Icons.Material.Filled.EventBusy" Size="Size.Large" Style="color:var(--warning);" />
                     <MudText Typo="Typo.h5" Style="font-weight:700;margin-top:0.5rem;">
@@ -198,7 +198,7 @@ else
                     <MudText Typo="Typo.caption" Style="color:var(--text-secondary);">@L["Missed"]</MudText>
                 </MudCard>
             </MudItem>
-            <MudItem xs="12" sm="6" md="3">
+            <MudItem xs="6" md="3">
                 <MudCard Class="content-card" Style="padding:1.25rem;text-align:center;">
                     <MudIcon Icon="@Icons.Material.Filled.TrendingUp" Size="Size.Large" Style="color:var(--accent-primary);" />
                     <MudText Typo="Typo.h5" Style="font-weight:700;margin-top:0.5rem;">
@@ -207,7 +207,7 @@ else
                     <MudText Typo="Typo.caption" Style="color:var(--text-secondary);">@L["Completion Rate"]</MudText>
                 </MudCard>
             </MudItem>
-            <MudItem xs="12" sm="6" md="3">
+            <MudItem xs="6" md="3">
                 <MudCard Class="content-card" Style="padding:1.25rem;text-align:center;">
                     <MudIcon Icon="@Icons.Material.Filled.SentimentSatisfied" Size="Size.Large" Style="color:var(--info);" />
                     <MudText Typo="Typo.h5" Style="font-weight:700;margin-top:0.5rem;">

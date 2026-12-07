@@ -20,6 +20,12 @@
         <MudNavMenu>
             @foreach (var navItem in _navItems)
             {
+                if (navItem.Href is null)
+                {
+                    // Separator between groups (used to render as an empty, clickable link).
+                    <div style="height:1px;margin:0.5rem 1rem;background:rgba(255,255,255,0.08);"></div>
+                    continue;
+                }
                 var isActive = IsNavLinkActive(navItem.Href);
                 <MudNavLink Href="@navItem.Href"
                             Match="@navItem.Match"
@@ -112,6 +118,9 @@
         {
             // The "Patient Portal" page is the patient's own view; staff don't use it.
             _navItems.RemoveAll(i => i.Href == "/portal");
+            // The AI tools are for the clinical team (same rule as the API).
+            if (user.Role is not (UserRole.SuperAdmin or UserRole.ClinicOwner or UserRole.Doctor))
+                _navItems.RemoveAll(i => i.Href == "/ai");
             if (user.Role == UserRole.SuperAdmin) _navItems.AddRange(_adminNavItems);
         }
     }

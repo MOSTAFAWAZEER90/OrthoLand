@@ -51,9 +51,9 @@
         <MudGrid Style="margin-top:1rem;">
             <MudItem xs="12" md="6">
                 <MudSelect T="string" @bind-Value="_clinic.SubscriptionPlan" Label="@L["Subscription Plan"]" Variant="Variant.Outlined" FullWidth="true" Required="true">
-                    <MudSelectItem T="string" Value="@("Starter")">Starter - $99/mo</MudSelectItem>
-                    <MudSelectItem T="string" Value="@("Professional")">Professional - $299/mo</MudSelectItem>
-                    <MudSelectItem T="string" Value="@("Enterprise")">Enterprise - $999/mo</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Starter")">@L["Starter"] - $99/@L["mo"]</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Professional")">@L["Professional"] - $299/@L["mo"]</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Enterprise")">@L["Enterprise"] - $999/@L["mo"]</MudSelectItem>
                 </MudSelect>
             </MudItem>
             <MudItem xs="12" md="6">

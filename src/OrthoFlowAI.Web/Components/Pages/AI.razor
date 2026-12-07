@@ -255,15 +255,14 @@
 
         try
         {
-            var result = await ApiService.PostAsync<ApiResponse<string>>("api/ai/chat", new { Message = userMessage });
+            var result = await ApiService.PostAsync<ApiResponse<string>>("api/ai/chat", new { Message = userMessage, Language = L.Code });
             if (result?.Success == true && !string.IsNullOrEmpty(result.Data))
             {
                 _chatMessages.Add(new ChatMessageItem(result.Data, false));
             }
             else
             {
-                _chatMessages.Add(new ChatMessageItem(
-                    "I'm sorry, I couldn't process your request. Please ensure the API server is running and the OpenAI API key is configured.", false));
+                _chatMessages.Add(new ChatMessageItem(FailureText(result?.Message, L["Sorry, I couldn't answer that. Please try again."]), false));
             }
         }
         catch (Exception)
@@ -296,10 +295,11 @@
                 PatientName = _treatmentPatientName,
                 Diagnosis = _treatmentDiagnosis,
                 TreatmentType = _treatmentType,
-                StartDate = DateTime.UtcNow
+                StartDate = DateTime.UtcNow,
+                Language = L.Code
             };
             var result = await ApiService.PostAsync<ApiResponse<string>>("api/ai/generate-report", request);
-            _treatmentResult = result?.Success == true ? result.Data! : L["Failed to generate treatment plan. Please check API configuration."];
+            _treatmentResult = result?.Success == true ? result.Data! : FailureText(result?.Message, L["Failed to generate treatment plan."]);
         }
         catch
         {
@@ -327,8 +327,8 @@
         {
             var result = await ApiService.PostAsync<ApiResponse<List<string>>>(
                 "api/ai/generate-recommendations",
-                new { PatientProfile = _analysisPatientProfile });
-            _analysisResults = result?.Success == true ? result.Data! : new List<string> { L["Failed to generate analysis."] };
+                new { PatientProfile = _analysisPatientProfile, Language = L.Code });
+            _analysisResults = result?.Success == true ? result.Data! : new List<string> { FailureText(result?.Message, L["Failed to generate analysis."]) };
         }
         catch
         {
@@ -359,10 +359,12 @@
                 PatientName = "Patient",
                 Diagnosis = _predictPatientProfile,
                 TreatmentType = "General",
-                StartDate = DateTime.UtcNow
+                StartDate = DateTime.UtcNow,
+                Language = L.Code,
+                AdditionalNotes = "Focus on the expected outcome, the likely treatment duration and the risks that could delay it."
             };
             var result = await ApiService.PostAsync<ApiResponse<string>>("api/ai/generate-report", request);
-            _predictResult = result?.Success == true ? result.Data! : L["Failed to generate prediction."];
+            _predictResult = result?.Success == true ? result.Data! : FailureText(result?.Message, L["Failed to generate prediction."]);
         }
         catch
         {
@@ -374,6 +376,12 @@
             StateHasChanged();
         }
     }
+
+    /// <summary>The server's reason when it is one we know (e.g. AI not set up), else the fallback.</summary>
+    private string FailureText(string? serverMessage, string fallback) =>
+        (serverMessage ?? ApiService.LastErrorMessage) == "The AI assistant is not set up yet (no OpenAI API key)."
+            ? L["The AI assistant is not set up yet (no OpenAI API key)."]
+            : fallback;
 
     private void OnChatKeyDown(KeyboardEventArgs e)
     {

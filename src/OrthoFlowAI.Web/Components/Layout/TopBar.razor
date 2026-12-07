@@ -2,8 +2,8 @@
 @inject IAuthService AuthService
 @inject NavigationManager Navigation
 
-<div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:1rem;">
-    <div style="flex:1;max-width:480px;">
+<div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:0.5rem;min-width:0;">
+    <div class="topbar-search" style="flex:1;max-width:480px;">
         <MudTextField @bind-Value="_searchTerm"
                       Placeholder="@L["Search patients, appointments, invoices..."]"
                       Adornment="Adornment.Start"
@@ -16,7 +16,9 @@
                       OnKeyDown="OnSearchKeyDown" />
     </div>
 
-    <div style="display:flex;align-items:center;gap:0.5rem;">
+    <div class="topbar-actions" style="display:flex;align-items:center;gap:0.5rem;margin-inline-start:auto;">
+        <MudIconButton Class="topbar-search-icon" Icon="@Icons.Material.Filled.Search" Href="/patients"
+                       Style="color:var(--text-secondary);" aria-label="@L["Search patients..."]" />
         <LanguageSwitch />
         <MudTooltip Text="@(IsDarkMode ? L["Light mode"] : L["Dark mode"])">
             <MudIconButton Icon="@(IsDarkMode ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
@@ -36,7 +38,7 @@
                 </div>
             </ActivatorContent>
             <ChildContent>
-                <div style="width:320px;max-height:420px;overflow-y:auto;">
+                <div style="width:320px;max-width:calc(100vw - 2rem);max-height:420px;overflow-y:auto;">
                     <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 1rem;">
                         <MudText Typo="Typo.subtitle2" Style="font-weight:700;">@L["Notifications"]</MudText>
                         @if (_notificationCount > 0)
@@ -67,8 +69,8 @@
                     <MudAvatar Size="Size.Small" Style="background:var(--accent-gradient);color:white;font-weight:600;font-size:0.75rem;">
                         @_userInitials
                     </MudAvatar>
-                    <MudText Style="color:var(--text-primary);font-weight:500;font-size:0.875rem;">@_userName</MudText>
-                    <MudIcon Icon="@Icons.Material.Filled.KeyboardArrowDown" Size="Size.Small" Style="color:var(--text-tertiary);" />
+                    <MudText Class="topbar-username" Style="color:var(--text-primary);font-weight:500;font-size:0.875rem;">@_userName</MudText>
+                    <MudIcon Class="topbar-username" Icon="@Icons.Material.Filled.KeyboardArrowDown" Size="Size.Small" Style="color:var(--text-tertiary);" />
                 </div>
             </ActivatorContent>
             <ChildContent>

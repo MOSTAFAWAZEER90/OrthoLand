@@ -25,25 +25,25 @@
 </div>
 
 <MudGrid Style="margin-bottom:1.5rem;">
-    <MudItem xs="12" sm="6" md="3">
+    <MudItem xs="6" md="3">
         <StatCard Icon="@Icons.Material.Filled.Receipt"
                   Value="@_invoices.Count.ToString()"
                   Label="@L["Total Invoices"]"
                   Color="primary" />
     </MudItem>
-    <MudItem xs="12" sm="6" md="3">
+    <MudItem xs="6" md="3">
         <StatCard Icon="@Icons.Material.Filled.CheckCircle"
                   Value="@_invoices.Count(i => i.PaymentStatus == PaymentStatus.Paid).ToString()"
                   Label="@L["Paid"]"
                   Color="success" />
     </MudItem>
-    <MudItem xs="12" sm="6" md="3">
+    <MudItem xs="6" md="3">
         <StatCard Icon="@Icons.Material.Filled.Schedule"
                   Value="@_invoices.Count(i => i.PaymentStatus == PaymentStatus.Pending || i.PaymentStatus == PaymentStatus.Partial).ToString()"
                   Label="@L["Pending"]"
                   Color="warning" />
     </MudItem>
-    <MudItem xs="12" sm="6" md="3">
+    <MudItem xs="6" md="3">
         <StatCard Icon="@Icons.Material.Filled.Warning"
                   Value="@_invoices.Count(i => i.PaymentStatus == PaymentStatus.Overdue).ToString()"
                   Label="@L["Overdue"]"
@@ -95,49 +95,49 @@
             <MudTh Style="font-weight:600;">@L["Actions"]</MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd>
+            <MudTd DataLabel="@L["Invoice #"]">
                 <MudText Typo="Typo.body2" Style="font-weight:600;color:var(--accent-primary);">
                     @context.InvoiceNumber
                 </MudText>
             </MudTd>
-            <MudTd>
+            <MudTd DataLabel="@L["Patient"]">
                 <MudText Typo="Typo.body2" Style="font-weight:500;">@context.PatientName</MudText>
                 @if (!string.IsNullOrEmpty(context.DoctorName))
                 {
                     <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Dr. @context.DoctorName</MudText>
                 }
             </MudTd>
-            <MudTd>
+            <MudTd DataLabel="@L["Amount"]">
                 <MudText Typo="Typo.body2" Style="font-weight:700;">
                     @context.TotalAmount.ToString("N0") @L["EGP"]
                 </MudText>
             </MudTd>
-            <MudTd>
+            <MudTd DataLabel="@L["Paid"]">
                 <MudText Typo="Typo.body2" Style="color:var(--success);font-weight:600;">
                     @context.PaidAmount.ToString("N0") @L["EGP"]
                 </MudText>
             </MudTd>
-            <MudTd>
+            <MudTd DataLabel="@L["Remaining"]">
                 <MudText Typo="Typo.body2" Style="color:var(--danger);font-weight:600;">
                     @context.RemainingAmount.ToString("N0") @L["EGP"]
                 </MudText>
             </MudTd>
-            <MudTd>
+            <MudTd DataLabel="@L["Status"]">
                 <MudChip T="string" Size="Size.Small" Style="@GetInvoiceStatusStyle(context.Status)">
                     @L.Of(context.Status)
                 </MudChip>
             </MudTd>
-            <MudTd>
+            <MudTd DataLabel="@L["Payment"]">
                 <MudChip T="string" Size="Size.Small" Style="@GetPaymentStatusStyle(context.PaymentStatus)">
                     @L.Of(context.PaymentStatus)
                 </MudChip>
             </MudTd>
-            <MudTd>
+            <MudTd DataLabel="@L["Due Date"]">
                 <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">
                     @(context.DueDate?.ToString("MMM dd, yyyy") ?? "—")
                 </MudText>
             </MudTd>
-            <MudTd>
+            <MudTd DataLabel="@L["Actions"]">
                 <div style="display:flex;gap:0.25rem;">
                     @if (context.PaymentStatus != PaymentStatus.Paid)
                     {
