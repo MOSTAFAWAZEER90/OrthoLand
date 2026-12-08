@@ -445,6 +445,11 @@ namespace OrthoFlowAI.Infrastructure.Migrations
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("old_values_json");
 
+                    b.Property<string>("PatientId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("patient_id");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2")
                         .HasColumnName("updated_at");
@@ -474,7 +479,11 @@ namespace OrthoFlowAI.Infrastructure.Migrations
 
                     b.HasIndex("IsDeleted");
 
+                    b.HasIndex("PatientId");
+
                     b.HasIndex("UserId");
+
+                    b.HasIndex("ClinicId", "CreatedAt");
 
                     b.ToTable("audit_logs", (string)null);
                 });

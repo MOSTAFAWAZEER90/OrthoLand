@@ -4,6 +4,7 @@
 @inject NavigationManager Navigation
 @inject IDialogService DialogService
 @inject PatientActions Actions
+@inject IAuthService AuthService
 
 <PageTitle>@L["Patient Profile - OrthoFlowAI"]</PageTitle>
 
@@ -393,6 +394,13 @@ else
                 }
             </div>
         </MudTabPanel>
+
+        @if (_isOwner)
+        {
+            <MudTabPanel Text="@L["History"]" Icon="@Icons.Material.Filled.History">
+                <PatientActivityTab PatientId="@_patient.Id" />
+            </MudTabPanel>
+        }
     </MudTabs>
 }
 
@@ -409,8 +417,12 @@ else
     private List<BeforeAfterComparisonResponse> _comparisons = new();
     private bool _photosLoading;
 
+    private bool _isOwner;
+
     protected override async Task OnInitializedAsync()
     {
+        // The History tab follows the API rule: only the clinic owner reads the activity log.
+        _isOwner = (await AuthService.GetCurrentUserAsync())?.Role == UserRole.ClinicOwner;
         await LoadPatient();
         if (_patient != null)
         {

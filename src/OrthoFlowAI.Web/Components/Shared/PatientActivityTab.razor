@@ -1,0 +1,47 @@
+@* The patient file's history: who opened or changed this patient's records. Owner only (same rule as the API). *@
+@inject IApiService ApiService
+
+<div style="padding:1.25rem;">
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else
+    {
+        <ActivityList Items="_items" ShowPatient="false" />
+        @if (_items.Count < _total)
+        {
+            <div style="text-align:center;margin-top:1rem;">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="LoadMore">@L["Show more"]</MudButton>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string PatientId { get; set; } = "";
+
+    private readonly List<ActivityLogEntry> _items = new();
+    private int _page = 1, _total;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadMore()
+    {
+        _page++;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var page = await ApiService.GetAsync<ActivityLogPage>(
+            $"api/activity?patientId={Uri.EscapeDataString(PatientId)}&page={_page}&pageSize=30");
+        if (page is not null)
+        {
+            _items.AddRange(page.Items);
+            _total = page.Total;
+        }
+        _loading = false;
+    }
+}

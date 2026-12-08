@@ -1,4 +1,4 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +22,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
         _clinicId = string.IsNullOrWhiteSpace(clinicId) ? null : clinicId;
 
     public string? CurrentClinicId => _clinicId;
+
+    private AuditActor? _actor;
+
+    /// <summary>Who is making this request's changes; set per request. Without it nothing is audited (jobs, seeding).</summary>
+    public void SetAuditActor(AuditActor? actor) => _actor = actor;
+
+    public AuditActor? AuditActor => _actor;
 
     public DbSet<Clinic> Clinics => Set<Clinic>();
     public DbSet<ApplicationUser> ApplicationUsers => Set<ApplicationUser>();
@@ -1022,6 +1029,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
             e.Property(a => a.Action).HasColumnName("action").HasMaxLength(100).IsRequired();
             e.Property(a => a.EntityName).HasColumnName("entity_name").HasMaxLength(200).IsRequired();
             e.Property(a => a.EntityId).HasColumnName("entity_id");
+            e.Property(a => a.PatientId).HasColumnName("patient_id").HasMaxLength(450);
             e.Property(a => a.OldValuesJson).HasColumnName("old_values_json");
             e.Property(a => a.NewValuesJson).HasColumnName("new_values_json");
             e.Property(a => a.IpAddress).HasColumnName("ip_address").HasMaxLength(50);
@@ -1038,6 +1046,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
             e.HasIndex(a => a.Action);
             e.HasIndex(a => a.CreatedAt);
             e.HasIndex(a => a.IsDeleted);
+            e.HasIndex(a => new { a.ClinicId, a.CreatedAt });
+            e.HasIndex(a => a.PatientId);
         });
 
         // SQL Server rejects tables reachable by more than one cascade-delete path
@@ -1076,6 +1086,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
 
         EnforceTenantOnWrites();
         await EnforceSameClinicReferencesAsync(cancellationToken);
+
+        if (_actor is not null)
+            AuditLogs.AddRange(AuditRecorder.Collect(ChangeTracker, _actor, _clinicId));
 
         return await base.SaveChangesAsync(cancellationToken);
     }

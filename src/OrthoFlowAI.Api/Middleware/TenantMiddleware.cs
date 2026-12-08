@@ -38,6 +38,17 @@ public class TenantMiddleware
 
                 _logger.LogDebug("Tenant context set for ClinicId: {ClinicId}", clinicId);
             }
+
+            // Changes saved during this request are written to the activity log under this user.
+            var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!string.IsNullOrEmpty(userId))
+            {
+                // The web app calls the API from the same server, so a loopback address says nothing.
+                var ip = context.Connection.RemoteIpAddress;
+                var shownIp = ip is null || System.Net.IPAddress.IsLoopback(ip) ? null : ip.ToString();
+                context.RequestServices.GetRequiredService<ApplicationDbContext>()
+                    .SetAuditActor(new AuditActor(userId, shownIp, context.Request.Headers.UserAgent.ToString()));
+            }
         }
 
         await _next(context);

@@ -130,6 +130,7 @@ public static class ServiceRegistration
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IAIService, AIService>();
+        services.AddScoped<ActivityLogService>();
         services.AddScoped<ISubscriptionService, SubscriptionService>();
         services.AddScoped<IDocumentService, DocumentService>();
         services.AddScoped<IReferralService, ReferralService>();

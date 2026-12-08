@@ -1,0 +1,122 @@
+@page "/activity"
+@attribute [Authorize(Roles = "ClinicOwner")]
+@inject IApiService ApiService
+
+<PageTitle>@L["Activity Log"] - OrthoFlowAI</PageTitle>
+
+<div class="page-header">
+    <MudText Typo="Typo.h4" Style="font-weight:800;">@L["Activity Log"]</MudText>
+    <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@L["Who added, edited, deleted or opened what in your clinic."]</MudText>
+</div>
+
+<MudPaper Elevation="0" Class="act-panel">
+    <div class="act-filters">
+        <MudSelect T="string" Value="_userId" ValueChanged="@(v => Change(() => _userId = v))" Label="@L["Person"]"
+                   Variant="Variant.Outlined" Dense="true" Clearable="true">
+            @foreach (var u in _users)
+            {
+                <MudSelectItem Value="@u.Id">@u.Name (@L.Of(u.Role))</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="string" Value="_entity" ValueChanged="@(v => Change(() => _entity = v))" Label="@L["Record"]"
+                   Variant="Variant.Outlined" Dense="true" Clearable="true">
+            @foreach (var (key, noun) in ActivityView.Things)
+            {
+                <MudSelectItem Value="@key">@L[noun]</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="string" Value="_action" ValueChanged="@(v => Change(() => _action = v))" Label="@L["Action"]"
+                   Variant="Variant.Outlined" Dense="true" Clearable="true">
+            @foreach (var (key, verb) in ActivityView.Verbs)
+            {
+                <MudSelectItem Value="@key">@L[verb]</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="int" Value="_days" ValueChanged="@(v => Change(() => _days = v))" Label="@L["Period"]"
+                   Variant="Variant.Outlined" Dense="true">
+            <MudSelectItem Value="1">@L["Today"]</MudSelectItem>
+            <MudSelectItem Value="7">@L["Last 7 days"]</MudSelectItem>
+            <MudSelectItem Value="30">@L["Last 30 days"]</MudSelectItem>
+            <MudSelectItem Value="0">@L["All"]</MudSelectItem>
+        </MudSelect>
+    </div>
+
+    @if (_loading && _items.Count == 0)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (_failed)
+    {
+        <MudAlert Severity="Severity.Warning">@L["Couldn't load the activity log. Try again."]</MudAlert>
+    }
+    else
+    {
+        <MudText Typo="Typo.caption" Style="color:var(--text-secondary);">@L.Format("{0} entries", _total)</MudText>
+        <ActivityList Items="_items" />
+        @if (_items.Count < _total)
+        {
+            <div style="text-align:center;margin-top:1rem;">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="LoadMore" Disabled="_loading">@L["Show more"]</MudButton>
+            </div>
+        }
+    }
+</MudPaper>
+
+<style>
+    .act-panel { padding:1.25rem; border:1px solid var(--border-color); border-radius:var(--radius-lg); background:var(--bg-card); }
+    .act-filters { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:.75rem; margin-bottom:1rem; }
+    @@media (max-width: 800px) { .act-filters { grid-template-columns:1fr 1fr; } }
+</style>
+
+@code {
+    private const int PageSize = 30;
+    private readonly List<ActivityLogEntry> _items = new();
+    private List<ActivityUser> _users = new();
+    private string? _userId, _entity, _action;
+    private int _days = 7, _page = 1, _total;
+    private bool _loading = true, _failed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _users = await ApiService.GetAsync<List<ActivityUser>>("api/activity/users") ?? new();
+        await LoadAsync(reset: true);
+    }
+
+    private async Task Change(Action set)
+    {
+        set();
+        await LoadAsync(reset: true);
+    }
+
+    private async Task LoadMore()
+    {
+        _page++;
+        await LoadAsync(reset: false);
+    }
+
+    private async Task LoadAsync(bool reset)
+    {
+        if (reset) { _page = 1; _items.Clear(); }
+        _loading = true;
+        var query = new List<string> { $"page={_page}", $"pageSize={PageSize}" };
+        if (!string.IsNullOrEmpty(_userId)) query.Add($"userId={Uri.EscapeDataString(_userId)}");
+        if (!string.IsNullOrEmpty(_entity)) query.Add($"entityName={Uri.EscapeDataString(_entity)}");
+        if (!string.IsNullOrEmpty(_action)) query.Add($"action={Uri.EscapeDataString(_action)}");
+        if (_days > 0)
+        {
+            // "Today" starts at midnight Egypt time, not 24 hours back.
+            var now = ActivityView.ClinicNow;
+            var fromUtc = DateTime.UtcNow - (now - now.Date.AddDays(1 - _days));
+            query.Add($"from={Uri.EscapeDataString(fromUtc.ToString("o"))}");
+        }
+
+        var page = await ApiService.GetAsync<ActivityLogPage>("api/activity?" + string.Join('&', query));
+        _failed = page is null;
+        if (page is not null)
+        {
+            _items.AddRange(page.Items);
+            _total = page.Total;
+        }
+        _loading = false;
+    }
+}

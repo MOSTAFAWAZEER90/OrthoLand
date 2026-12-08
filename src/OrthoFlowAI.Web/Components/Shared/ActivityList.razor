@@ -1,0 +1,109 @@
+@* The activity log rows, grouped by day. Used by the Activity page and the patient file's History tab. *@
+
+@if (Items.Count == 0)
+{
+    <div class="act-empty">
+        <MudIcon Icon="@Icons.Material.Filled.History" Size="Size.Large" />
+        <MudText Typo="Typo.body2">@L["Nothing recorded yet."]</MudText>
+    </div>
+}
+else
+{
+    @foreach (var day in ActivityView.ByDay(Items))
+    {
+        <div class="act-day">@DayTitle(day.Key)</div>
+        @foreach (var item in day)
+        {
+            <div class="act-row">
+                <MudAvatar Size="Size.Small" Color="@ActivityView.ActionColor(item.Action)" Variant="Variant.Outlined">
+                    <MudIcon Icon="@ActivityView.ActionIcon(item.Action)" Size="Size.Small" />
+                </MudAvatar>
+                <div class="act-body">
+                    <div class="act-line">
+                        <b>@(string.IsNullOrEmpty(item.UserName) ? L["Someone"] : item.UserName)</b>
+                        @if (!string.IsNullOrEmpty(item.UserRole))
+                        {
+                            <span class="act-role">(@L.Of(item.UserRole))</span>
+                        }
+                        <span>@Verb(item.Action)</span>
+                        <span>@Thing(item.EntityName)</span>
+                        @if (ShowPatient && !string.IsNullOrEmpty(item.PatientName))
+                        {
+                            <span class="act-dot">·</span>
+                            <a href="@($"/patients/{item.PatientId}")" class="act-patient">@item.PatientName</a>
+                        }
+                    </div>
+                    @if (item.Changes.Count > 0)
+                    {
+                        <div class="act-changes">
+                            @foreach (var c in item.Changes)
+                            {
+                                <span class="act-change">
+                                    <span class="act-field">@Field(c.Field)</span>
+                                    @if (c.From is null && c.To is null)
+                                    {
+                                        <span class="act-muted">@L["changed"]</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="act-from">@Value(c.From)</span>
+                                        <span>@(L.IsArabic ? "←" : "→")</span>
+                                        <span class="act-to">@Value(c.To)</span>
+                                    }
+                                </span>
+                            }
+                        </div>
+                    }
+                </div>
+                <div class="act-time">@item.At.ToString("HH:mm")</div>
+            </div>
+        }
+    }
+}
+
+<style>
+    .act-empty { display:flex; flex-direction:column; align-items:center; gap:.5rem; padding:2rem; color:var(--text-secondary); }
+    .act-day { font-size:.8rem; font-weight:700; color:var(--text-secondary); margin:1rem 0 .35rem; }
+    .act-row { display:flex; gap:.75rem; align-items:flex-start; padding:.6rem .25rem; border-bottom:1px solid var(--border-color); }
+    .act-body { flex:1; min-width:0; }
+    .act-line { display:flex; flex-wrap:wrap; gap:.3rem; align-items:baseline; line-height:1.6; }
+    .act-role { color:var(--text-secondary); font-size:.8rem; }
+    .act-dot { color:var(--text-secondary); }
+    .act-patient { color:var(--mud-palette-primary); font-weight:600; text-decoration:none; }
+    .act-changes { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.3rem; }
+    .act-change { display:inline-flex; gap:.3rem; align-items:center; font-size:.78rem; background:var(--bg-secondary, rgba(0,0,0,.04));
+                  border:1px solid var(--border-color); border-radius:999px; padding:.1rem .6rem; }
+    .act-field { font-weight:600; }
+    .act-from { color:var(--text-secondary); text-decoration:line-through; }
+    .act-to { font-weight:600; }
+    .act-muted { color:var(--text-secondary); }
+    .act-time { color:var(--text-secondary); font-size:.8rem; white-space:nowrap; direction:ltr; }
+</style>
+
+@code {
+    [Parameter] public List<ActivityLogEntry> Items { get; set; } = new();
+    [Parameter] public bool ShowPatient { get; set; } = true;
+
+    private string DayTitle(DateTime day)
+    {
+        var today = ActivityView.ClinicNow.Date;
+        if (day == today) return L["Today"];
+        if (day == today.AddDays(-1)) return L["Yesterday"];
+        return day.ToString("dd/MM/yyyy");
+    }
+
+    private string Verb(string action) => ActivityView.Verbs.TryGetValue(action, out var v) ? L[v] : action;
+    private string Thing(string entity) => ActivityView.Things.TryGetValue(entity, out var t) ? L[t] : L.Of(entity);
+    private string Field(string field) => ActivityView.Fields.TryGetValue(field, out var f) ? L[f] : L.Of(field);
+
+    private string Value(string? value) => value switch
+    {
+        null or "" => "—",
+        "true" => L["Yes"],
+        "false" => L["No"],
+        _ when ActivityView.AsDate(value) is { } date => date,
+        _ when decimal.TryParse(value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var n)
+            => n.ToString("#,0.##", System.Globalization.CultureInfo.InvariantCulture),
+        _ => L.Of(value),
+    };
+}

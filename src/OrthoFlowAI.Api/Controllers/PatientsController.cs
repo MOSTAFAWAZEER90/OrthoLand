@@ -21,10 +21,13 @@ public class PatientsController : ControllerBase
     private readonly ILogger<PatientsController> _logger;
     private readonly IAuthService _authService;
     private readonly OrthoFlowAI.Infrastructure.Identity.ApplicationUserManager _users;
+    private readonly OrthoFlowAI.Infrastructure.Services.ActivityLogService _activity;
 
     public PatientsController(IPatientService patientService, IUnitOfWork unitOfWork, ILogger<PatientsController> logger,
-        IAuthService authService, OrthoFlowAI.Infrastructure.Identity.ApplicationUserManager users)
+        IAuthService authService, OrthoFlowAI.Infrastructure.Identity.ApplicationUserManager users,
+        OrthoFlowAI.Infrastructure.Services.ActivityLogService activity)
     {
+        _activity = activity;
         _patientService = patientService;
         _unitOfWork = unitOfWork;
         _logger = logger;
@@ -198,10 +201,14 @@ public class PatientsController : ControllerBase
         _logger.LogInformation("Getting patient: {PatientId}", id);
         var result = await _patientService.GetByIdAsync(id);
 
-        if (!result.Success)
+        if (!result.Success || result.Data is null)
         {
             return NotFound(result);
         }
+
+        // Staff opening the file is part of the activity log (not the patient looking at their own).
+        if (!User.IsInRole("Patient"))
+            await _activity.RecordPatientViewAsync(result.Data.Id, result.Data.ClinicId);
 
         return Ok(result);
     }

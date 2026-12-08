@@ -125,6 +125,10 @@
             if (user.Role == UserRole.ClinicOwner)
                 _navItems.Insert(_navItems.FindIndex(i => i.Href == "/settings"),
                     new("/subscription", Icons.Material.Filled.WorkspacePremium, "My Subscription", NavLinkMatch.Prefix));
+            // Who did what in the clinic: the owner's view only.
+            if (user.Role == UserRole.ClinicOwner)
+                _navItems.Insert(_navItems.FindIndex(i => i.Href == "/settings"),
+                    new("/activity", Icons.Material.Filled.History, "Activity Log", NavLinkMatch.Prefix));
             if (user.Role == UserRole.SuperAdmin) _navItems.AddRange(_adminNavItems);
         }
     }
