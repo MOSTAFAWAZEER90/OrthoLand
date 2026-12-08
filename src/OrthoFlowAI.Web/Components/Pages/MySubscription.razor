@@ -1,0 +1,174 @@
+@page "/subscription"
+@attribute [Authorize(Roles = "ClinicOwner")]
+@inject IApiService ApiService
+
+<PageTitle>@L["My Subscription"] - OrthoFlowAI</PageTitle>
+
+<div class="page-header">
+    <MudText Typo="Typo.h4" Style="font-weight:800;">@L["My Subscription"]</MudText>
+    <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@_info?.ClinicName</MudText>
+</div>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_info is null)
+{
+    <MudAlert Severity="Severity.Warning">@L["Couldn't load the subscription. Try again."]</MudAlert>
+}
+else
+{
+    var state = SubscriptionView.StateOf(_info);
+    <div class="sub-grid">
+        <MudPaper Class="sub-card" Elevation="0">
+            <div class="sub-chips">
+                <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">@L.Of(_info.Plan)</MudChip>
+                <MudChip T="string" Size="Size.Small" Color="@StatusColor(state)" Variant="Variant.Filled">@StatusText(state)</MudChip>
+            </div>
+
+            @if (_info.DaysLeft is { } days && state is not SubscriptionState.Ended)
+            {
+                <div class="sub-days">
+                    <span class="sub-days-number" style="color:@DaysColor(state)">@Math.Max(days, 0)</span>
+                    <span class="sub-days-label">@(SubscriptionView.IsTrial(_info) ? L["days left in your free trial"] : L["days left in your subscription"])</span>
+                </div>
+                <MudProgressLinear Value="@UsedPercent()" Color="@StatusColor(state)" Rounded="true" Size="Size.Medium" Style="margin:0.75rem 0;" />
+            }
+
+            <div class="sub-dates">
+                @if (_info.StartDate is { } start)
+                {
+                    <div><span>@L["Started"]</span><b>@start.ToLocalTime().ToString("dd/MM/yyyy")</b></div>
+                }
+                @if (_info.EndDate is { } end)
+                {
+                    <div><span>@L["Ends"]</span><b>@end.ToLocalTime().ToString("dd/MM/yyyy")</b></div>
+                }
+            </div>
+
+            @switch (state)
+            {
+                case SubscriptionState.Ended:
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">@L["Your subscription has ended. Renew it so you and your team can keep using the system."]</MudAlert>
+                    break;
+                case SubscriptionState.Grace:
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">@L.Format("Your subscription ended. The system stays open for {0} more days; renew before then.", _info.GraceDays + (_info.DaysLeft ?? 0))</MudAlert>
+                    break;
+                case SubscriptionState.EndingSoon:
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">@L["Your subscription ends soon. Renew now so your work doesn't stop."]</MudAlert>
+                    break;
+                default:
+                    if (SubscriptionView.IsTrial(_info))
+                    {
+                        <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">@L["You're on the free trial. Everything is open; subscribe before it ends to keep your data and keep working."]</MudAlert>
+                    }
+                    break;
+            }
+        </MudPaper>
+
+        <MudPaper Class="sub-card" Elevation="0">
+            <MudText Typo="Typo.h6" Style="font-weight:700;">@(SubscriptionView.IsTrial(_info) ? L["Subscribe"] : L["Renew or upgrade"])</MudText>
+            <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin:0.5rem 0 1rem;">
+                @L["Contact us to pay. Your subscription is extended as soon as the payment arrives; nothing is lost."]
+            </MudText>
+            @{
+                var wa = SubscriptionView.WhatsAppLink(_info, L.Format("Hello, I want to renew the subscription of {0} on OrthoFlowAI.", _info.ClinicName));
+            }
+            @if (wa is not null)
+            {
+                <MudButton Href="@wa" Target="_blank" Variant="Variant.Filled" FullWidth="true" StartIcon="@Icons.Custom.Brands.WhatsApp"
+                           Style="background:#25D366;color:white;text-transform:none;font-weight:700;margin-bottom:0.5rem;">@L["Contact us on WhatsApp"]</MudButton>
+            }
+            @if (!string.IsNullOrEmpty(_info.SupportEmail))
+            {
+                <MudButton Href="@($"mailto:{_info.SupportEmail}")" Variant="Variant.Outlined" FullWidth="true" StartIcon="@Icons.Material.Filled.Email"
+                           Style="text-transform:none;">@_info.SupportEmail</MudButton>
+            }
+            @if (wa is null && string.IsNullOrEmpty(_info.SupportEmail))
+            {
+                <MudAlert Severity="Severity.Info" Dense="true">@L["Contact the administrator to renew."]</MudAlert>
+            }
+        </MudPaper>
+
+        <MudPaper Class="sub-card sub-wide" Elevation="0">
+            <MudText Typo="Typo.h6" Style="font-weight:700;margin-bottom:0.75rem;">@L["Plan usage"]</MudText>
+            @Usage(L["Patients"], _info.Patients, _info.MaxPatients)
+            @Usage(L["Staff"], _info.Staff, _info.MaxStaff)
+            @Usage(L["Branches"], _info.Branches, _info.MaxBranches)
+        </MudPaper>
+    </div>
+}
+
+<style>
+    .sub-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; margin-top: 1rem; }
+    .sub-wide { grid-column: 1 / -1; }
+    .sub-card { padding: 1.5rem; border-radius: var(--radius-lg) !important; border: 1px solid var(--border-color); background: var(--bg-secondary) !important; }
+    .sub-chips { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .sub-days { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
+    .sub-days-number { font-size: 3rem; font-weight: 800; line-height: 1; }
+    .sub-days-label { color: var(--text-secondary); font-weight: 600; }
+    .sub-dates { display: flex; gap: 2rem; flex-wrap: wrap; }
+    .sub-dates span { display: block; font-size: 0.8rem; color: var(--text-tertiary); }
+    .sub-usage { margin-bottom: 1rem; }
+    .sub-usage-row { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 0.35rem; }
+    @@media (max-width: 800px) {
+        .sub-grid { grid-template-columns: 1fr; }
+        .sub-card { padding: 1rem; }
+        .sub-days-number { font-size: 2.5rem; }
+    }
+</style>
+
+@code {
+    private MySubscriptionInfo? _info;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _info = await ApiService.GetAsync<MySubscriptionInfo>("api/subscriptions/mine");
+        _loading = false;
+    }
+
+    private double UsedPercent()
+    {
+        if (_info?.StartDate is not { } start || _info.EndDate is not { } end || end <= start) return 0;
+        var used = (DateTime.UtcNow - start).TotalSeconds / (end - start).TotalSeconds * 100;
+        return Math.Clamp(used, 0, 100);
+    }
+
+    private Color StatusColor(SubscriptionState state) => state switch
+    {
+        SubscriptionState.Ended or SubscriptionState.Grace => Color.Error,
+        SubscriptionState.EndingSoon => Color.Warning,
+        _ => SubscriptionView.IsTrial(_info!) ? Color.Info : Color.Success,
+    };
+
+    private string DaysColor(SubscriptionState state) => state switch
+    {
+        SubscriptionState.Grace => "var(--mud-palette-error)",
+        SubscriptionState.EndingSoon => "var(--mud-palette-warning)",
+        _ => "var(--text-primary)",
+    };
+
+    private string StatusText(SubscriptionState state) => state switch
+    {
+        SubscriptionState.Ended => L["Ended"],
+        SubscriptionState.Grace => L["Ended - grace days"],
+        _ => L.Of(_info!.Status),
+    };
+
+    private RenderFragment Usage(string label, int used, int max) => __builder =>
+    {
+        <div class="sub-usage">
+            <div class="sub-usage-row">
+                <span>@label</span>
+                <b>@(max < 0 ? L.Format("{0} (unlimited)", used) : $"{used} / {max}")</b>
+            </div>
+            @if (max > 0)
+            {
+                <MudProgressLinear Value="@Math.Min(100, used * 100.0 / max)" Rounded="true"
+                                   Color="@(used > max ? Color.Error : max >= 10 && used * 10 >= max * 9 ? Color.Warning : Color.Primary)" />
+            }
+        </div>
+    };
+}

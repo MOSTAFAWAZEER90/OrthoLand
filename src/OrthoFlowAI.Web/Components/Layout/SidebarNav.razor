@@ -121,6 +121,10 @@
             // The AI tools are for the clinical team (same rule as the API).
             if (user.Role is not (UserRole.SuperAdmin or UserRole.ClinicOwner or UserRole.Doctor))
                 _navItems.RemoveAll(i => i.Href == "/ai");
+            // Only the owner pays, so only the owner sees the subscription page.
+            if (user.Role == UserRole.ClinicOwner)
+                _navItems.Insert(_navItems.FindIndex(i => i.Href == "/settings"),
+                    new("/subscription", Icons.Material.Filled.WorkspacePremium, "My Subscription", NavLinkMatch.Prefix));
             if (user.Role == UserRole.SuperAdmin) _navItems.AddRange(_adminNavItems);
         }
     }

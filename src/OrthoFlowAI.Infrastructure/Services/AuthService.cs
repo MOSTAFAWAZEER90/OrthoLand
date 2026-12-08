@@ -218,22 +218,23 @@ public class AuthService : IAuthService
         if (clinic is null || clinic.IsDeleted || !clinic.IsActive)
             return ClinicStoppedMessage;
 
-        if (clinic.SubscriptionStatus is nameof(SubscriptionStatus.Expired) or nameof(SubscriptionStatus.Cancelled) or nameof(SubscriptionStatus.Suspended))
+        if (!Enum.TryParse<SubscriptionStatus>(clinic.SubscriptionStatus, out var status))
+            return null; // no subscription set up (older clinics): let them in
+
+        if (SubscriptionRules.HasEnded(status, null, DateTime.UtcNow))
             return SubscriptionEndedMessage;
 
-        if (clinic.SubscriptionStatus is nameof(SubscriptionStatus.Trial) or nameof(SubscriptionStatus.PastDue))
+        // Trial, paid (Active) and PastDue all stop at the end date (a paid month gets a few days' grace).
+        var latest = await _db.Subscriptions.IgnoreQueryFilters()
+            .Where(x => x.ClinicId == clinic.Id && !x.IsDeleted)
+            .OrderByDescending(x => x.EndDate)
+            .FirstOrDefaultAsync();
+        if (latest is not null && SubscriptionRules.HasEnded(status, latest.EndDate, DateTime.UtcNow))
         {
-            var latest = await _db.Subscriptions.IgnoreQueryFilters()
-                .Where(x => x.ClinicId == clinic.Id && !x.IsDeleted)
-                .OrderByDescending(x => x.EndDate)
-                .FirstOrDefaultAsync();
-            if (latest?.EndDate is { } end && end < DateTime.UtcNow)
-            {
-                clinic.SubscriptionStatus = nameof(SubscriptionStatus.Expired);
-                latest.Status = SubscriptionStatus.Expired;
-                await _db.SaveChangesAsync();
-                return SubscriptionEndedMessage;
-            }
+            clinic.SubscriptionStatus = nameof(SubscriptionStatus.Expired);
+            latest.Status = SubscriptionStatus.Expired;
+            await _db.SaveChangesAsync();
+            return SubscriptionEndedMessage;
         }
 
         return null;

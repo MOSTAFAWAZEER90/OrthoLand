@@ -44,3 +44,35 @@ public class SubscriptionPlanResponse
     public string StripePriceIdMonthly { get; set; } = string.Empty;
     public string StripePriceIdYearly { get; set; } = string.Empty;
 }
+
+/// <summary>What the clinic owner sees on the "My subscription" page.</summary>
+public class MySubscriptionInfo
+{
+    public string ClinicName { get; set; } = string.Empty;
+    public string Plan { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public DateTime? StartDate { get; set; }
+    public DateTime? EndDate { get; set; }
+    /// <summary>Days until the end date; negative while in the grace days after it.</summary>
+    public int? DaysLeft { get; set; }
+    public int GraceDays { get; set; }
+    public int WarnDays { get; set; }
+    public decimal Amount { get; set; }
+    public string BillingPeriod { get; set; } = string.Empty;
+    /// <summary>-1 = unlimited.</summary>
+    public int MaxPatients { get; set; }
+    public int MaxStaff { get; set; }
+    public int MaxBranches { get; set; }
+    public int Patients { get; set; }
+    public int Staff { get; set; }
+    public int Branches { get; set; }
+    /// <summary>Where to pay / renew (Support:WhatsApp and Support:Email in the settings).</summary>
+    public string? SupportWhatsApp { get; set; }
+    public string? SupportEmail { get; set; }
+}
+
+public class RenewSubscriptionRequest
+{
+    public int Months { get; set; } = 1;
+}
+

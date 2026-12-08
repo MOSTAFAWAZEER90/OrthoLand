@@ -28,6 +28,7 @@ public class ClinicSummaryResponse
     public int TotalBranches { get; set; }
     public int TotalAppointments { get; set; }
     public decimal TotalRevenue { get; set; }
+    public DateTime? SubscriptionEndDate { get; set; }
 }
 
 public class SuperAdminStatsResponse

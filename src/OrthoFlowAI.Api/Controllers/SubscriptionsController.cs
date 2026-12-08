@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using OrthoFlowAI.Application.DTOs;
 using OrthoFlowAI.Application.Services;
 using OrthoFlowAI.Domain.Common;
+using OrthoFlowAI.Infrastructure.Data;
+using OrthoFlowAI.Infrastructure.Services;
 
 namespace OrthoFlowAI.Api.Controllers;
 
@@ -13,12 +16,65 @@ public class SubscriptionsController : ControllerBase
 {
     private readonly ISubscriptionService _subscriptionService;
     private readonly ILogger<SubscriptionsController> _logger;
+    private readonly ApplicationDbContext _db;
+    private readonly IConfiguration _configuration;
 
-    public SubscriptionsController(ISubscriptionService subscriptionService, ILogger<SubscriptionsController> logger)
+    public SubscriptionsController(ISubscriptionService subscriptionService, ILogger<SubscriptionsController> logger,
+        ApplicationDbContext db, IConfiguration configuration)
     {
         _subscriptionService = subscriptionService;
         _logger = logger;
+        _db = db;
+        _configuration = configuration;
     }
+
+    /// <summary>
+    /// The logged-in clinic's own subscription: plan, days left, usage, and who to contact to renew.
+    /// </summary>
+    [HttpGet("mine")]
+    [Authorize(Roles = "ClinicOwner,Doctor,Receptionist,Assistant")]
+    [ProducesResponseType(typeof(ApiResponse<MySubscriptionInfo>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMine()
+    {
+        var clinicId = HttpContext.Items["ClinicId"]?.ToString();
+        if (string.IsNullOrEmpty(clinicId))
+            return BadRequest(ApiResponse.FailResponse("Clinic context not found"));
+
+        var clinic = await _db.Clinics.FirstOrDefaultAsync(c => c.Id == clinicId);
+        if (clinic is null)
+            return NotFound(ApiResponse.FailResponse("Clinic not found"));
+
+        var sub = await _db.Subscriptions
+            .Where(x => x.ClinicId == clinicId && !x.IsDeleted)
+            .OrderByDescending(x => x.EndDate)
+            .FirstOrDefaultAsync();
+        var now = DateTime.UtcNow;
+
+        var info = new MySubscriptionInfo
+        {
+            ClinicName = clinic.Name,
+            Plan = sub?.Plan.ToString() ?? clinic.SubscriptionPlan ?? "",
+            Status = clinic.SubscriptionStatus ?? sub?.Status.ToString() ?? "",
+            StartDate = sub?.StartDate,
+            EndDate = sub?.EndDate,
+            DaysLeft = SubscriptionRules.DaysLeft(sub?.EndDate, now),
+            GraceDays = SubscriptionRules.GraceDays,
+            WarnDays = SubscriptionRules.WarnDays,
+            Amount = sub?.Amount ?? 0,
+            BillingPeriod = sub?.BillingPeriod.ToString() ?? "",
+            MaxPatients = sub?.MaxPatients ?? -1,
+            MaxStaff = sub?.MaxStaff ?? -1,
+            MaxBranches = sub?.MaxBranches ?? -1,
+            Patients = await _db.Patients.CountAsync(p => p.ClinicId == clinicId && !p.IsDeleted),
+            Staff = await _db.Staff.CountAsync(x => x.ClinicId == clinicId && !x.IsDeleted),
+            Branches = await _db.Branches.CountAsync(b => b.ClinicId == clinicId && !b.IsDeleted),
+            SupportWhatsApp = NullIfEmpty(_configuration["Support:WhatsApp"]),
+            SupportEmail = NullIfEmpty(_configuration["Support:Email"]),
+        };
+        return Ok(ApiResponse<MySubscriptionInfo>.SuccessResponse(info));
+    }
+
+    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     /// <summary>
     /// Get available subscription plans

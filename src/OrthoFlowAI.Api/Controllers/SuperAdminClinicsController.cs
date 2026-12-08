@@ -79,7 +79,8 @@ public class SuperAdminClinicsController : ControllerBase
                 TotalDoctors = _context.Doctors.Count(d => d.ClinicId == c.Id && !d.IsDeleted),
                 TotalBranches = _context.Branches.Count(b => b.ClinicId == c.Id && !b.IsDeleted),
                 TotalAppointments = _context.Appointments.Count(a => a.ClinicId == c.Id && !a.IsDeleted),
-                TotalRevenue = _context.Invoices.Where(i => i.ClinicId == c.Id && !i.IsDeleted && i.PaymentStatus == PaymentStatus.Paid).Sum(i => i.TotalAmount)
+                TotalRevenue = _context.Invoices.Where(i => i.ClinicId == c.Id && !i.IsDeleted && i.PaymentStatus == PaymentStatus.Paid).Sum(i => i.TotalAmount),
+                SubscriptionEndDate = _context.Subscriptions.Where(x => x.ClinicId == c.Id && !x.IsDeleted).Max(x => x.EndDate)
             })
             .ToListAsync();
 
@@ -288,6 +289,57 @@ public class SuperAdminClinicsController : ControllerBase
     }
 
     /// <summary>
+    /// The clinic paid: adds months to its subscription (on top of what is left) and makes it Active.
+    /// </summary>
+    [HttpPost("{id}/renew")]
+    [ProducesResponseType(typeof(ApiResponse<DateTime>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Renew(string id, [FromBody] RenewSubscriptionRequest request)
+    {
+        if (request.Months is < 1 or > 24)
+            return BadRequest(ApiResponse.FailResponse("Months must be between 1 and 24."));
+
+        var clinic = await _context.Clinics.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.Id == id && !c.IsDeleted);
+        if (clinic is null)
+            return NotFound(ApiResponse.FailResponse("Clinic not found"));
+
+        var now = DateTime.UtcNow;
+        var sub = await _context.Subscriptions.IgnoreQueryFilters()
+            .Where(x => x.ClinicId == id && !x.IsDeleted)
+            .OrderByDescending(x => x.EndDate)
+            .FirstOrDefaultAsync();
+        if (sub is null)
+        {
+            sub = new Subscription
+            {
+                ClinicId = id,
+                Plan = Enum.TryParse<SubscriptionPlan>(clinic.SubscriptionPlan, out var plan) ? plan : SubscriptionPlan.Starter,
+                BillingPeriod = BillingPeriod.Monthly,
+                StartDate = now,
+                MaxPatients = 300,
+                MaxStaff = 2,
+                MaxBranches = 1,
+                CreatedBy = "super-admin",
+            };
+            _context.Subscriptions.Add(sub);
+        }
+
+        // An ended subscription restarts from today; one still running gets the months added on.
+        if (sub.EndDate is null || sub.EndDate <= now) sub.StartDate = now;
+        sub.EndDate = Infrastructure.Services.SubscriptionRules.RenewedEnd(sub.EndDate, request.Months, now);
+        sub.NextBillingDate = sub.EndDate;
+        sub.Status = SubscriptionStatus.Active;
+        sub.UpdatedAt = now;
+        clinic.SubscriptionStatus = nameof(SubscriptionStatus.Active);
+        clinic.UpdatedAt = now;
+        clinic.UpdatedBy = "super-admin";
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Clinic {ClinicId} renewed for {Months} month(s) until {End}", id, request.Months, sub.EndDate);
+        return Ok(ApiResponse<DateTime>.SuccessResponse(sub.EndDate.Value, "Subscription renewed"));
+    }
+
+    /// <summary>
     /// Activate/Deactivate a clinic (Super Admin only)
     /// </summary>
     [HttpPost("{id}/toggle-status")]
@@ -387,6 +439,7 @@ public class SuperAdminClinicFilterRequest
 public class ClinicSummaryResponse
 {
     public string Id { get; set; } = string.Empty;
+    public DateTime? SubscriptionEndDate { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? Logo { get; set; }
     public string? Email { get; set; }

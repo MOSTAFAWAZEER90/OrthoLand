@@ -1,0 +1,45 @@
+@inject IApiService ApiService
+@inject IAuthService AuthService
+
+@* Tells the clinic owner, on every page, that the subscription ends soon or has ended. *@
+@if (_info is not null && !_closed && _state is SubscriptionState.EndingSoon or SubscriptionState.Grace)
+{
+    <MudAlert Severity="@(_state == SubscriptionState.Grace ? Severity.Error : Severity.Warning)" Variant="Variant.Filled" Dense="true"
+              ShowCloseIcon="true" CloseIconClicked="@(() => _closed = true)" Class="mb-4">
+        <span>@Message()</span>
+        <MudLink Href="/subscription" Style="color:inherit;font-weight:700;text-decoration:underline;margin-inline-start:0.5rem;">@L["Renew now"]</MudLink>
+    </MudAlert>
+}
+
+@code {
+    private MySubscriptionInfo? _info;
+    private SubscriptionState _state;
+    private bool _closed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var user = await AuthService.GetCurrentUserAsync();
+            if (user?.Role != UserRole.ClinicOwner) return;
+            _info = await ApiService.GetAsync<MySubscriptionInfo>("api/subscriptions/mine");
+            if (_info is not null) _state = SubscriptionView.StateOf(_info);
+        }
+        catch
+        {
+            // The banner is a reminder only; never break the page over it.
+        }
+    }
+
+    private string Message()
+    {
+        var days = _info!.DaysLeft ?? 0;
+        if (_state == SubscriptionState.Grace)
+            return L.Format("Your subscription ended. The system stays open for {0} more days; renew before then.", _info.GraceDays + days);
+        if (days == 0)
+            return SubscriptionView.IsTrial(_info) ? L["Your free trial ends today."] : L["Your subscription ends today."];
+        return SubscriptionView.IsTrial(_info)
+            ? L.Format("Your free trial ends in {0} days.", days)
+            : L.Format("Your subscription ends in {0} days.", days);
+    }
+}
