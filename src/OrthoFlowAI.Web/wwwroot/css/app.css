@@ -18,6 +18,10 @@
     --accent-primary-dark: #4f46e5;
     --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
     --accent-gradient-hover: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #9333ea 100%);
+    /* Short names used by the landing page and a few dialogs; without them that text was transparent. */
+    --primary: #6366f1;
+    --secondary: #a855f7;
+    --primary-light: rgba(99, 102, 241, 0.12);
     --success: #10b981;
     --success-light: #d1fae5;
     --warning: #f59e0b;
