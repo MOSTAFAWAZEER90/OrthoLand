@@ -1,5 +1,9 @@
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using OrthoFlowAI.Infrastructure.Services;
+using OrthoFlowAI.Infrastructure.Settings;
 using OrthoFlowAI.Infrastructure.Identity;
 
 namespace OrthoFlowAI.Tests;
@@ -45,4 +49,25 @@ public class AccountSecurityTests
         var result = await new NoPublicPasswordValidator(new Env("Production")).ValidateAsync(null!, new ApplicationIdentityUser(), "Strong#Pass9");
         Assert.True(result.Succeeded);
     }
+
+    private static EmailService Email(string sendGridKey = "", string smtpHost = "") => new(
+        Options.Create(new SendGridSettings { ApiKey = sendGridKey, FromEmail = "noreply@test.test", FromName = "Test" }),
+        Options.Create(new SmtpSettings { Host = smtpHost }),
+        NullLogger<EmailService>.Instance);
+
+    [Fact]
+    public async Task Email_without_settings_reports_not_sent()
+    {
+        var email = Email();
+        Assert.False(email.IsConfigured);
+        Assert.False(await email.SendEmailAsync("someone@test.test", "s", "b"));
+    }
+
+    [Fact]
+    public void Email_with_a_mail_server_is_configured() =>
+        Assert.True(Email(smtpHost: "smtp.test.test").IsConfigured);
+
+    [Fact]
+    public void Reset_messages_dont_tell_who_has_an_account() =>
+        Assert.StartsWith("If this email has an account", AuthService.ResetLinkSentMessage);
 }

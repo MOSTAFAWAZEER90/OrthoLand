@@ -557,7 +557,8 @@
         }
         else
         {
-            Snackbar.Add(ApiService.LastErrorMessage ?? result?.Message ?? L["تغيير الباسورد فشل"], Severity.Error);
+            var reason = ApiService.LastErrorMessage ?? result?.Message;
+            Snackbar.Add(reason is null ? L["تغيير الباسورد فشل"] : string.Join(" ", reason.Split('\n').Select(r => L[r])), Severity.Error);
         }
     }
 

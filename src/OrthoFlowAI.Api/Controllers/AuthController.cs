@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using ResetPasswordRequest = OrthoFlowAI.Application.DTOs.ResetPasswordRequest;
 using OrthoFlowAI.Api.Hubs;
 using OrthoFlowAI.Application.DTOs;
 using OrthoFlowAI.Domain.Common;
@@ -18,15 +20,21 @@ public class AuthController : ControllerBase
     private readonly IAuthService _authService;
     private readonly IEmailService _emailService;
     private readonly ILogger<AuthController> _logger;
+    private readonly IConfiguration _configuration;
+    private readonly IWebHostEnvironment _environment;
 
     public AuthController(
         IAuthService authService,
         IEmailService emailService,
-        ILogger<AuthController> logger)
+        ILogger<AuthController> logger,
+        IConfiguration configuration,
+        IWebHostEnvironment environment)
     {
         _authService = authService;
         _emailService = emailService;
         _logger = logger;
+        _configuration = configuration;
+        _environment = environment;
     }
 
     /// <summary>
@@ -144,22 +152,12 @@ public class AuthController : ControllerBase
             return Unauthorized(ApiResponse.FailResponse("User not identified"));
         }
 
-        _logger.LogInformation("Password change attempt for user: {UserId}", userId);
-
         if (request.NewPassword != request.ConfirmNewPassword)
         {
             return BadRequest(ApiResponse.FailResponse("New password and confirmation do not match"));
         }
 
-        var resetRequest = new Infrastructure.Services.ResetPasswordRequest
-        {
-            Email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty,
-            Token = string.Empty,
-            NewPassword = request.NewPassword
-        };
-
-        var result = await _authService.ResetPasswordAsync(resetRequest);
-
+        var result = await _authService.ChangePasswordAsync(userId, request.CurrentPassword, request.NewPassword);
         if (!result.Success)
         {
             return BadRequest(result);
@@ -170,18 +168,48 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Send a password reset email
+    /// Emails a one-time link to choose a new password (same answer whether or not the account exists).
     /// </summary>
     [HttpPost("forgot-password")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
     {
-        _logger.LogInformation("Password reset requested for email: {Email}", request.Email);
+        // The link points at the site's configured public address, never at the request's
+        // Host header (a forged Host would send the secret link to someone else's site).
+        var site = _configuration["ApiSettings:BaseUrl"];
+        if (string.IsNullOrWhiteSpace(site))
+        {
+            if (!_environment.IsDevelopment())
+            {
+                _logger.LogError("ApiSettings:BaseUrl is not set, so no password reset link can be made.");
+                return Ok(ApiResponse.SuccessResponse(Infrastructure.Services.AuthService.ResetLinkSentMessage));
+            }
+            site = $"{Request.Scheme}://{Request.Host}/";
+        }
 
-        var result = await _authService.ForgotPasswordAsync(request.Email);
+        var result = await _authService.ForgotPasswordAsync(request.Email.Trim(), site.TrimEnd('/') + "/reset-password");
         return Ok(result);
+    }
+
+    /// <summary>
+    /// Sets a new password with the link from the email.
+    /// </summary>
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
+    {
+        var result = await _authService.ResetPasswordAsync(new Infrastructure.Services.ResetPasswordRequest
+        {
+            Email = request.Email.Trim(),
+            Token = request.Token,
+            NewPassword = request.NewPassword,
+        });
+        return result.Success ? Ok(result) : BadRequest(result);
     }
 }
 

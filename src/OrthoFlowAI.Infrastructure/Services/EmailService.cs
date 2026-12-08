@@ -9,13 +9,17 @@ namespace OrthoFlowAI.Infrastructure.Services;
 public class EmailService : IEmailService
 {
     private readonly SendGridSettings _settings;
+    private readonly SmtpSettings _smtp;
     private readonly ILogger<EmailService> _logger;
 
-    public EmailService(IOptions<SendGridSettings> settings, ILogger<EmailService> logger)
+    public EmailService(IOptions<SendGridSettings> settings, IOptions<SmtpSettings> smtp, ILogger<EmailService> logger)
     {
         _settings = settings.Value;
+        _smtp = smtp.Value;
         _logger = logger;
     }
+
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(_settings.ApiKey) || !string.IsNullOrWhiteSpace(_smtp.Host);
 
     public async Task<bool> SendEmailAsync(string to, string subject, string htmlBody)
     {
@@ -30,6 +34,12 @@ public class EmailService : IEmailService
             if (sent) return true;
 
             _logger.LogWarning("SendGrid delivery failed. Falling back to SMTP.");
+        }
+
+        if (string.IsNullOrWhiteSpace(_smtp.Host))
+        {
+            _logger.LogWarning("Email to {To} not sent: no SendGrid:ApiKey or Smtp:Host is set.", to);
+            return false;
         }
 
         return await SendViaSmtpAsync(to, subject, htmlBody, fromEmail, fromName);
@@ -90,17 +100,25 @@ public class EmailService : IEmailService
         try
         {
             using var message = new MailMessage();
-            message.From = new MailAddress(fromEmail ?? _settings.FromEmail, fromName ?? _settings.FromName);
+            // Most mail servers only send from the signed-in address.
+            var from = !string.IsNullOrWhiteSpace(_smtp.FromEmail) ? _smtp.FromEmail
+                : !string.IsNullOrWhiteSpace(_smtp.Username) ? _smtp.Username
+                : fromEmail ?? _settings.FromEmail;
+            message.From = new MailAddress(from, fromName ?? _settings.FromName);
             message.To.Add(to);
             message.Subject = subject;
             message.Body = htmlBody;
             message.IsBodyHtml = true;
 
-            using var client = new SmtpClient
+            using var client = new SmtpClient(_smtp.Host, _smtp.Port)
             {
-                EnableSsl = true,
-                UseDefaultCredentials = false
+                EnableSsl = _smtp.EnableSsl,
+                UseDefaultCredentials = false,
+                DeliveryMethod = SmtpDeliveryMethod.Network,
+                Timeout = 20000,
             };
+            if (!string.IsNullOrWhiteSpace(_smtp.Username))
+                client.Credentials = new NetworkCredential(_smtp.Username, _smtp.Password);
 
             await client.SendMailAsync(message);
             _logger.LogInformation("Email sent to {To} via SMTP", to);

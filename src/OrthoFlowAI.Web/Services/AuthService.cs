@@ -33,13 +33,24 @@ public class AuthService : IAuthService
 
     public string? LastError { get; private set; }
 
-    public async Task<string?> SignUpAsync(RegisterRequest request)
+    public Task<string?> SignUpAsync(RegisterRequest request) =>
+        PostForErrorAsync("api/auth/register", request, "Registration failed.");
+
+    public Task<string?> ForgotPasswordAsync(string email) =>
+        PostForErrorAsync("api/auth/forgot-password", new ForgotPasswordRequest { Email = email }, "Something went wrong. Try again.");
+
+    public Task<string?> ResetPasswordAsync(ResetPasswordRequest request) =>
+        PostForErrorAsync("api/auth/reset-password", request, "Something went wrong. Try again.");
+
+    /// <summary>Posts without a login; null when it worked, else the server's reason(s), one per line.</summary>
+    private async Task<string?> PostForErrorAsync<T>(string path, T body, string fallback)
     {
         try
         {
             var client = _httpClientFactory.CreateClient("OrthoFlowAI.Api");
-            var response = await client.PostAsJsonAsync("api/auth/register", request, _jsonOptions);
+            var response = await client.PostAsJsonAsync(path, body, _jsonOptions);
             if (response.IsSuccessStatusCode) return null;
+            if ((int)response.StatusCode == 429) return "Too many tries. Wait a minute and try again.";
 
             var content = await response.Content.ReadAsStringAsync();
             using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(content) ? "{}" : content);
@@ -47,12 +58,12 @@ public class AuthService : IAuthService
             // Identity's own reasons (password too weak, …) are in "errors".
             if (root.TryGetProperty("errors", out var errs) && errs.ValueKind == JsonValueKind.Array && errs.GetArrayLength() > 0)
                 return string.Join("\n", errs.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() : e.ToString()));
-            return ReadMessage(content) ?? "Registration failed.";
+            return ReadMessage(content) ?? fallback;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error during sign-up");
-            return "Registration failed.";
+            _logger.LogError(ex, "Error calling {Path}", path);
+            return fallback;
         }
     }
 

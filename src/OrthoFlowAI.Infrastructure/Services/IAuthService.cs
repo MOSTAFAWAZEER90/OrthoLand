@@ -10,8 +10,10 @@ public interface IAuthService
     Task<ApiResponse<AuthResult>> LoginAsync(LoginRequest request);
     Task<ApiResponse<AuthResult>> RefreshTokenAsync(string refreshToken);
     Task<ApiResponse> LogoutAsync(string userId);
-    Task<ApiResponse> ForgotPasswordAsync(string email);
+    /// <summary>Emails a one-hour, one-time link to resetPageUrl (the site's /reset-password page).</summary>
+    Task<ApiResponse> ForgotPasswordAsync(string email, string resetPageUrl);
     Task<ApiResponse> ResetPasswordAsync(ResetPasswordRequest request);
+    Task<ApiResponse> ChangePasswordAsync(string userId, string currentPassword, string newPassword);
     Task<ApiResponse<UserInfo>> GetCurrentUserAsync(string userId);
     Task<ApiResponse<List<string>>> GetUserRolesAsync(string userId);
 }

@@ -1,9 +1,11 @@
+using System.Buffers.Text;
 using OrthoFlowAI.Infrastructure.Data;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -23,20 +25,30 @@ public class AuthService : IAuthService
     private readonly JwtSettings _jwtSettings;
     private readonly ILogger<AuthService> _logger;
     private readonly ApplicationDbContext _db;
+    private readonly IEmailService _email;
+    private readonly IHostEnvironment _env;
 
     public AuthService(
         ApplicationUserManager userManager,
         IUnitOfWork unitOfWork,
         IOptions<JwtSettings> jwtSettings,
         ILogger<AuthService> logger,
-        ApplicationDbContext db)
+        ApplicationDbContext db,
+        IEmailService email,
+        IHostEnvironment env)
     {
         _userManager = userManager;
         _unitOfWork = unitOfWork;
         _jwtSettings = jwtSettings.Value;
         _logger = logger;
         _db = db;
+        _email = email;
+        _env = env;
     }
+
+    /// <summary>Same answer whether or not the email has an account, so nobody can check who is a customer.</summary>
+    public static readonly string ResetLinkSentMessage = "If this email has an account, we sent it a link to choose a new password.";
+    public static readonly string ResetLinkInvalidMessage = "This link is invalid or has expired. Ask for a new one.";
 
     public async Task<ApiResponse<AuthResult>> RegisterAsync(RegisterRequest request, string clinicId)
     {
@@ -314,36 +326,105 @@ public class AuthService : IAuthService
         return ApiResponse.SuccessResponse("Logged out successfully.");
     }
 
-    public async Task<ApiResponse> ForgotPasswordAsync(string email)
+    public async Task<ApiResponse> ForgotPasswordAsync(string email, string resetPageUrl)
     {
         var user = await _userManager.FindByEmailAsync(email);
-        if (user is null)
+        if (user is null || !user.IsActive)
         {
-            return ApiResponse.SuccessResponse("If the email exists, a reset link has been sent.");
+            return ApiResponse.SuccessResponse(ResetLinkSentMessage);
         }
 
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-        _logger.LogInformation("Password reset token generated for {Email}. Token: {Token}", email, token);
+        var link = $"{resetPageUrl}?email={Uri.EscapeDataString(user.Email!)}&token={Base64Url.EncodeToString(Encoding.UTF8.GetBytes(token))}";
+        var sent = await _email.SendEmailAsync(user.Email!, "OrthoFlowAI - اختيار كلمة سر جديدة / Choose a new password", ResetEmailHtml(user.FirstName, link));
 
-        return ApiResponse.SuccessResponse("If the email exists, a reset link has been sent.");
+        if (!sent)
+        {
+            if (_env.IsDevelopment())
+                _logger.LogWarning("Email isn't set up; development reset link for {Email}: {Link}", user.Email, link);
+            else
+                _logger.LogError("Password reset email to {Email} could not be sent. Set SendGrid:ApiKey or the Smtp section.", user.Email);
+        }
+
+        return ApiResponse.SuccessResponse(ResetLinkSentMessage);
+    }
+
+    private static string ResetEmailHtml(string firstName, string link)
+    {
+        var name = System.Net.WebUtility.HtmlEncode(firstName);
+        var href = System.Net.WebUtility.HtmlEncode(link);
+        return $"""
+            <div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;line-height:1.7">
+              <div dir="rtl" style="text-align:right">
+                <p>أهلًا {name}،</p>
+                <p>حد طلب كلمة سر جديدة لحسابك على OrthoFlowAI. اضغط على الزرار ده واختار كلمة سر جديدة. اللينك شغال لمدة ساعة واحدة ومرة واحدة بس.</p>
+                <p><a href="{href}" style="background:#6366f1;color:#fff;padding:10px 22px;border-radius:8px;text-decoration:none;display:inline-block">اختار كلمة سر جديدة</a></p>
+                <p style="color:#666">لو مش انت اللي طلبت، تجاهل الرسالة دي وكلمة السر بتاعتك مش هتتغير.</p>
+              </div>
+              <hr style="border:none;border-top:1px solid #ddd">
+              <div dir="ltr">
+                <p>Hello {name},</p>
+                <p>Someone asked for a new password for your OrthoFlowAI account. Use the button below to choose one. The link works once, for one hour.</p>
+                <p><a href="{href}" style="background:#6366f1;color:#fff;padding:10px 22px;border-radius:8px;text-decoration:none;display:inline-block">Choose a new password</a></p>
+                <p style="color:#666">If you didn't ask for this, ignore this email; your password stays the same.</p>
+              </div>
+            </div>
+            """;
     }
 
     public async Task<ApiResponse> ResetPasswordAsync(ResetPasswordRequest request)
     {
         var user = await _userManager.FindByEmailAsync(request.Email);
-        if (user is null)
+        string token;
+        try
         {
-            return ApiResponse.FailResponse("Invalid request.");
+            token = Encoding.UTF8.GetString(Base64Url.DecodeFromChars(request.Token));
+        }
+        catch (FormatException)
+        {
+            token = string.Empty;
         }
 
-        var result = await _userManager.ResetPasswordAsync(user, request.Token, request.NewPassword);
+        if (user is null || !user.IsActive || token.Length == 0)
+        {
+            return ApiResponse.FailResponse(ResetLinkInvalidMessage);
+        }
+
+        var result = await _userManager.ResetPasswordAsync(user, token, request.NewPassword);
         if (!result.Succeeded)
         {
+            if (result.Errors.Any(e => e.Code == "InvalidToken"))
+                return ApiResponse.FailResponse(ResetLinkInvalidMessage);
             var errors = result.Errors.Select(e => e.Description).ToList();
-            return ApiResponse.FailResponse("Password reset failed.", errors);
+            return ApiResponse.FailResponse("Password not accepted.", errors);
         }
 
-        return ApiResponse.SuccessResponse("Password has been reset successfully.");
+        // The owner proved they read the email: open a lockout and end every old session.
+        await _userManager.SetLockoutEndDateAsync(user, null);
+        await _userManager.ResetAccessFailedCountAsync(user);
+        await RevokeAllAsync(user.Id, DateTime.UtcNow);
+        _logger.LogInformation("Password reset by email link for user {UserId}", user.Id);
+
+        return ApiResponse.SuccessResponse("Your password was changed. Sign in with the new one.");
+    }
+
+    public async Task<ApiResponse> ChangePasswordAsync(string userId, string currentPassword, string newPassword)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null || !user.IsActive)
+        {
+            return ApiResponse.FailResponse("User not found.");
+        }
+
+        var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+        if (!result.Succeeded)
+        {
+            if (result.Errors.Any(e => e.Code == "PasswordMismatch"))
+                return ApiResponse.FailResponse("Current password is incorrect.");
+            return ApiResponse.FailResponse("Password not accepted.", result.Errors.Select(e => e.Description).ToList());
+        }
+
+        return ApiResponse.SuccessResponse("Password changed successfully.");
     }
 
     public async Task<ApiResponse<UserInfo>> GetCurrentUserAsync(string userId)
