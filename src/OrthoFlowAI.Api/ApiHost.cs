@@ -379,10 +379,12 @@ public static class ApiHost
 
     private static void SetupRecurringJobs()
     {
+        // Every 15 minutes, every day: Egyptian clinics work Saturday-Thursday and into the evening.
+        // The job itself stays quiet at night (ReminderSchedule.IsQuietHours).
         RecurringJob.AddOrUpdate<IReminderService>("appointment-reminders",
-            s => s.SendAppointmentRemindersAsync(), "*/15 8-18 * * 1-5", TimeZoneInfo.Local);
+            s => s.SendAppointmentRemindersAsync(), "*/15 * * * *", ClinicTimeZone());
         RecurringJob.AddOrUpdate<IReminderService>("missed-appointments",
-            s => s.SendMissedAppointmentNotificationsAsync(), "0 * * * *", TimeZoneInfo.Local);
+            s => s.SendMissedAppointmentNotificationsAsync(), "0 * * * *", ClinicTimeZone());
         // Daily at 10 AM clinic time: instalment "due soon" / "overdue" WhatsApp reminders.
         RecurringJob.AddOrUpdate<IReminderService>("payment-reminders",
             s => s.SendPaymentDueRemindersAsync(), "0 10 * * *", ClinicTimeZone());

@@ -9,6 +9,7 @@ public enum PatientMessageKind
     InstallmentDueSoon,
     InstallmentOverdue,
     PaymentReceived,
+    MissedAppointment,
     /// <summary>"Test the connection" from the clinic settings (Meta's built-in hello_world template).</summary>
     ConnectionTest,
 }
@@ -64,6 +65,26 @@ public static class PatientMessages
             return new(PatientMessageKind.AppointmentReminder, "en", "Appointment reminder",
                 $"Hi {patientName},\nThis is a reminder of your appointment at {clinicName}{doctor} on {date} at {time}.\nPlease arrive 10 minutes early. Contact us if you need to reschedule.",
                 new[] { patientName, clinicName, date, time });
+        }
+    }
+
+    public static PatientMessage MissedAppointment(string patientName, string clinicName, DateTime appointmentUtc,
+        string? language, string? timeZoneId = null)
+    {
+        var local = ToLocal(appointmentUtc, timeZoneId);
+        if (IsArabic(language))
+        {
+            var date = local.ToString("dddd d MMMM", Arabic());
+            return new(PatientMessageKind.MissedAppointment, "ar", "ميعاد فاتك",
+                $"أهلاً {patientName}،\nميعادك في {clinicName} يوم {date} فاتك. ولا يهمك، كلّمنا علشان نحدد ميعاد جديد ونكمّل علاجك في وقته.",
+                new[] { patientName, clinicName, date });
+        }
+        else
+        {
+            var date = local.ToString("dddd, MMMM d", CultureInfo.GetCultureInfo("en-US"));
+            return new(PatientMessageKind.MissedAppointment, "en", "Missed appointment",
+                $"Hi {patientName},\nWe missed you at {clinicName} on {date}. Please contact us to book a new appointment so your treatment stays on track.",
+                new[] { patientName, clinicName, date });
         }
     }
 

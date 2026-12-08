@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Hangfire;
@@ -43,22 +43,22 @@ public class ReminderService : IReminderService
     {
         try
         {
-            _logger.LogInformation("Starting appointment reminders job");
-            
             var now = DateTime.UtcNow;
-            var tomorrow = now.Date.AddDays(1);
-            var in3Days = now.Date.AddDays(3);
-            var in7Days = now.Date.AddDays(7);
-            var in2Hours = now.AddHours(2);
+            // Runs every 15 minutes, every day (Egyptian clinics work Saturday and Sunday,
+            // and late evenings); nobody gets a message at night.
+            if (ReminderSchedule.IsQuietHours(now))
+                return ApiResponse.SuccessResponse("Quiet hours: no reminders sent");
 
+            var horizon = now.AddDays(7);
             var appointments = await _context.Appointments
                 .Include(a => a.Patient)
                 .Include(a => a.Doctor)
                     .ThenInclude(d => d.User)
-                .Where(a => !a.IsDeleted 
-                    && a.Status != AppointmentStatus.Cancelled
-                    && a.Status != AppointmentStatus.Completed
-                    && a.Status != AppointmentStatus.NoShow)
+                .Where(a => !a.IsDeleted
+                    && a.AppointmentDate > now && a.AppointmentDate <= horizon
+                    && (a.Status == AppointmentStatus.Scheduled
+                        || a.Status == AppointmentStatus.Confirmed
+                        || a.Status == AppointmentStatus.Rescheduled))
                 .ToListAsync();
 
             var sentCount = 0;
@@ -66,80 +66,63 @@ public class ReminderService : IReminderService
 
             foreach (var appointment in appointments)
             {
-                var timeUntil = appointment.AppointmentDate - now;
-                var shouldRemind = false;
-                var reminderType = "";
+                var slot = ReminderSchedule.Due(appointment.AppointmentDate, now, appointment.Reminder7DaysSent,
+                    appointment.Reminder3DaysSent, appointment.Reminder1DaySent, appointment.Reminder2HoursSent);
+                if (slot == ReminderSlot.None || appointment.Patient == null) continue;
 
-                if (timeUntil.TotalDays <= 7 && timeUntil.TotalDays > 6.5 && !appointment.Reminder7DaysSent)
-                {
-                    shouldRemind = true;
-                    reminderType = "7_days";
-                }
-                else if (timeUntil.TotalDays <= 3 && timeUntil.TotalDays > 2.5 && !appointment.Reminder3DaysSent)
-                {
-                    shouldRemind = true;
-                    reminderType = "3_days";
-                }
-                else if (timeUntil.TotalDays <= 1 && timeUntil.TotalDays > 0.5 && !appointment.Reminder1DaySent)
-                {
-                    shouldRemind = true;
-                    reminderType = "1_day";
-                }
-                else if (timeUntil.TotalHours <= 2 && timeUntil.TotalHours > 1.5 && !appointment.Reminder2HoursSent)
-                {
-                    shouldRemind = true;
-                    reminderType = "2_hours";
-                }
+                var clinic = await GetClinicAsync(appointment.ClinicId);
+                if (!ClinicCanMessage(clinic)) continue;
 
-                if (shouldRemind && appointment.Patient != null)
+                // Each clinic chooses which appointment reminders it sends.
+                var prefs = await _clinicMessaging.GetSettingsAsync(appointment.ClinicId);
+                var wanted = slot switch
                 {
-                    // Each clinic chooses which appointment reminders it sends.
-                    var prefs = await _clinicMessaging.GetSettingsAsync(appointment.ClinicId);
-                    var wanted = reminderType switch
+                    ReminderSlot.Days7 => prefs.AppointmentReminder7Days,
+                    ReminderSlot.Days3 => prefs.AppointmentReminder3Days,
+                    ReminderSlot.Day1 => prefs.AppointmentReminder1Day,
+                    _ => prefs.AppointmentReminder2Hours,
+                };
+                if (!wanted) continue;
+
+                var patient = appointment.Patient;
+                var doctorName = appointment.Doctor?.User != null
+                    ? $"{appointment.Doctor.User.FirstName} {appointment.Doctor.User.LastName}"
+                    : null;
+
+                // Arabic by default and in Cairo time (dates are stored in UTC).
+                var msg = PatientMessages.AppointmentReminder(patient.FirstName, clinic!.Name, doctorName,
+                    appointment.AppointmentDate, clinic.Language);
+
+                // Without a WhatsApp number the reminder only goes to the in-app notifications:
+                // do that once instead of retrying every 15 minutes.
+                var whatsAppReady = (await _clinicMessaging.GetSenderAsync(appointment.ClinicId)).IsConfigured;
+                var result = await SendMultiChannelNotificationAsync(patient, msg.Subject, msg.Text, appointment, msg,
+                    inAppEvenIfNotSent: !whatsAppReady);
+
+                if (result.Success || !whatsAppReady)
+                {
+                    if (result.Success) sentCount++;
+                    switch (slot)
                     {
-                        "7_days" => prefs.AppointmentReminder7Days,
-                        "3_days" => prefs.AppointmentReminder3Days,
-                        "1_day" => prefs.AppointmentReminder1Day,
-                        _ => prefs.AppointmentReminder2Hours,
-                    };
-                    if (!wanted) continue;
-
-                    var patient = appointment.Patient;
-                    var doctorName = appointment.Doctor?.User != null
-                        ? $"{appointment.Doctor.User.FirstName} {appointment.Doctor.User.LastName}"
-                        : null;
-                    var clinic = await GetClinicAsync(patient.ClinicId);
-
-                    // Arabic by default and in Cairo time (dates are stored in UTC).
-                    var msg = PatientMessages.AppointmentReminder(patient.FirstName, clinic?.Name ?? "", doctorName,
-                        appointment.AppointmentDate, clinic?.Language);
-
-                    var result = await SendMultiChannelNotificationAsync(patient, msg.Subject, msg.Text, appointment, msg);
-                    
-                    if (result.Success)
-                    {
-                        sentCount++;
-                        // Mark reminder as sent
-                        switch (reminderType)
-                        {
-                            case "7_days": appointment.Reminder7DaysSent = true; break;
-                            case "3_days": appointment.Reminder3DaysSent = true; break;
-                            case "1_day": appointment.Reminder1DaySent = true; break;
-                            case "2_hours": appointment.Reminder2HoursSent = true; break;
-                        }
-                        appointment.UpdatedAt = DateTime.UtcNow;
-                        _unitOfWork.Appointments.Update(appointment);
+                        case ReminderSlot.Days7: appointment.Reminder7DaysSent = true; break;
+                        case ReminderSlot.Days3: appointment.Reminder3DaysSent = true; break;
+                        case ReminderSlot.Day1: appointment.Reminder1DaySent = true; break;
+                        case ReminderSlot.Hours2: appointment.Reminder2HoursSent = true; break;
                     }
-                    else
-                    {
-                        failedCount++;
-                    }
+                    // A later reminder makes the earlier ones pointless (e.g. booked 2 days ahead).
+                    if (slot >= ReminderSlot.Days3) appointment.Reminder7DaysSent = true;
+                    if (slot >= ReminderSlot.Day1) appointment.Reminder3DaysSent = true;
+                    if (slot >= ReminderSlot.Hours2) appointment.Reminder1DaySent = true;
+                    appointment.UpdatedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                }
+                else
+                {
+                    failedCount++; // tried again at the next run while the window is open
                 }
             }
 
-            await _unitOfWork.CommitAsync();
-            
-            _logger.LogInformation("Appointment reminders completed. Sent: {Sent}, Failed: {Failed}", sentCount, failedCount);
+            _logger.LogInformation("Appointment reminders: sent {Sent}, failed {Failed}", sentCount, failedCount);
             return ApiResponse.SuccessResponse($"Appointment reminders sent: {sentCount}, Failed: {failedCount}");
         }
         catch (Exception ex)
@@ -153,52 +136,42 @@ public class ReminderService : IReminderService
     {
         try
         {
-            _logger.LogInformation("Starting missed appointment notifications job");
-            
             var now = DateTime.UtcNow;
-            var yesterday = now.Date.AddDays(-1);
+            // Left for the morning run (the look-back covers it), so nobody is messaged at night.
+            if (ReminderSchedule.IsQuietHours(now))
+                return ApiResponse.SuccessResponse("Quiet hours: nothing done");
 
-            var missedAppointments = await _context.Appointments
+            var from = now - ReminderSchedule.MissedLookBack;
+            var to = now - ReminderSchedule.MissedAfter;
+            var candidates = await _context.Appointments
                 .Include(a => a.Patient)
-                .Include(a => a.Doctor)
-                    .ThenInclude(d => d.User)
-                .Where(a => !a.IsDeleted 
-                    && a.AppointmentDate < now
-                    && a.AppointmentDate >= yesterday
-                    && a.Status == AppointmentStatus.Scheduled)
+                .Where(a => !a.IsDeleted
+                    && a.AppointmentDate >= from && a.AppointmentDate < to
+                    && (a.Status == AppointmentStatus.Scheduled || a.Status == AppointmentStatus.Confirmed))
                 .ToListAsync();
 
             var sentCount = 0;
             var failedCount = 0;
 
-            foreach (var appointment in missedAppointments)
+            foreach (var appointment in candidates.Where(a => ReminderSchedule.LooksMissed(a.AppointmentDate, a.Duration, now)))
             {
+                // Nobody marked it as attended hours after it ended: count it as a no-show.
                 appointment.Status = AppointmentStatus.NoShow;
                 appointment.UpdatedAt = DateTime.UtcNow;
-                _unitOfWork.Appointments.Update(appointment);
+                await _context.SaveChangesAsync();
 
-                if (appointment.Patient != null
-                    && (await _clinicMessaging.GetSettingsAsync(appointment.ClinicId)).MissedAppointmentFollowUp)
-                {
-                    var doctorName = appointment.Doctor?.User != null 
-                        ? $"Dr. {appointment.Doctor.User.FirstName} {appointment.Doctor.User.LastName}" 
-                        : "your doctor";
+                var clinic = await GetClinicAsync(appointment.ClinicId);
+                if (appointment.Patient == null || !ClinicCanMessage(clinic)
+                    || !(await _clinicMessaging.GetSettingsAsync(appointment.ClinicId)).MissedAppointmentFollowUp)
+                    continue;
 
-                    var message = $"You missed your appointment with {doctorName} scheduled for {appointment.AppointmentDate:MMMM dd, yyyy at hh:mm tt}. Please contact us to reschedule.";
-                    var subject = "Missed Appointment";
-
-                    var result = await SendMultiChannelNotificationAsync(appointment.Patient, subject, message, appointment);
-                    
-                    if (result.Success)
-                        sentCount++;
-                    else
-                        failedCount++;
-                }
+                var msg = PatientMessages.MissedAppointment(appointment.Patient.FirstName, clinic!.Name,
+                    appointment.AppointmentDate, clinic.Language);
+                var result = await SendMultiChannelNotificationAsync(appointment.Patient, msg.Subject, msg.Text, appointment, msg);
+                if (result.Success) sentCount++; else failedCount++;
             }
 
-            await _unitOfWork.CommitAsync();
-            
-            _logger.LogInformation("Missed appointment notifications completed. Sent: {Sent}, Failed: {Failed}", sentCount, failedCount);
+            _logger.LogInformation("Missed appointment follow-ups: sent {Sent}, failed {Failed}", sentCount, failedCount);
             return ApiResponse.SuccessResponse($"Missed appointment notifications sent: {sentCount}, Failed: {failedCount}");
         }
         catch (Exception ex)
@@ -207,6 +180,11 @@ public class ReminderService : IReminderService
             return ApiResponse.FailResponse($"Error: {ex.Message}");
         }
     }
+
+    /// <summary>Stopped clinics and ended subscriptions don't message their patients.</summary>
+    private static bool ClinicCanMessage(Clinic? clinic) =>
+        clinic is { IsActive: true, IsDeleted: false }
+        && clinic.SubscriptionStatus is not (nameof(SubscriptionStatus.Expired) or nameof(SubscriptionStatus.Cancelled) or nameof(SubscriptionStatus.Suspended));
 
     public async Task<ApiResponse> SendMonthlyReportNotificationsAsync()
     {
@@ -480,7 +458,8 @@ public class ReminderService : IReminderService
 
     private async Task<ApiResponse> SendMultiChannelNotificationAsync(Patient patient, string subject, string message,
         Appointment? appointment, PatientMessage? structured = null,
-        string? relatedEntityId = null, string? relatedEntityType = null, NotificationType? type = null)
+        string? relatedEntityId = null, string? relatedEntityType = null, NotificationType? type = null,
+        bool inAppEvenIfNotSent = true)
     {
         var channels = _channelFactory.GetAvailableChannels().ToList();
         var results = new List<ApiResponse>();
@@ -542,6 +521,10 @@ public class ReminderService : IReminderService
                 results.Add(ApiResponse.FailResponse($"Channel {channel.Channel} error: {ex.Message}"));
             }
         }
+
+        // A failed send that will be retried shouldn't add a new in-app notification each time.
+        if (!inAppEvenIfNotSent && results.Count > 0 && !results.Any(r => r.Success))
+            return ApiResponse.FailResponse("All channels failed");
 
         // Create in-app notification
         var inAppNotification = new Notification

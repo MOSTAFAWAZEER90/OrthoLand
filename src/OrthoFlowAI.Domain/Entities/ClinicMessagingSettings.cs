@@ -33,7 +33,8 @@ public class ClinicMessagingSettings : TenantEntity
     public bool AppointmentReminder1Day { get; set; } = true;
     public bool AppointmentReminder2Hours { get; set; } = true;
     public bool InstallmentReminders { get; set; } = true;
-    public bool MissedAppointmentFollowUp { get; set; } = true;
+    /// <summary>Off by default: it relies on reception marking attended visits, or patients who came get "you missed it".</summary>
+    public bool MissedAppointmentFollowUp { get; set; }
     public bool BirthdayGreetings { get; set; } = true;
     public bool WeeklyTreatmentTips { get; set; }
     public bool MonthlyProgressReport { get; set; }

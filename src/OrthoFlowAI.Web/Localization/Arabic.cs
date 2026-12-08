@@ -981,7 +981,7 @@ public static class Arabic
         ["تذكير بالأقساط"] = "Installment reminders",
         ["قبل ميعاد القسط بـ 3 أيام، ومرة لو اتأخر"] = "3 days before an installment is due, and once if it is late",
         ["متابعة لو المريض غاب"] = "Follow up on missed appointments",
-        ["رسالة بعد الميعاد اللي فات علشان يحدد ميعاد جديد"] = "A message after a missed appointment to book a new one",
+        ["رسالة بعد الميعاد اللي فات علشان يحدد ميعاد جديد. شغّلها بس لو الريسبشن بيعلّم على المواعيد اللي اتعملت، وإلا المريض اللي جه هتوصله إنه غاب."] = "A message after a missed appointment to book a new one. Turn it on only if reception marks attended visits; otherwise patients who came get told they missed it.",
         ["تهنئة عيد الميلاد"] = "Birthday greetings",
         ["رسالة تهنئة يوم عيد ميلاد المريض"] = "A greeting on the patient's birthday",
         ["نصايح أسبوعية"] = "Weekly tips",
