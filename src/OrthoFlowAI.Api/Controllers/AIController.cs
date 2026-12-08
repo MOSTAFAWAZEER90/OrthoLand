@@ -1,3 +1,5 @@
+using OrthoFlowAI.Domain.Entities;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -17,9 +19,11 @@ public class AIController : ControllerBase
     private readonly IAIService _aiService;
     private readonly ILogger<AIController> _logger;
     private readonly ApplicationDbContext _db;
+    private readonly IConfiguration _configuration;
 
-    public AIController(IAIService aiService, ILogger<AIController> logger, ApplicationDbContext db)
+    public AIController(IAIService aiService, ILogger<AIController> logger, ApplicationDbContext db, IConfiguration configuration)
     {
+        _configuration = configuration;
         _aiService = aiService;
         _logger = logger;
         _db = db;
@@ -55,13 +59,78 @@ public class AIController : ControllerBase
         if (!result.Success)
             return BadRequest(ApiResponse.FailResponse(result.Message));
 
-        return Ok(ApiResponse<PatientAnalysisResponse>.SuccessResponse(new PatientAnalysisResponse
+        // Saved, so it can be read again later without paying for a new review.
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var review = new PatientAiReview
         {
+            ClinicId = patient.ClinicId,
+            PatientId = patient.Id,
             Analysis = result.Data!,
             SentToAi = summary,
-            GeneratedAt = DateTime.UtcNow,
-        }));
+            Language = request.Language,
+            Model = _configuration["OpenAI:Model"],
+            RequestedByUserId = userId,
+            CreatedBy = userId,
+        };
+        _db.PatientAiReviews.Add(review);
+        await _db.SaveChangesAsync();
+
+        var names = await UserNamesAsync([userId]);
+        return Ok(ApiResponse<PatientAnalysisResponse>.SuccessResponse(ToResponse(review, names)));
     }
+
+    /// <summary>The patient's saved AI reviews, newest first (this clinic's patients only; a doctor only their own).</summary>
+    [HttpGet("patients/{patientId}/analyses")]
+    [ProducesResponseType(typeof(ApiResponse<List<PatientAnalysisResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetPatientAnalyses(string patientId)
+    {
+        if (!await _db.Patients.AnyAsync(p => p.Id == patientId))
+            return NotFound(ApiResponse.FailResponse("Patient not found"));
+
+        var reviews = await _db.PatientAiReviews.AsNoTracking()
+            .Where(r => r.PatientId == patientId)
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(MaxSavedReviewsShown)
+            .ToListAsync();
+        var names = await UserNamesAsync(reviews.Select(r => r.RequestedByUserId));
+        return Ok(ApiResponse<List<PatientAnalysisResponse>>.SuccessResponse(reviews.Select(r => ToResponse(r, names)).ToList()));
+    }
+
+    /// <summary>Removes a saved review (kept in the database as deleted, and in the activity log).</summary>
+    [HttpDelete("patients/{patientId}/analyses/{reviewId}")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeletePatientAnalysis(string patientId, string reviewId)
+    {
+        var review = await _db.PatientAiReviews.FirstOrDefaultAsync(r => r.Id == reviewId && r.PatientId == patientId);
+        if (review is null)
+            return NotFound(ApiResponse.FailResponse("Review not found"));
+
+        review.IsDeleted = true;
+        review.UpdatedBy = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        await _db.SaveChangesAsync();
+        return Ok(ApiResponse.SuccessResponse("Review deleted"));
+    }
+
+    private const int MaxSavedReviewsShown = 20;
+
+    private async Task<Dictionary<string, string>> UserNamesAsync(IEnumerable<string?> ids)
+    {
+        var wanted = ids.Where(i => !string.IsNullOrEmpty(i)).Select(i => i!).Distinct().ToList();
+        return await _db.ApplicationUsers.IgnoreQueryFilters().AsNoTracking()
+            .Where(u => wanted.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => (u.FirstName + " " + u.LastName).Trim());
+    }
+
+    private static PatientAnalysisResponse ToResponse(PatientAiReview r, Dictionary<string, string> names) => new()
+    {
+        Id = r.Id,
+        Analysis = r.Analysis,
+        SentToAi = r.SentToAi,
+        GeneratedAt = DateTime.SpecifyKind(r.CreatedAt, DateTimeKind.Utc),
+        RequestedBy = r.RequestedByUserId is { } u && names.TryGetValue(u, out var n) ? n : null,
+    };
 
     /// <summary>
     /// Generate an AI-powered treatment report

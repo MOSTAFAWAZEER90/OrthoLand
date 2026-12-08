@@ -308,7 +308,7 @@
                         @if (_messaging.LastTestAt is { } at)
                         {
                             <MudText Typo="Typo.caption" Style="@TestResultStyle">
-                                @L["Last test"] @at.ToLocalTime().ToString("dd/MM/yyyy HH:mm"): @(_messaging.LastTestSucceeded == true ? L["Succeeded ✓"] : L.Format("Failed ({0})", _messaging.LastTestMessage))
+                                @L["Last test"] @at.ToString("dd/MM/yyyy HH:mm"): @(_messaging.LastTestSucceeded == true ? L["Succeeded ✓"] : L.Format("Failed ({0})", _messaging.LastTestMessage))
                             </MudText>
                         }
                     }

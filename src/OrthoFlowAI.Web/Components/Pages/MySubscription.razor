@@ -39,11 +39,11 @@ else
             <div class="sub-dates">
                 @if (_info.StartDate is { } start)
                 {
-                    <div><span>@L["Started"]</span><b>@start.ToLocalTime().ToString("dd/MM/yyyy")</b></div>
+                    <div><span>@L["Started"]</span><b>@start.ToString("dd/MM/yyyy")</b></div>
                 }
                 @if (_info.EndDate is { } end)
                 {
-                    <div><span>@L["Ends"]</span><b>@end.ToLocalTime().ToString("dd/MM/yyyy")</b></div>
+                    <div><span>@L["Ends"]</span><b>@end.ToString("dd/MM/yyyy")</b></div>
                 }
             </div>
 

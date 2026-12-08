@@ -50,16 +50,13 @@
         };
         // Opens WhatsApp click-to-chat (wa.me) in a new tab.
         window.orthoflowOpen = (url) => window.open(url, '_blank', 'noopener');
-        window.toggleDarkMode = () => {
-            const html = document.documentElement;
-            if (html.classList.contains('dark-mode')) {
-                html.classList.remove('dark-mode');
-                localStorage.setItem('orthoflow-theme', 'light');
-            } else {
-                html.classList.add('dark-mode');
-                localStorage.setItem('orthoflow-theme', 'dark');
-            }
+        // Sets the page colours to match the components' theme (one source of truth: the app's setting).
+        window.setPageDark = (dark) => document.documentElement.classList.toggle('dark-mode', !!dark);
+        window.setDarkMode = (dark) => {
+            window.setPageDark(dark);
+            localStorage.setItem('orthoflow-theme', dark ? 'dark' : 'light');
         };
+        window.toggleDarkMode = () => window.setDarkMode(!document.documentElement.classList.contains('dark-mode'));
         window.getStoredTheme = () => localStorage.getItem('orthoflow-theme');
         window.applyStoredTheme = () => {
             const theme = localStorage.getItem('orthoflow-theme');

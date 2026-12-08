@@ -32,7 +32,7 @@ public static class AuditRecorder
         typeof(Patient), typeof(Appointment), typeof(TreatmentVisit), typeof(Invoice), typeof(Payment),
         typeof(Installment), typeof(Photo), typeof(Document), typeof(Doctor), typeof(Staff),
         typeof(InventoryItem), typeof(Referral), typeof(Branch), typeof(ClinicMessagingSettings),
-        typeof(Clinic), typeof(PainReport), typeof(EmergencyRequest),
+        typeof(Clinic), typeof(PainReport), typeof(EmergencyRequest), typeof(PatientAiReview),
     ];
 
     /// <summary>Bookkeeping fields that change on every save and say nothing to the reader.</summary>

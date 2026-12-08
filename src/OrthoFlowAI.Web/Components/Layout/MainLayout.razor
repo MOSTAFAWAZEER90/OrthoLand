@@ -94,6 +94,7 @@
         {
             var theme = await JS.InvokeAsync<string?>("getStoredTheme");
             _isDarkMode = theme == "dark";
+            await JS.InvokeVoidAsync("setDarkMode", _isDarkMode); // page colours follow the same setting
         }
         catch { }
     }
@@ -106,6 +107,6 @@
     private async Task ToggleDarkMode()
     {
         _isDarkMode = !_isDarkMode;
-        await JS.InvokeVoidAsync("toggleDarkMode");
+        await JS.InvokeVoidAsync("setDarkMode", _isDarkMode);
     }
 }

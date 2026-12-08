@@ -27,7 +27,7 @@
                             @(_info.IsActive ? L["Active"] : L["Stopped"])
                             @if (_info.LastLoginAt is { } last)
                             {
-                                <span> · @L["Last login"]: @last.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                                <span> · @L["Last login"]: @last.ToString("dd/MM/yyyy")</span>
                             }
                         </MudText>
                     }

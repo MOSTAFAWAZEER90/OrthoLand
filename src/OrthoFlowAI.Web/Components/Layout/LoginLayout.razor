@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@inject IJSRuntime JS
 
 <MudThemeProvider Theme="_theme" />
 <MudPopoverProvider />
@@ -15,6 +16,17 @@
 </MudRTLProvider>
 
 @code {
+    // The sign-in pages are always light: drop the dark page colours left over from the app
+    // (the saved choice is kept for when the user is back inside).
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try { await JS.InvokeVoidAsync("setPageDark", false); }
+            catch (JSDisconnectedException) { }
+        }
+    }
+
     private MudTheme _theme = new()
     {
         PaletteLight = new PaletteLight()

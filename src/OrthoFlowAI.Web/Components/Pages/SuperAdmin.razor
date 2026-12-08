@@ -116,7 +116,7 @@ else
                                     @if (context.SubscriptionEndDate is { } subEnd)
                                     {
                                         <MudText Typo="Typo.caption" Style="@(subEnd < DateTime.UtcNow ? "display:block;color:var(--error);" : "display:block;color:var(--text-tertiary);")">
-                                            @L["Ends"] @subEnd.ToLocalTime().ToString("dd/MM/yyyy")
+                                            @L["Ends"] @subEnd.ToString("dd/MM/yyyy")
                                         </MudText>
                                     }
                                 </MudTd>
@@ -323,7 +323,7 @@ else
         var end = await ApiService.PostAsync<DateTime>($"api/super-admin/clinics/{clinic.Id}/renew", new RenewSubscriptionRequest { Months = months });
         if (end != default)
         {
-            Snackbar.Add(L.Format("Renewed until {0}", end.ToLocalTime().ToString("dd/MM/yyyy")), Severity.Success);
+            Snackbar.Add(L.Format("Renewed until {0}", end.ToString("dd/MM/yyyy")), Severity.Success);
             await LoadData();
         }
         else

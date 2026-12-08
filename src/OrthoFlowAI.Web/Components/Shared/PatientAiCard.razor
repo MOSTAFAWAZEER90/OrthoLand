@@ -1,6 +1,7 @@
 @using System.Text.RegularExpressions
 @inject IApiService ApiService
 @inject IAuthService AuthService
+@inject IDialogService DialogService
 
 @* AI review of this patient's file. The server reads the file itself and sends it without the
    patient's name or contact details; the doctor can open "What was sent" to check. *@
@@ -56,14 +57,52 @@
                         }
                     }
                 </div>
-                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);display:block;margin-top:0.75rem;">
+                <div class="ai-meta">
+                    <MudText Typo="Typo.caption" Style="color:var(--text-secondary);">
+                        @_result.GeneratedAt.ToString("dd/MM/yyyy HH:mm")
+                        @if (!string.IsNullOrEmpty(_result.RequestedBy))
+                        {
+                            <span> · @L.Format("by {0}", _result.RequestedBy)</span>
+                        }
+                        @if (_history.Count > 0 && _result.Id != _history[0].Id)
+                        {
+                            <span class="ai-old"> · @L["Older review"]</span>
+                        }
+                    </MudText>
+                    @if (!string.IsNullOrEmpty(_result.Id))
+                    {
+                        <MudTooltip Text="@L["Delete this review"]">
+                            <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" OnClick="DeleteShown" Disabled="_busy" />
+                        </MudTooltip>
+                    }
+                </div>
+                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);display:block;">
                     @L["AI suggestions help you think; they are not a diagnosis. Check them against your examination."]
-                    · @_result.GeneratedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
                 </MudText>
-                <MudExpansionPanels Elevation="0" Class="mt-2">
+                <MudExpansionPanels Elevation="0" Class="mt-2" MultiExpansion="true">
                     <MudExpansionPanel Text="@L["What was sent to the AI (no name or contact details)"]">
                         <pre class="ai-sent">@_result.SentToAi</pre>
                     </MudExpansionPanel>
+                    @if (_history.Count > 1)
+                    {
+                        <MudExpansionPanel Text="@L.Format("Earlier reviews ({0})", _history.Count)">
+                            @foreach (var r in _history)
+                            {
+                                <div class="ai-hist @(r.Id == _result.Id ? "on" : "")" @onclick="() => _result = r">
+                                    <MudIcon Icon="@Icons.Material.Filled.History" Size="Size.Small" />
+                                    <span class="ai-hist-date">@r.GeneratedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                                    @if (!string.IsNullOrEmpty(r.RequestedBy))
+                                    {
+                                        <span class="ai-hist-by">@r.RequestedBy</span>
+                                    }
+                                    @if (r.Id == _result.Id)
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">@L["Showing"]</MudChip>
+                                    }
+                                </div>
+                            }
+                        </MudExpansionPanel>
+                    }
                 </MudExpansionPanels>
             }
         </MudCardContent>
@@ -79,6 +118,12 @@
     .ai-li { padding-inline-start: 1.1rem; position: relative; color: var(--text-secondary); }
     .ai-li::before { content: "•"; position: absolute; inset-inline-start: 0.2rem; color: var(--accent-primary); }
     .ai-p { color: var(--text-secondary); }
+    .ai-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem; gap: .5rem; }
+    .ai-old { color: var(--warning, #d97706); font-weight: 600; }
+    .ai-hist { display: flex; align-items: center; gap: .6rem; padding: .45rem .5rem; border-radius: var(--radius-md); cursor: pointer; }
+    .ai-hist:hover, .ai-hist.on { background: var(--bg-secondary); }
+    .ai-hist-date { direction: ltr; font-weight: 600; }
+    .ai-hist-by { color: var(--text-secondary); font-size: .85rem; }
     .ai-sent { white-space: pre-wrap; direction: ltr; text-align: left; font-size: 0.8rem; margin: 0; color: var(--text-secondary); max-height: 320px; overflow: auto; }
     @@media (max-width: 600px) {
         .ai-head .mud-button-root { width: 100%; }
@@ -99,6 +144,35 @@
         var user = await AuthService.GetCurrentUserAsync();
         // Same rule as the API: the clinical team only (each review costs money).
         _allowed = user?.Role is UserRole.SuperAdmin or UserRole.ClinicOwner or UserRole.Doctor;
+        if (!_allowed) return;
+
+        // The last saved review shows straight away; no need to pay for a new one to read it.
+        _history = await ApiService.GetAsync<List<PatientAnalysisResponse>>($"api/ai/patients/{PatientId}/analyses") ?? new();
+        _result = _history.FirstOrDefault();
+    }
+
+    private List<PatientAnalysisResponse> _history = new();
+
+    private async Task DeleteShown()
+    {
+        if (_result is null || string.IsNullOrEmpty(_result.Id)) return;
+        var yes = await DialogService.ShowMessageBoxAsync(L["Delete this review"], L["The review will be removed from this patient's file."],
+            yesText: L["Delete"], cancelText: L["Cancel"]);
+        if (yes != true) return;
+
+        _busy = true;
+        try
+        {
+            var shown = _result;
+            await ApiService.DeleteAsync<object>($"api/ai/patients/{PatientId}/analyses/{shown.Id}");
+            if (ApiService.LastErrorMessage is { } err) { _error = L[err]; return; }
+            _history.RemoveAll(r => r.Id == shown.Id);
+            _result = _history.FirstOrDefault();
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 
     private async Task Analyze()
@@ -109,7 +183,11 @@
         {
             var result = await ApiService.PostAsync<PatientAnalysisResponse>($"api/ai/patients/{PatientId}/analysis",
                 new PatientAnalysisRequest { Language = L.IsArabic ? "ar" : "en" });
-            if (result is not null) _result = result;
+            if (result is not null)
+            {
+                _result = result;
+                _history.Insert(0, result);
+            }
             else _error = L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."];
         }
         finally

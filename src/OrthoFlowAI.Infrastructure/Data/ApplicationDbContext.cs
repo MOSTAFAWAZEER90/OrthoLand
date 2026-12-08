@@ -76,6 +76,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<PainReport> PainReports => Set<PainReport>();
+    public DbSet<PatientAiReview> PatientAiReviews => Set<PatientAiReview>();
     public DbSet<EmergencyRequest> EmergencyRequests => Set<EmergencyRequest>();
     public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
     public DbSet<Staff> Staff => Set<Staff>();
@@ -1048,6 +1049,38 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
                 .WithMany()
                 .HasForeignKey(f => f.ClinicId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<PatientAiReview>(e =>
+        {
+            e.ToTable("patient_ai_reviews");
+            e.HasKey(r => r.Id);
+            e.Property(r => r.Id).HasColumnName("id");
+            e.Property(r => r.ClinicId).HasColumnName("clinic_id").IsRequired();
+            e.Property(r => r.PatientId).HasColumnName("patient_id").IsRequired();
+            e.Property(r => r.Analysis).HasColumnName("analysis").IsRequired();
+            e.Property(r => r.SentToAi).HasColumnName("sent_to_ai").IsRequired();
+            e.Property(r => r.Language).HasColumnName("language").HasMaxLength(10);
+            e.Property(r => r.Model).HasColumnName("model").HasMaxLength(100);
+            e.Property(r => r.RequestedByUserId).HasColumnName("requested_by_user_id").HasMaxLength(450);
+            e.Property(r => r.CreatedAt).HasColumnName("created_at");
+            e.Property(r => r.UpdatedAt).HasColumnName("updated_at");
+            e.Property(r => r.IsDeleted).HasColumnName("is_deleted");
+            e.Property(r => r.CreatedBy).HasColumnName("created_by");
+            e.Property(r => r.UpdatedBy).HasColumnName("updated_by");
+
+            e.HasIndex(r => new { r.PatientId, r.CreatedAt });
+            e.HasIndex(r => r.ClinicId);
+
+            e.HasOne(r => r.Patient)
+                .WithMany()
+                .HasForeignKey(r => r.PatientId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasOne(r => r.Clinic)
+                .WithMany()
+                .HasForeignKey(r => r.ClinicId)
+                .OnDelete(DeleteBehavior.NoAction);
         });
 
         builder.Entity<AuditLog>(e =>

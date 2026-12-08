@@ -38,6 +38,7 @@ public static class ActivityView
         ["Clinic"] = "the clinic details",
         ["PainReport"] = "a pain report",
         ["EmergencyRequest"] = "an emergency request",
+        ["PatientAiReview"] = "an AI case review",
     };
 
     /// <summary>Changed field → label (English key). Fields not listed are shown spaced out ("Wire Changed").</summary>

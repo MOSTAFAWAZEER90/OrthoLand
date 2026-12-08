@@ -316,6 +316,7 @@ public class ApiService : IApiService
     {
         try
         {
+            LastErrorMessage = null;
             var response = await SendAsync(c => c.DeleteAsync(endpoint, ct));
 
             if (response.IsSuccessStatusCode)
@@ -328,11 +329,13 @@ public class ApiService : IApiService
             }
 
             _logger.LogWarning("API DELETE {Endpoint} returned {StatusCode}", endpoint, response.StatusCode);
+            LastErrorMessage = ExtractMessage(await response.Content.ReadAsStringAsync(ct));
             return default;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error calling DELETE {Endpoint}", endpoint);
+            LastErrorMessage = "Something went wrong. Try again.";
             return default;
         }
     }

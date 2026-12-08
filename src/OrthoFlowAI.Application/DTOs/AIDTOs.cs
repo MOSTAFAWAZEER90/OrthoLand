@@ -68,7 +68,11 @@ public class PatientAnalysisRequest
 
 public class PatientAnalysisResponse
 {
+    /// <summary>The saved review's id.</summary>
+    public string Id { get; set; } = string.Empty;
     public string Analysis { get; set; } = string.Empty;
+    /// <summary>Who asked for the review.</summary>
+    public string? RequestedBy { get; set; }
     /// <summary>Exactly what was sent to the AI provider, so the doctor can see nothing identifies the patient.</summary>
     public string SentToAi { get; set; } = string.Empty;
     public DateTime GeneratedAt { get; set; }

@@ -160,6 +160,15 @@ public static class Arabic
 
         ["You see only your own patients: the ones assigned to you or booked with you."] = "بتشوف مرضاك بس: المتعيّنين ليك أو اللي ليهم مواعيد أو زيارات معاك.",
 
+        // ── Saved AI reviews ──
+        ["by {0}"] = "طلبها {0}",
+        ["Older review"] = "مراجعة قديمة",
+        ["Delete this review"] = "امسح المراجعة دي",
+        ["The review will be removed from this patient's file."] = "المراجعة هتتشال من ملف المريض ده.",
+        ["Earlier reviews ({0})"] = "المراجعات اللي فاتت ({0})",
+        ["Showing"] = "معروضة",
+        ["an AI case review"] = "مراجعة ذكاء اصطناعي",
+
         // ── Activity log ──
         ["Activity Log"] = "سجل النشاط",
         ["Who added, edited, deleted or opened what in your clinic."] = "مين أضاف أو عدّل أو حذف أو فتح إيه في عيادتك.",
