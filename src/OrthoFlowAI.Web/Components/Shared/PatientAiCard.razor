@@ -1,0 +1,140 @@
+@using System.Text.RegularExpressions
+@inject IApiService ApiService
+@inject IAuthService AuthService
+
+@* AI review of this patient's file. The server reads the file itself and sends it without the
+   patient's name or contact details; the doctor can open "What was sent" to check. *@
+@if (_allowed)
+{
+    <MudCard Elevation="0" Class="mb-4" Style="border:1px solid var(--border-color);border-radius:var(--radius-lg);background:var(--bg-card);">
+        <MudCardContent>
+            <div class="ai-head">
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <div class="ai-icon"><MudIcon Icon="@Icons.Material.Filled.AutoAwesome" Style="color:white;" /></div>
+                    <div>
+                        <MudText Typo="Typo.h6" Style="font-weight:700;">@L["AI case review"]</MudText>
+                        <MudText Typo="Typo.caption" Style="color:var(--text-secondary);">
+                            @L["Reads this patient's visits, pain reports and appointments, and suggests what to watch and do next."]
+                        </MudText>
+                    </div>
+                </div>
+                <MudButton Variant="Variant.Filled" OnClick="Analyze" Disabled="_busy" StartIcon="@(_result is null ? Icons.Material.Filled.AutoAwesome : Icons.Material.Filled.Refresh)"
+                           Style="background:var(--accent-gradient);color:white;text-transform:none;font-weight:600;">
+                    @if (_busy)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Style="color:white;" />
+                        <span style="margin-inline-start:0.5rem;">@L["Reading the file..."]</span>
+                    }
+                    else
+                    {
+                        @(_result is null ? L["Review this case"] : L["Review again"])
+                    }
+                </MudButton>
+            </div>
+
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">@_error</MudAlert>
+            }
+
+            @if (_result is not null)
+            {
+                <div class="ai-result">
+                    @foreach (var block in Blocks(_result.Analysis))
+                    {
+                        @if (block.Kind == 'h')
+                        {
+                            <div class="ai-h">@block.Text</div>
+                        }
+                        else if (block.Kind == 'b')
+                        {
+                            <div class="ai-li">@block.Text</div>
+                        }
+                        else
+                        {
+                            <div class="ai-p">@block.Text</div>
+                        }
+                    }
+                </div>
+                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);display:block;margin-top:0.75rem;">
+                    @L["AI suggestions help you think; they are not a diagnosis. Check them against your examination."]
+                    · @_result.GeneratedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                </MudText>
+                <MudExpansionPanels Elevation="0" Class="mt-2">
+                    <MudExpansionPanel Text="@L["What was sent to the AI (no name or contact details)"]">
+                        <pre class="ai-sent">@_result.SentToAi</pre>
+                    </MudExpansionPanel>
+                </MudExpansionPanels>
+            }
+        </MudCardContent>
+    </MudCard>
+}
+
+<style>
+    .ai-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .ai-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--accent-gradient); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ai-result { margin-top: 1rem; padding: 1rem 1.25rem; border-radius: var(--radius-md); background: var(--bg-secondary); border: 1px solid var(--border-color); line-height: 1.8; }
+    .ai-h { font-weight: 700; margin-top: 0.75rem; color: var(--text-primary); }
+    .ai-h:first-child { margin-top: 0; }
+    .ai-li { padding-inline-start: 1.1rem; position: relative; color: var(--text-secondary); }
+    .ai-li::before { content: "•"; position: absolute; inset-inline-start: 0.2rem; color: var(--accent-primary); }
+    .ai-p { color: var(--text-secondary); }
+    .ai-sent { white-space: pre-wrap; direction: ltr; text-align: left; font-size: 0.8rem; margin: 0; color: var(--text-secondary); max-height: 320px; overflow: auto; }
+    @@media (max-width: 600px) {
+        .ai-head .mud-button-root { width: 100%; }
+        .ai-result { padding: 0.75rem; }
+    }
+</style>
+
+@code {
+    [Parameter, EditorRequired] public string PatientId { get; set; } = "";
+
+    private bool _allowed;
+    private bool _busy;
+    private string? _error;
+    private PatientAnalysisResponse? _result;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await AuthService.GetCurrentUserAsync();
+        // Same rule as the API: the clinical team only (each review costs money).
+        _allowed = user?.Role is UserRole.SuperAdmin or UserRole.ClinicOwner or UserRole.Doctor;
+    }
+
+    private async Task Analyze()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var result = await ApiService.PostAsync<PatientAnalysisResponse>($"api/ai/patients/{PatientId}/analysis",
+                new PatientAnalysisRequest { Language = L.IsArabic ? "ar" : "en" });
+            if (result is not null) _result = result;
+            else _error = L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private record Block(char Kind, string Text);
+
+    /// <summary>The AI answers in light markdown: headings, bullets and **bold**; show it as plain text blocks.</summary>
+    private static IEnumerable<Block> Blocks(string text)
+    {
+        foreach (var raw in text.Split('\n'))
+        {
+            var line = raw.Trim().Replace("**", "").Replace("__", "");
+            if (line.Length == 0) continue;
+            if (line.StartsWith('#'))
+                yield return new Block('h', line.TrimStart('#', ' '));
+            else if (Regex.IsMatch(line, @"^\d+[.)]\s"))
+                yield return new Block('h', line);
+            else if (line.StartsWith("- ") || line.StartsWith("* ") || line.StartsWith("• "))
+                yield return new Block('b', line[2..].Trim());
+            else
+                yield return new Block('p', line);
+        }
+    }
+}

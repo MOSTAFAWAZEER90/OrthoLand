@@ -60,3 +60,17 @@ public class ClinicalChatRequest
     public string Message { get; set; } = string.Empty;
     public string? Language { get; set; }
 }
+
+public class PatientAnalysisRequest
+{
+    public string? Language { get; set; }
+}
+
+public class PatientAnalysisResponse
+{
+    public string Analysis { get; set; } = string.Empty;
+    /// <summary>Exactly what was sent to the AI provider, so the doctor can see nothing identifies the patient.</summary>
+    public string SentToAi { get; set; } = string.Empty;
+    public DateTime GeneratedAt { get; set; }
+}
+

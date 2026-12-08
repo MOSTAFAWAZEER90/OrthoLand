@@ -116,6 +116,32 @@ public class AIService : IAIService
             language);
     }
 
+    public async Task<ApiResponse<string>> AnalyzePatientCaseAsync(string caseSummary, string? language = null)
+    {
+        if (string.IsNullOrWhiteSpace(caseSummary))
+            return ApiResponse<string>.FailResponse("This patient's file is empty.");
+
+        var prompt = $"""
+            Here is an orthodontic patient's file from our clinic system (dates are yyyy-MM-dd):
+
+            {caseSummary}
+
+            Write a short case review for the treating orthodontist with these sections, each as a heading line followed by short bullet points:
+            1. Where the treatment stands (progress against the plan and the time so far)
+            2. Warning signs (pain trend, repeated breakages, missed or cancelled appointments, overdue treatment); write "None" if there are none
+            3. What to do at the next visit
+            4. Expected remaining time and main risks
+            5. Questions to ask the patient
+            Base everything only on the file above. Where the file is missing something important (diagnosis, plan, photos, measurements), say so instead of guessing.
+            Keep it under 300 words.
+            """;
+
+        return await CallOpenAIAsync(prompt,
+            "You are an experienced orthodontist reviewing a colleague's patient file. Be practical and specific. " +
+            "This supports the treating orthodontist's judgment; never present it as a final diagnosis.",
+            language);
+    }
+
     public async Task<ApiResponse<List<string>>> GenerateRecommendationsAsync(string patientProfile, string? language = null)
     {
         var prompt = $"""
