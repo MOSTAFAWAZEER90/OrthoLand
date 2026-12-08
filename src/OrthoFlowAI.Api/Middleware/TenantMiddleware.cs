@@ -39,6 +39,15 @@ public class TenantMiddleware
                 _logger.LogDebug("Tenant context set for ClinicId: {ClinicId}", clinicId);
             }
 
+            // A doctor (who isn't also the owner) sees only their own patients.
+            var signedInUser = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!string.IsNullOrEmpty(signedInUser) && context.User.IsInRole("Doctor")
+                && !context.User.IsInRole("ClinicOwner") && !context.User.IsInRole("SuperAdmin"))
+            {
+                await context.RequestServices.GetRequiredService<ApplicationDbContext>()
+                    .ApplyDoctorScopeAsync(signedInUser, context.RequestAborted);
+            }
+
             // Changes saved during this request are written to the activity log under this user.
             var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (!string.IsNullOrEmpty(userId))

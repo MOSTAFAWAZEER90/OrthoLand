@@ -30,6 +30,37 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
 
     public AuditActor? AuditActor => _actor;
 
+    // ── Doctor scope ──────────────────────────────────────────────
+    // A signed-in doctor sees only their own patients (assigned to them, or with an
+    // appointment or visit with them) and those patients' records. Null = no limit
+    // (owner, reception, background jobs). An empty list = sees no patients.
+    private string? _scopedDoctorId;
+    private List<string>? _doctorPatientIds;
+
+    public string? ScopedDoctorId => _scopedDoctorId;
+
+    /// <summary>Limits this request to the patients of the doctor profile linked to <paramref name="userId"/>.</summary>
+    public async Task ApplyDoctorScopeAsync(string userId, CancellationToken ct = default)
+    {
+        var doctorId = await Doctors.IgnoreQueryFilters()
+            .Where(d => d.UserId == userId && !d.IsDeleted && (_clinicId == null || d.ClinicId == _clinicId))
+            .Select(d => d.Id).FirstOrDefaultAsync(ct);
+
+        _scopedDoctorId = doctorId ?? string.Empty;
+        _doctorPatientIds = doctorId is null
+            ? new List<string>()
+            : await DoctorPatientIdsAsync(doctorId, ct);
+    }
+
+    private Task<List<string>> DoctorPatientIdsAsync(string doctorId, CancellationToken ct) =>
+        Patients.IgnoreQueryFilters()
+            .Where(p => !p.IsDeleted && (_clinicId == null || p.ClinicId == _clinicId))
+            .Where(p => p.AssignedDoctorId == doctorId
+                        || Appointments.IgnoreQueryFilters().Any(a => a.PatientId == p.Id && a.DoctorId == doctorId && !a.IsDeleted)
+                        || TreatmentVisits.IgnoreQueryFilters().Any(v => v.PatientId == p.Id && v.DoctorId == doctorId && !v.IsDeleted))
+            .Select(p => p.Id)
+            .ToListAsync(ct);
+
     public DbSet<Clinic> Clinics => Set<Clinic>();
     public DbSet<ApplicationUser> ApplicationUsers => Set<ApplicationUser>();
     public DbSet<Doctor> Doctors => Set<Doctor>();
@@ -1077,6 +1108,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
                     // BaseEntity already defaults CreatedAt to "now"; keep an explicit date
                     // (e.g. imported or seeded history) instead of overwriting it.
                     if (entry.Entity.CreatedAt == default) entry.Entity.CreatedAt = DateTime.UtcNow;
+                    // A patient a doctor adds is theirs, and stays visible to them in this request.
+                    if (entry.Entity is Patient newPatient && !string.IsNullOrEmpty(_scopedDoctorId))
+                    {
+                        if (string.IsNullOrEmpty(newPatient.AssignedDoctorId)) newPatient.AssignedDoctorId = _scopedDoctorId;
+                        if (newPatient.AssignedDoctorId == _scopedDoctorId) _doctorPatientIds?.Add(newPatient.Id);
+                    }
                     break;
                 case EntityState.Modified:
                     entry.Entity.UpdatedAt = DateTime.UtcNow;
@@ -1187,7 +1224,30 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
             clinicIdField);
 
         var body = Expression.AndAlso(notDeleted, Expression.OrElse(noTenant, sameTenant));
+
+        // Doctor scope: _doctorPatientIds == null || ids.Contains(e.<patient key>)
+        var patientKey = PatientKeyOf(entityType);
+        if (patientKey is not null)
+        {
+            var idsField = Expression.Field(Expression.Constant(this), nameof(_doctorPatientIds));
+            var key = Expression.Property(parameter, patientKey);
+            var contains = Expression.Call(typeof(Enumerable), nameof(Enumerable.Contains), [typeof(string)], idsField, key);
+            Expression allowed = Expression.OrElse(Expression.Equal(idsField, Expression.Constant(null, typeof(List<string>))), contains);
+            // Records not tied to a patient (e.g. a general chat message) stay visible.
+            if (patientKey != nameof(BaseEntity.Id))
+                allowed = Expression.OrElse(Expression.Equal(key, Expression.Constant(null, typeof(string))), allowed);
+            body = Expression.AndAlso(body, allowed);
+        }
+
         builder.Entity(entityType).HasQueryFilter(Expression.Lambda(body, parameter));
+    }
+
+    /// <summary>The property naming the patient a record belongs to, for the doctor scope.</summary>
+    private static string? PatientKeyOf(Type entityType)
+    {
+        if (entityType == typeof(Patient)) return nameof(BaseEntity.Id);
+        if (entityType == typeof(Referral)) return nameof(Referral.ReferrerPatientId);
+        return entityType.GetProperty("PatientId")?.PropertyType == typeof(string) ? "PatientId" : null;
     }
 
     private static void ApplySoftDeleteFilter(ModelBuilder builder, Type entityType)

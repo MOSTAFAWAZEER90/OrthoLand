@@ -158,6 +158,8 @@ public static class Arabic
         // ── My subscription ────────────────────────────────────
         ["My Subscription"] = "اشتراكي",
 
+        ["You see only your own patients: the ones assigned to you or booked with you."] = "بتشوف مرضاك بس: المتعيّنين ليك أو اللي ليهم مواعيد أو زيارات معاك.",
+
         // ── Activity log ──
         ["Activity Log"] = "سجل النشاط",
         ["Who added, edited, deleted or opened what in your clinic."] = "مين أضاف أو عدّل أو حذف أو فتح إيه في عيادتك.",

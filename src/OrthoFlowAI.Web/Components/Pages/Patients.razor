@@ -3,6 +3,7 @@
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
 @inject NavigationManager Navigation
+@inject IAuthService AuthService
 
 <PageTitle>@L["Patients - OrthoFlowAI"]</PageTitle>
 
@@ -12,6 +13,13 @@
         <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-top:0.25rem;">
             @L["Manage your patient records and treatment plans"]
         </MudText>
+        @if (_doctorView)
+        {
+            <MudText Typo="Typo.caption" Style="color:var(--accent-primary);display:flex;align-items:center;gap:.3rem;margin-top:.25rem;">
+                <MudIcon Icon="@Icons.Material.Filled.Lock" Style="font-size:1rem;" />
+                @L["You see only your own patients: the ones assigned to you or booked with you."]
+            </MudText>
+        }
     </div>
     <MudButton StartIcon="@Icons.Material.Filled.PersonAdd" Variant="Variant.Filled"
                OnClick="OpenCreateDialog" Style="color:white;">
@@ -143,6 +151,9 @@
 </MudCard>
 
 @code {
+    // Doctors only get their own patients from the API; say so instead of leaving them guessing.
+    private bool _doctorView;
+
     private MudTable<PatientListResponse>? _table;
     private List<PatientListResponse> _patients = new();
     private bool _loading = true;
@@ -155,6 +166,9 @@
     public string? SearchQuery { get; set; }
     private string? _appliedSearch;
     private bool _loaded;
+
+    protected override async Task OnInitializedAsync() =>
+        _doctorView = (await AuthService.GetCurrentUserAsync())?.Role == UserRole.Doctor;
 
     protected override async Task OnParametersSetAsync()
     {
