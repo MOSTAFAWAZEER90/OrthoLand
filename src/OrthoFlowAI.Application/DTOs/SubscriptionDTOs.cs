@@ -76,3 +76,50 @@ public class RenewSubscriptionRequest
     public int Months { get; set; } = 1;
 }
 
+
+/// <summary>What the owner can pay for online now.</summary>
+public class SubscriptionPaymentOptions
+{
+    /// <summary>False when online payment isn't set up (then contact support to renew).</summary>
+    public bool Enabled { get; set; }
+    public string Plan { get; set; } = string.Empty;
+    public string Currency { get; set; } = "EGP";
+    public List<SubscriptionPaymentOption> Options { get; set; } = new();
+}
+
+public class SubscriptionPaymentOption
+{
+    public int Months { get; set; }
+    public decimal Price { get; set; }
+    /// <summary>How much cheaper than paying month by month (0 when no discount).</summary>
+    public decimal Saving { get; set; }
+}
+
+public class StartSubscriptionPaymentRequest
+{
+    public int Months { get; set; } = 1;
+}
+
+public class StartSubscriptionPaymentResponse
+{
+    public string PaymentId { get; set; } = string.Empty;
+    /// <summary>Paymob's payment page; the browser goes there and comes back to /subscription.</summary>
+    public string CheckoutUrl { get; set; } = string.Empty;
+}
+
+public class SubscriptionPaymentInfo
+{
+    public string Id { get; set; } = string.Empty;
+    public string? ClinicId { get; set; }
+    public string? ClinicName { get; set; }
+    public string Plan { get; set; } = string.Empty;
+    public int Months { get; set; }
+    public decimal Amount { get; set; }
+    public string Currency { get; set; } = "EGP";
+    public string Status { get; set; } = string.Empty;
+    public string? PaidWith { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? PaidAt { get; set; }
+    public DateTime? NewEndDate { get; set; }
+    public string? FailureReason { get; set; }
+}

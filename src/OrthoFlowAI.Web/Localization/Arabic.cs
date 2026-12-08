@@ -981,6 +981,30 @@ public static class Arabic
         ["Welcome"] = "ترحيب",
         ["Birthday"] = "عيد ميلاد",
         ["Holiday"] = "إجازة رسمية",
+
+        // Online subscription payment
+        ["Pay online by card or mobile wallet. Your {0} plan is extended right after the payment."] = "ادفع أونلاين بالكارت أو المحفظة. باقة {0} بتتجدد على طول بعد الدفع.",
+        ["Save {0}"] = "توفّر {0}",
+        ["Opening the payment page..."] = "بنفتح صفحة الدفع...",
+        ["Pay now"] = "ادفع دلوقتي",
+        ["You pay on Paymob's secure page; your card details never reach us."] = "الدفع بيتم على صفحة Paymob الآمنة؛ بيانات الكارت مش بتوصلنا خالص.",
+        ["Or contact us:"] = "أو كلّمنا:",
+        ["Payment received. Thank you! Your subscription has been extended."] = "الدفع وصل. شكرًا! اشتراكك اتجدد.",
+        ["The payment didn't go through and nothing was charged. You can try again."] = "الدفع ما تمّش ومفيش أي فلوس اتخصمت. تقدر تجرب تاني.",
+        ["Your payment is being processed. The subscription is extended as soon as it's confirmed."] = "الدفع بيتراجع. الاشتراك هيتجدد أول ما يتأكد.",
+        ["We couldn't confirm the payment yet. If you were charged, the subscription is extended within minutes; otherwise contact us."] = "لسه ما قدرناش نأكد الدفع. لو اتخصم منك، الاشتراك هيتجدد خلال دقايق؛ غير كده كلّمنا.",
+        ["Online payments"] = "المدفوعات أونلاين",
+        ["New end date"] = "تاريخ الانتهاء الجديد",
+        ["1 month"] = "شهر",
+        ["1 year"] = "سنة",
+        ["{0} months"] = "{0} شهور",
+        ["Failed"] = "فشل",
+        ["Not completed"] = "ما اكتملش",
+        ["No online payments yet"] = "مفيش مدفوعات أونلاين لسه",
+        ["Online payment isn't available yet. Contact us to renew."] = "الدفع أونلاين مش متاح لسه. كلّمنا علشان تجدد.",
+        ["This period can't be paid online."] = "المدة دي مينفعش تتدفع أونلاين.",
+        ["The payment page couldn't be opened. Try again in a few minutes."] = "صفحة الدفع ما فتحتش. جرب تاني بعد شوية.",
+        ["Clinic not found"] = "العيادة مش موجودة",
     };
 
     /// <summary>Keys written in Arabic in the pages, with their English text.</summary>

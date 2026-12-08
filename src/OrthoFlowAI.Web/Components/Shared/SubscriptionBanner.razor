@@ -1,5 +1,7 @@
 @inject IApiService ApiService
 @inject IAuthService AuthService
+@inject NavigationManager Navigation
+@implements IDisposable
 
 @* Tells the clinic owner, on every page, that the subscription ends soon or has ended. *@
 @if (_info is not null && !_closed && _state is SubscriptionState.EndingSoon or SubscriptionState.Grace)
@@ -24,12 +26,29 @@
             if (user?.Role != UserRole.ClinicOwner) return;
             _info = await ApiService.GetAsync<MySubscriptionInfo>("api/subscriptions/mine");
             if (_info is not null) _state = SubscriptionView.StateOf(_info);
+            if (_state == SubscriptionState.Ended)
+            {
+                // Everything else is closed until they renew, so take the owner straight to the renew page.
+                Navigation.LocationChanged += OnLocationChanged;
+                SendToRenewPage();
+            }
         }
         catch
         {
             // The banner is a reminder only; never break the page over it.
         }
     }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => SendToRenewPage();
+
+    private void SendToRenewPage()
+    {
+        var path = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
+        if (!path.Equals("/subscription", StringComparison.OrdinalIgnoreCase) && !path.Equals("/login", StringComparison.OrdinalIgnoreCase))
+            Navigation.NavigateTo("/subscription");
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
 
     private string Message()
     {

@@ -303,40 +303,11 @@ public class SuperAdminClinicsController : ControllerBase
         if (clinic is null)
             return NotFound(ApiResponse.FailResponse("Clinic not found"));
 
-        var now = DateTime.UtcNow;
-        var sub = await _context.Subscriptions.IgnoreQueryFilters()
-            .Where(x => x.ClinicId == id && !x.IsDeleted)
-            .OrderByDescending(x => x.EndDate)
-            .FirstOrDefaultAsync();
-        if (sub is null)
-        {
-            sub = new Subscription
-            {
-                ClinicId = id,
-                Plan = Enum.TryParse<SubscriptionPlan>(clinic.SubscriptionPlan, out var plan) ? plan : SubscriptionPlan.Starter,
-                BillingPeriod = BillingPeriod.Monthly,
-                StartDate = now,
-                MaxPatients = 300,
-                MaxStaff = 2,
-                MaxBranches = 1,
-                CreatedBy = "super-admin",
-            };
-            _context.Subscriptions.Add(sub);
-        }
-
-        // An ended subscription restarts from today; one still running gets the months added on.
-        if (sub.EndDate is null || sub.EndDate <= now) sub.StartDate = now;
-        sub.EndDate = Infrastructure.Services.SubscriptionRules.RenewedEnd(sub.EndDate, request.Months, now);
-        sub.NextBillingDate = sub.EndDate;
-        sub.Status = SubscriptionStatus.Active;
-        sub.UpdatedAt = now;
-        clinic.SubscriptionStatus = nameof(SubscriptionStatus.Active);
-        clinic.UpdatedAt = now;
-        clinic.UpdatedBy = "super-admin";
+        var end = await Infrastructure.Services.SubscriptionRenewal.RenewAsync(_context, clinic, request.Months, DateTime.UtcNow, "super-admin");
         await _context.SaveChangesAsync();
 
-        _logger.LogInformation("Clinic {ClinicId} renewed for {Months} month(s) until {End}", id, request.Months, sub.EndDate);
-        return Ok(ApiResponse<DateTime>.SuccessResponse(sub.EndDate.Value, "Subscription renewed"));
+        _logger.LogInformation("Clinic {ClinicId} renewed for {Months} month(s) until {End}", id, request.Months, end);
+        return Ok(ApiResponse<DateTime>.SuccessResponse(end, "Subscription renewed"));
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 @page "/subscription"
 @attribute [Authorize(Roles = "ClinicOwner")]
 @inject IApiService ApiService
+@inject NavigationManager Navigation
 
 <PageTitle>@L["My Subscription"] - OrthoFlowAI</PageTitle>
 
@@ -20,6 +21,21 @@ else if (_info is null)
 else
 {
     var state = SubscriptionView.StateOf(_info);
+    @switch (Payment)
+    {
+        case "paid":
+            <MudAlert Severity="Severity.Success" Class="mt-3" ShowCloseIcon="true" CloseIconClicked="ClearResult">@L["Payment received. Thank you! Your subscription has been extended."]</MudAlert>
+            break;
+        case "failed":
+            <MudAlert Severity="Severity.Error" Class="mt-3" ShowCloseIcon="true" CloseIconClicked="ClearResult">@L["The payment didn't go through and nothing was charged. You can try again."]</MudAlert>
+            break;
+        case "pending":
+            <MudAlert Severity="Severity.Info" Class="mt-3" ShowCloseIcon="true" CloseIconClicked="ClearResult">@L["Your payment is being processed. The subscription is extended as soon as it's confirmed."]</MudAlert>
+            break;
+        case "unknown":
+            <MudAlert Severity="Severity.Warning" Class="mt-3" ShowCloseIcon="true" CloseIconClicked="ClearResult">@L["We couldn't confirm the payment yet. If you were charged, the subscription is extended within minutes; otherwise contact us."]</MudAlert>
+            break;
+    }
     <div class="sub-grid">
         <MudPaper Class="sub-card" Elevation="0">
             <div class="sub-chips">
@@ -69,9 +85,52 @@ else
 
         <MudPaper Class="sub-card" Elevation="0">
             <MudText Typo="Typo.h6" Style="font-weight:700;">@(SubscriptionView.IsTrial(_info) ? L["Subscribe"] : L["Renew or upgrade"])</MudText>
-            <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin:0.5rem 0 1rem;">
-                @L["Contact us to pay. Your subscription is extended as soon as the payment arrives; nothing is lost."]
-            </MudText>
+            @if (_options is { Enabled: true } opts)
+            {
+                <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin:0.5rem 0 1rem;">
+                    @L.Format("Pay online by card or mobile wallet. Your {0} plan is extended right after the payment.", L.Of(opts.Plan))
+                </MudText>
+                <div class="pay-options">
+                    @foreach (var o in opts.Options)
+                    {
+                        var selected = o.Months == _months;
+                        <button type="button" class="pay-option @(selected ? "selected" : "")" @onclick="() => _months = o.Months" disabled="@_paying">
+                            <span class="pay-months">@MonthsText(o.Months)</span>
+                            <span class="pay-price">@o.Price.ToString("N0") @L.Of(opts.Currency)</span>
+                            @if (o.Saving > 0)
+                            {
+                                <span class="pay-saving">@L.Format("Save {0}", o.Saving.ToString("N0"))</span>
+                            }
+                        </button>
+                    }
+                </div>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Disabled="@_paying" OnClick="PayAsync"
+                           StartIcon="@Icons.Material.Filled.CreditCard" Style="text-transform:none;font-weight:700;margin:1rem 0 0.5rem;">
+                    @if (_paying)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+                        @L["Opening the payment page..."]
+                    }
+                    else
+                    {
+                        @L["Pay now"]
+                    }
+                </MudButton>
+                @if (_payError is not null)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="mb-2">@_payError</MudAlert>
+                }
+                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);display:block;margin-bottom:0.75rem;">
+                    @L["You pay on Paymob's secure page; your card details never reach us."]
+                </MudText>
+                <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-bottom:0.5rem;">@L["Or contact us:"]</MudText>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin:0.5rem 0 1rem;">
+                    @L["Contact us to pay. Your subscription is extended as soon as the payment arrives; nothing is lost."]
+                </MudText>
+            }
             @{
                 var wa = SubscriptionView.WhatsAppLink(_info, L.Format("Hello, I want to renew the subscription of {0} on OrthoFlowAI.", _info.ClinicName));
             }
@@ -97,6 +156,36 @@ else
             @Usage(L["Staff"], _info.Staff, _info.MaxStaff)
             @Usage(L["Branches"], _info.Branches, _info.MaxBranches)
         </MudPaper>
+
+        @if (_history.Count > 0)
+        {
+            <MudPaper Class="sub-card sub-wide" Elevation="0">
+                <MudText Typo="Typo.h6" Style="font-weight:700;margin-bottom:0.75rem;">@L["Online payments"]</MudText>
+                <MudSimpleTable Dense="true" Hover="true" Style="background:transparent;">
+                    <thead>
+                        <tr>
+                            <th>@L["Date"]</th>
+                            <th>@L["Period"]</th>
+                            <th>@L["Amount"]</th>
+                            <th>@L["Status"]</th>
+                            <th>@L["New end date"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in _history)
+                        {
+                            <tr>
+                                <td>@p.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@MonthsText(p.Months)</td>
+                                <td>@p.Amount.ToString("N0") @L.Of(p.Currency)</td>
+                                <td><MudChip T="string" Size="Size.Small" Color="@PaymentColor(p.Status)">@L.Of(p.Status)</MudChip></td>
+                                <td>@(p.NewEndDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </MudPaper>
+        }
     </div>
 }
 
@@ -110,6 +199,15 @@ else
     .sub-days-label { color: var(--text-secondary); font-weight: 600; }
     .sub-dates { display: flex; gap: 2rem; flex-wrap: wrap; }
     .sub-dates span { display: block; font-size: 0.8rem; color: var(--text-tertiary); }
+    .pay-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+    .pay-option { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.75rem; border-radius: var(--radius-md, 10px);
+                  border: 2px solid var(--border-color); background: transparent; color: var(--text-primary); cursor: pointer; text-align: start; font: inherit; }
+    .pay-option:hover { border-color: var(--primary); }
+    .pay-option.selected { border-color: var(--primary); background: var(--primary-light); }
+    .pay-option:disabled { opacity: 0.6; cursor: default; }
+    .pay-months { font-weight: 700; }
+    .pay-price { font-size: 1.1rem; font-weight: 800; }
+    .pay-saving { font-size: 0.75rem; font-weight: 700; color: var(--mud-palette-success); }
     .sub-usage { margin-bottom: 1rem; }
     .sub-usage-row { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 0.35rem; }
     @@media (max-width: 800px) {
@@ -120,14 +218,64 @@ else
 </style>
 
 @code {
+    [SupplyParameterFromQuery(Name = "payment")] public string? Payment { get; set; }
+
     private MySubscriptionInfo? _info;
+    private SubscriptionPaymentOptions? _options;
+    private List<SubscriptionPaymentInfo> _history = [];
+    private int _months = 1;
     private bool _loading = true;
+    private bool _paying;
+    private string? _payError;
 
     protected override async Task OnInitializedAsync()
     {
+        // One at a time: the API client shares one sign-in token and may refresh it.
         _info = await ApiService.GetAsync<MySubscriptionInfo>("api/subscriptions/mine");
+        _options = await SafeAsync(ApiService.GetAsync<SubscriptionPaymentOptions>("api/payments/options"));
+        _history = await SafeAsync(ApiService.GetAsync<List<SubscriptionPaymentInfo>>("api/payments/mine")) ?? [];
+        if (_options?.Options.Count > 0 && _options.Options.All(o => o.Months != _months)) _months = _options.Options[0].Months;
         _loading = false;
     }
+
+    // Payment info is extra; the page still works without it.
+    private static async Task<T?> SafeAsync<T>(Task<T?> task)
+    {
+        try { return await task; }
+        catch { return default; }
+    }
+
+    private async Task PayAsync()
+    {
+        _paying = true;
+        _payError = null;
+        var started = await ApiService.PostAsync<StartSubscriptionPaymentResponse>("api/payments/subscription",
+            new StartSubscriptionPaymentRequest { Months = _months });
+        if (started is not null && !string.IsNullOrEmpty(started.CheckoutUrl))
+        {
+            Navigation.NavigateTo(started.CheckoutUrl, forceLoad: true);
+            return;
+        }
+        _payError = L.Of(ApiService.LastErrorMessage ?? "Something went wrong. Try again.");
+        _paying = false;
+    }
+
+    private void ClearResult() => Navigation.NavigateTo("/subscription", replace: true);
+
+    private string MonthsText(int months) => months switch
+    {
+        1 => L["1 month"],
+        12 => L["1 year"],
+        _ => L.Format("{0} months", months),
+    };
+
+    private static Color PaymentColor(string status) => status switch
+    {
+        "Paid" => Color.Success,
+        "Failed" => Color.Error,
+        "Not completed" => Color.Default,
+        _ => Color.Warning,
+    };
 
     private double UsedPercent()
     {

@@ -285,6 +285,7 @@ public static class ApiHost
         app.UseAuthentication();
         // Tenant + audit need the authenticated user, so they run after UseAuthentication.
         app.UseMiddleware<TenantMiddleware>();
+        app.UseMiddleware<SubscriptionGateMiddleware>();
         app.UseMiddleware<AuditMiddleware>();
         app.UseAuthorization();
 

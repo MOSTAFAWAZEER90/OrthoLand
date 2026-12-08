@@ -37,6 +37,25 @@
 3. في الموقع: الإعدادات ← WhatsApp. يحط Phone Number ID والتوكن واسم القالب، ويدوس "ابعت رسالة تجربة".
 4. الإعدادات ← الإشعارات: يختار التذكيرات اللي عايزها (قبلها بيوم وبساعتين شغالين من الأول).
 
+## 6. الدفع أونلاين للاشتراك (Paymob) ⬜
+من غير الخطوة دي، صفحة "اشتراكي" بتفضل تقول "كلّمنا علشان تجدد" زي الأول، ومفيش حاجة بتبوظ.
+1. اعمل حساب تاجر على paymob.com، وكمّل بياناتك لحد ما يفعّلوا الحساب (Live).
+2. من لوحة Paymob ← Settings ← Account Info، هات: **Secret Key** و **Public Key** و **HMAC**.
+3. من Developers ← Payment Integrations، هات رقم الـ **Integration ID** للكارت، ولو عايز كمان رقم المحفظة (Mobile Wallet).
+4. في نفس صفحة كل Integration، حط:
+   - Transaction processed callback: `https://orthoola2ndtest.runasp.net/api/payments/paymob/callback`
+   - Transaction response callback: `https://orthoola2ndtest.runasp.net/api/payments/paymob/return`
+5. زوّد في الملف (الأسعار بالجنيه للشهر، و"Yearly" سعر السنة لو عايز خصم):
+   ```json
+   "Paymob": { "SecretKey": "...", "PublicKey": "...", "HmacSecret": "...", "IntegrationIds": [ 1234567, 7654321 ] },
+   "SubscriptionPrices": {
+     "Monthly": { "Starter": 500, "Professional": 900, "Enterprise": 1500 },
+     "Yearly":  { "Starter": 5000, "Professional": 9000 }
+   }
+   ```
+6. اتأكد إن `ApiSettings:BaseUrl` = `https://orthoola2ndtest.runasp.net/` (موجود عندك بالفعل).
+7. جرّب الأول بمفاتيح الـ Test من Paymob وكارت التجربة بتاعهم، وبعدها حط مفاتيح الـ Live.
+
 ## بعد أول نشر
 - افتح صفحة السوبر أدمن، وجدّد العيادات "النشطة" اللي تاريخها عدّى، لأنها هتتقفل بعد 3 أيام سماح.
 - سجل النشاط بيبدأ يسجّل من أول نشر (مش بيسجّل اللي حصل قبل كده). بيظهر لصاحب العيادة بس: من القائمة "سجل النشاط"، وفي ملف كل مريض تبويب "السجل". مش محتاج منك أي إعداد.

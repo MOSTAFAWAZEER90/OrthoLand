@@ -77,6 +77,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<PainReport> PainReports => Set<PainReport>();
     public DbSet<PatientAiReview> PatientAiReviews => Set<PatientAiReview>();
+    public DbSet<SubscriptionPayment> SubscriptionPayments => Set<SubscriptionPayment>();
     public DbSet<EmergencyRequest> EmergencyRequests => Set<EmergencyRequest>();
     public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
     public DbSet<Staff> Staff => Set<Staff>();
@@ -1048,6 +1049,43 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
             e.HasOne(f => f.Clinic)
                 .WithMany()
                 .HasForeignKey(f => f.ClinicId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<SubscriptionPayment>(e =>
+        {
+            e.ToTable("subscription_payments");
+            e.HasKey(p => p.Id);
+            e.Property(p => p.Id).HasColumnName("id");
+            e.Property(p => p.ClinicId).HasColumnName("clinic_id").IsRequired();
+            e.Property(p => p.Plan).HasColumnName("plan").HasMaxLength(50);
+            e.Property(p => p.Months).HasColumnName("months");
+            e.Property(p => p.AmountCents).HasColumnName("amount_cents");
+            e.Property(p => p.Currency).HasColumnName("currency").HasMaxLength(10);
+            // A concurrency token: the server callback and the customer's return can arrive together;
+            // only one of them may move the payment from Pending to Paid (and add the months).
+            e.Property(p => p.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+            e.Property(p => p.Provider).HasColumnName("provider").HasMaxLength(30);
+            e.Property(p => p.ProviderOrderId).HasColumnName("provider_order_id").HasMaxLength(100);
+            e.Property(p => p.ProviderIntentionId).HasColumnName("provider_intention_id").HasMaxLength(200);
+            e.Property(p => p.ProviderTransactionId).HasColumnName("provider_transaction_id").HasMaxLength(100);
+            e.Property(p => p.PaidWith).HasColumnName("paid_with").HasMaxLength(50);
+            e.Property(p => p.PaidAt).HasColumnName("paid_at");
+            e.Property(p => p.FailureReason).HasColumnName("failure_reason").HasMaxLength(500);
+            e.Property(p => p.RequestedByUserId).HasColumnName("requested_by_user_id").HasMaxLength(450);
+            e.Property(p => p.NewEndDate).HasColumnName("new_end_date");
+            e.Property(p => p.CreatedAt).HasColumnName("created_at");
+            e.Property(p => p.UpdatedAt).HasColumnName("updated_at");
+            e.Property(p => p.IsDeleted).HasColumnName("is_deleted");
+            e.Property(p => p.CreatedBy).HasColumnName("created_by");
+            e.Property(p => p.UpdatedBy).HasColumnName("updated_by");
+
+            e.HasIndex(p => new { p.ClinicId, p.CreatedAt });
+            e.HasIndex(p => p.ProviderOrderId);
+
+            e.HasOne(p => p.Clinic)
+                .WithMany()
+                .HasForeignKey(p => p.ClinicId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

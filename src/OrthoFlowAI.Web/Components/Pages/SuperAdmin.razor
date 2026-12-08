@@ -213,6 +213,36 @@ else
                         }
                     </div>
                 </MudCard>
+
+                <MudCard Class="content-card" Style="margin-top:1.5rem;">
+                    <div class="card-header">
+                        <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Online payments"]</MudText>
+                    </div>
+                    <div style="padding:0.5rem 1.5rem 1.5rem;">
+                        @if (_payments.Count > 0)
+                        {
+                            @foreach (var p in _payments.Take(15))
+                            {
+                                <div style="display:flex;align-items:center;gap:0.75rem;padding:0.625rem 0;border-bottom:1px solid var(--border-light);">
+                                    <div style="flex:1;min-width:0;">
+                                        <MudText Typo="Typo.body2" Style="font-weight:600;">@p.ClinicName</MudText>
+                                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">
+                                            @p.CreatedAt.ToString("dd/MM/yyyy HH:mm") · @L.Format("{0} months", p.Months) · @L.Of(p.Plan)
+                                        </MudText>
+                                    </div>
+                                    <div style="text-align:end;">
+                                        <MudText Typo="Typo.body2" Style="font-weight:600;">@p.Amount.ToString("N0") @L.Of(p.Currency)</MudText>
+                                        <MudChip T="string" Size="Size.Small" Color="@(p.Status == "Paid" ? Color.Success : p.Status == "Failed" ? Color.Error : Color.Warning)">@L.Of(p.Status)</MudChip>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);text-align:center;padding:1rem;">@L["No online payments yet"]</MudText>
+                        }
+                    </div>
+                </MudCard>
             </MudItem>
         </MudGrid>
     </div>
@@ -224,6 +254,7 @@ else
     private List<ClinicSummaryResponse> _filteredClinics = new();
     private bool _loading = true;
     private string _filter = "";
+    private List<SubscriptionPaymentInfo> _payments = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -248,6 +279,12 @@ else
             {
                 _clinics = clinicsResult.Data.Items;
                 _filteredClinics = _clinics;
+            }
+
+            var paymentsResult = await ApiService.GetAsync<ApiResponse<List<SubscriptionPaymentInfo>>>("api/payments?take=50");
+            if (paymentsResult?.Success == true && paymentsResult.Data != null)
+            {
+                _payments = paymentsResult.Data;
             }
         }
         catch (Exception ex)
