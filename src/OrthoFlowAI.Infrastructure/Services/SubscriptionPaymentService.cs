@@ -201,7 +201,7 @@ public class SubscriptionPaymentService
             Months = p.Months,
             Amount = p.AmountCents / 100m,
             Currency = p.Currency,
-            Status = p.Status == SubscriptionPaymentStatus.Pending && p.CreatedAt < abandonedBefore ? "Not completed" : p.Status.ToString(),
+            Status = p.Status == SubscriptionPaymentStatus.Pending && p.CreatedAt < abandonedBefore ? "NotCompleted" : p.Status.ToString(),
             PaidWith = p.PaidWith,
             CreatedAt = DateTime.SpecifyKind(p.CreatedAt, DateTimeKind.Utc),
             PaidAt = p.PaidAt is { } paid ? DateTime.SpecifyKind(paid, DateTimeKind.Utc) : null,

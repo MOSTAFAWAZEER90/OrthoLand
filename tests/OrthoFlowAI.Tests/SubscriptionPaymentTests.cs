@@ -261,4 +261,18 @@ public class SubscriptionPaymentTests
         Assert.Empty(await Service(ctx).HistoryAsync(TestDb.ClinicB));
         Assert.Single(await Service(ctx).HistoryAsync(null)); // super admin sees all
     }
+
+    [Fact]
+    public async Task Abandoned_checkout_shows_as_not_completed()
+    {
+        var db = await SeedAsync();
+        await using (var ctx = db.Create())
+        {
+            ctx.SubscriptionPayments.Add(new SubscriptionPayment { ClinicId = TestDb.ClinicA, Plan = "Starter", Months = 1, AmountCents = 50000, CreatedAt = DateTime.UtcNow.AddHours(-3) });
+            await ctx.SaveChangesAsync();
+        }
+        await using var read = db.Create(TestDb.ClinicA);
+        Assert.Equal("NotCompleted", (await Service(read).HistoryAsync(TestDb.ClinicA)).Single().Status);
+        Assert.True(OrthoFlowAI.Web.Localization.Arabic.Texts.ContainsKey(OrthoFlowAI.Web.Localization.Arabic.CodeText("NotCompleted")));
+    }
 }

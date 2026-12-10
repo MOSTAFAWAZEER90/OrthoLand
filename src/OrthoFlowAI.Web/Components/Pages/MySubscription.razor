@@ -256,24 +256,19 @@ else
             Navigation.NavigateTo(started.CheckoutUrl, forceLoad: true);
             return;
         }
-        _payError = L.Of(ApiService.LastErrorMessage ?? "Something went wrong. Try again.");
+        _payError = L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."];
         _paying = false;
     }
 
     private void ClearResult() => Navigation.NavigateTo("/subscription", replace: true);
 
-    private string MonthsText(int months) => months switch
-    {
-        1 => L["1 month"],
-        12 => L["1 year"],
-        _ => L.Format("{0} months", months),
-    };
+    private string MonthsText(int months) => SubscriptionView.MonthsText(L, months);
 
     private static Color PaymentColor(string status) => status switch
     {
         "Paid" => Color.Success,
         "Failed" => Color.Error,
-        "Not completed" => Color.Default,
+        "NotCompleted" => Color.Default,
         _ => Color.Warning,
     };
 

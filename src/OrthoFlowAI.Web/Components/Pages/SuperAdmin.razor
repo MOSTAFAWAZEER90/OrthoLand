@@ -39,7 +39,7 @@ else
                           Value="@(_stats?.TotalClinics.ToString("N0") ?? "0")"
                           Label="@L["Total Clinics"]"
                           Color="primary"
-                          Trend="@($"+{_stats?.ActiveClinics ?? 0} active")"
+                          Trend="@L.Format("{0} active", _stats?.ActiveClinics ?? 0)"
                           TrendUp="true" />
             </MudItem>
             <MudItem xs="12" sm="6" md="3">
@@ -227,12 +227,12 @@ else
                                     <div style="flex:1;min-width:0;">
                                         <MudText Typo="Typo.body2" Style="font-weight:600;">@p.ClinicName</MudText>
                                         <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">
-                                            @p.CreatedAt.ToString("dd/MM/yyyy HH:mm") · @L.Format("{0} months", p.Months) · @L.Of(p.Plan)
+                                            @p.CreatedAt.ToString("dd/MM/yyyy HH:mm") · @SubscriptionView.MonthsText(L, p.Months) · @L.Of(p.Plan)
                                         </MudText>
                                     </div>
                                     <div style="text-align:end;">
                                         <MudText Typo="Typo.body2" Style="font-weight:600;">@p.Amount.ToString("N0") @L.Of(p.Currency)</MudText>
-                                        <MudChip T="string" Size="Size.Small" Color="@(p.Status == "Paid" ? Color.Success : p.Status == "Failed" ? Color.Error : Color.Warning)">@L.Of(p.Status)</MudChip>
+                                        <MudChip T="string" Size="Size.Small" Color="@(p.Status == "Paid" ? Color.Success : p.Status == "Failed" ? Color.Error : p.Status == "NotCompleted" ? Color.Default : Color.Warning)">@L.Of(p.Status)</MudChip>
                                     </div>
                                 </div>
                             }

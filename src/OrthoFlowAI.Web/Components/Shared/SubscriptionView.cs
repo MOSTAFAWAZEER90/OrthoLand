@@ -1,4 +1,5 @@
 using OrthoFlowAI.Application.DTOs;
+using OrthoFlowAI.Web.Localization;
 
 namespace OrthoFlowAI.Web.Components.Shared;
 
@@ -18,6 +19,14 @@ public static class SubscriptionView
     }
 
     public static bool IsTrial(MySubscriptionInfo s) => s.Status == "Trial";
+
+    /// <summary>A paid period: "1 month", "3 months", "1 year".</summary>
+    public static string MonthsText(Lang l, int months) => months switch
+    {
+        1 => l["1 month"],
+        12 => l["1 year"],
+        _ => l.Format("{0} months", months),
+    };
 
     /// <summary>wa.me link with a ready message, or null when no WhatsApp number is set.</summary>
     public static string? WhatsAppLink(MySubscriptionInfo s, string message)
