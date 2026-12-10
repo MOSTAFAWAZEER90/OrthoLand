@@ -419,6 +419,10 @@ public class AuthService : IAuthService
             return ApiResponse.SuccessResponse(ResetLinkSentMessage);
         }
 
+        // Demo logins sit on demo.com, a real domain of strangers: a reset link sent there would hand them the account.
+        if (!_env.IsDevelopment() && user.Email!.EndsWith("@demo.com", StringComparison.OrdinalIgnoreCase))
+            return ApiResponse.SuccessResponse(ResetLinkSentMessage);
+
         // One email a minute for an account: nobody can fill someone's inbox from here.
         if (!MayEmailNow(user.Id)) return ApiResponse.SuccessResponse(ResetLinkSentMessage);
 

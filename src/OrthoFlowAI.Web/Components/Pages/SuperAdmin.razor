@@ -37,6 +37,13 @@
 else
 {
     <div class="fade-in">
+        @if (_stats?.PublicPassword == true)
+        {
+            <MudAlert Severity="Severity.Warning" Style="margin-bottom:1.5rem;">
+                @L["Anyone can know your password, and open this page with it. Change it before real clinics join."]
+                <MudLink Href="/settings" Style="font-weight:700;">@L["Change it now"]</MudLink>
+            </MudAlert>
+        }
         <MudGrid Style="margin-bottom:1.5rem;">
             <MudItem xs="6" md="3">
                 <StatCard Icon="@Icons.Material.Filled.LocalHospital"
@@ -392,7 +399,7 @@ else
 
     private async Task ToggleClinicStatus(string clinicId, bool currentStatus)
     {
-        var result = await ApiService.PostAsync<ApiResponse>($"api/super-admin/clinics/{clinicId}/toggle-status", new { });
+        var result = await ApiService.PostAsync<ApiResponse>($"api/super-admin/clinics/{clinicId}/toggle-status?active={!currentStatus}", new { });
         if (result?.Success == true)
         {
             Snackbar.Add(currentStatus ? L["Clinic deactivated"] : L["Clinic activated"], Severity.Success);

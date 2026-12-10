@@ -56,6 +56,7 @@ public static class ServiceRegistration
             .AddPasswordValidator<NoPublicPasswordValidator>()
             .AddDefaultTokenProviders();
 
+        services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
         services.Configure<SendGridSettings>(configuration.GetSection(SendGridSettings.SectionName));
         services.Configure<SmtpSettings>(configuration.GetSection(SmtpSettings.SectionName));

@@ -45,6 +45,14 @@ public class DemoClinicsTests
         Assert.True(await users.CheckPasswordAsync(owner!, added.Password));
         Assert.True(await users.IsInRoleAsync(owner!, nameof(UserRole.ClinicOwner)));
 
+        // One patient of every clinic can open the patient's side.
+        for (var n = 1; n <= added.Clinics; n++)
+        {
+            var login = await users.FindByEmailAsync($"patient{n}@demo.example");
+            Assert.True(await users.IsInRoleAsync(login!, nameof(UserRole.Patient)));
+            Assert.Equal(login!.ClinicId, (await db.Patients.SingleAsync(p => p.UserId == login.Id)).ClinicId);
+        }
+
         // Nobody is messaged, no doctor is double-booked, and the money adds up.
         Assert.DoesNotContain(await db.ClinicMessagingSettings.ToListAsync(), s => s.WhatsAppEnabled || s.AppointmentReminder1Day || s.InstallmentReminders);
         var appointments = await db.Appointments.ToListAsync();

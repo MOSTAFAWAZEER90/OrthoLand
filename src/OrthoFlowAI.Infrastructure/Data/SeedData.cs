@@ -26,6 +26,12 @@ public sealed class SeedOptions
     /// so production never ends up with a well-known default password.
     /// </summary>
     public string? SuperAdminPassword { get; set; }
+
+    /// <summary>
+    /// Let the super admin sign in even though that password is publicly known. Anyone can then open the
+    /// super admin's pages, so only for a trial site without real clinics.
+    /// </summary>
+    public bool AllowPublicSuperAdminPassword { get; set; }
 }
 
 public static class SeedData

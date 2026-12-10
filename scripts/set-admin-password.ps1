@@ -12,7 +12,8 @@ $text = [IO.File]::ReadAllText((Resolve-Path $File), [Text.Encoding]::UTF8)
 if ([regex]::Matches($text, $line).Count -ne 1) { Write-Host 'مش لاقي SuperAdminPassword في الملف.' -ForegroundColor Red; exit 1 }
 
 Write-Host ''
-Write-Host 'باسورد جديد للسوبر أدمن (admin@orthoflow.ai)' -ForegroundColor Cyan
+$email = [regex]::Match($text, '"SuperAdminEmail"\s*:\s*"([^"]*)"').Groups[1].Value
+Write-Host "باسورد جديد لصاحب الموقع ($email)" -ForegroundColor Cyan
 Write-Host '8 حروف على الأقل: حرف كبير وحرف صغير ورقم ورمز زي ! أو #'
 while ($true) {
     $new = Read-Host 'اكتب الباسورد الجديد'

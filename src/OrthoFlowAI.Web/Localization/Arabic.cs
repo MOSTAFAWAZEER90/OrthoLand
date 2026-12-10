@@ -993,6 +993,8 @@ public static class Arabic
 
         // ── Super admin / clinics ───────────────────────────────
         ["Super Admin - OrthoFlowAI"] = "مدير النظام - OrthoFlowAI",
+        ["Anyone can know your password, and open this page with it. Change it before real clinics join."] = "باسوردك معروف، وأي حد ممكن يفتح الصفحة دي بيه. غيّره قبل ما عيادات حقيقية تشترك.",
+        ["Change it now"] = "غيّره دلوقتي",
         ["Super Admin Panel"] = "لوحة مدير النظام",
         ["Multi-clinic management and system oversight"] = "إدارة كل العيادات ومتابعة النظام",
         ["New Clinic"] = "عيادة جديدة",

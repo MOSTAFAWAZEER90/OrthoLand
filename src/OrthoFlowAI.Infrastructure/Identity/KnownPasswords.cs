@@ -1,5 +1,7 @@
-using OrthoFlowAI.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+using OrthoFlowAI.Domain.Enums;
+using OrthoFlowAI.Infrastructure.Data;
 
 namespace OrthoFlowAI.Infrastructure.Identity;
 
@@ -15,11 +17,21 @@ public static class KnownPasswords
         "Password@123", "P@ssw0rd", "Aa@12345",
     };
 
+    public static IReadOnlyCollection<string> All => Public;
+
     public static bool IsPublic(string? password) => password is not null && Public.Contains(password);
 
-    /// <summary>The one exception: the made-up clinics, where there is nothing to protect.</summary>
+    /// <summary>First exception: the made-up clinics, where there is nothing to protect.</summary>
     public static bool OpensDemo(string? email, string? password) =>
         password == DemoClinics.Password && email?.EndsWith("@" + DemoClinics.EmailDomain, StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>
+    /// Second exception, off unless its owner asks for it: on a trial site without real clinics the super admin
+    /// may keep the easy password of the settings for a while (<see cref="SeedOptions.AllowPublicSuperAdminPassword"/>).
+    /// </summary>
+    public static bool OpensTrialAdmin(SeedOptions? seed, ApplicationIdentityUser user, string? password) =>
+        seed is { AllowPublicSuperAdminPassword: true } && !string.IsNullOrEmpty(password) && password == seed.SuperAdminPassword
+        && user.Role == nameof(UserRole.SuperAdmin) && string.Equals(user.Email, seed.SuperAdminEmail, StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>
@@ -27,7 +39,7 @@ public static class KnownPasswords
 /// Development, where the demo seed data uses them, and for the demo clinics. Those keep
 /// theirs: many people share them, and one changing it would shut out all the others.
 /// </summary>
-public class NoPublicPasswordValidator(Microsoft.Extensions.Hosting.IHostEnvironment env) : IPasswordValidator<ApplicationIdentityUser>
+public class NoPublicPasswordValidator(Microsoft.Extensions.Hosting.IHostEnvironment env, IOptions<SeedOptions>? seed = null) : IPasswordValidator<ApplicationIdentityUser>
 {
     public Task<IdentityResult> ValidateAsync(UserManager<ApplicationIdentityUser> manager, ApplicationIdentityUser user, string? password) =>
         Task.FromResult(
@@ -35,7 +47,7 @@ public class NoPublicPasswordValidator(Microsoft.Extensions.Hosting.IHostEnviron
             : KnownPasswords.OpensDemo(user.Email, DemoClinics.Password) && user.PasswordHash is { } now
               && manager.PasswordHasher.VerifyHashedPassword(user, now, DemoClinics.Password) != PasswordVerificationResult.Failed
                 ? IdentityResult.Failed(new IdentityError { Code = "DemoPassword", Description = "The password of a demo account can't be changed: everyone trying the site uses it." })
-            : KnownPasswords.IsPublic(password) && env.EnvironmentName != "Development"
+            : KnownPasswords.IsPublic(password) && env.EnvironmentName != "Development" && !KnownPasswords.OpensTrialAdmin(seed?.Value, user, password)
                 ? IdentityResult.Failed(new IdentityError { Code = "PublicPassword", Description = "This password is publicly known. Choose another one." })
             : IdentityResult.Success);
 }

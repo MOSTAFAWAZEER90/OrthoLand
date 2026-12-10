@@ -158,8 +158,9 @@ public class ApplicationUserManager : UserManager<ApplicationIdentityUser>
         }
 
         // The demo passwords are printed in the code and were shown on the login page:
-        // outside Development they open nothing but the made-up clinics.
-        if (KnownPasswords.IsPublic(password) && !IsDevelopment && !KnownPasswords.OpensDemo(user.Email, password))
+        // outside Development they open nothing but the two exceptions.
+        if (KnownPasswords.IsPublic(password) && !IsDevelopment && !KnownPasswords.OpensDemo(user.Email, password)
+            && !KnownPasswords.OpensTrialAdmin((_services.GetService(typeof(IOptions<Data.SeedOptions>)) as IOptions<Data.SeedOptions>)?.Value, user, password))
         {
             return new ApplicationUserManagerResult(
                 user,

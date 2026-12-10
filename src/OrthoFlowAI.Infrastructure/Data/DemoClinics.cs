@@ -285,6 +285,11 @@ public sealed class DemoClinics(ApplicationDbContext db, UserManager<IdentityUse
                 UnitPrice = s.Price, SupplierName = "مورّد تجريبي", LastRestockedAt = now.AddDays(-20),
             });
         await db.SaveChangesAsync(ct);
+
+        // One patient of the first doctor can sign in too: three months into the treatment, next visit in a few days.
+        var portal = db.Patients.Local.First(p => p.Email == $"patient{n}-3@{EmailDomain}");
+        portal.UserId = (await UserAsync($"patient{n}", (portal.FirstName, portal.LastName), UserRole.Patient)).Id;
+        await db.SaveChangesAsync(ct);
         db.ChangeTracker.Clear();
 
         void AddBill(Patient patient, string doctor, int i, int months, bool finished)

@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using OrthoFlowAI.Application.DTOs;
 using OrthoFlowAI.Domain.Common;
 using OrthoFlowAI.Domain.Entities;
 using OrthoFlowAI.Domain.Enums;
 using OrthoFlowAI.Domain.Interfaces;
 using OrthoFlowAI.Infrastructure.Data;
+using OrthoFlowAI.Infrastructure.Identity;
 
 namespace OrthoFlowAI.Api.Controllers;
 
@@ -311,12 +314,13 @@ public class SuperAdminClinicsController : ControllerBase
     }
 
     /// <summary>
-    /// Activate/Deactivate a clinic (Super Admin only)
+    /// Activate/Deactivate a clinic (Super Admin only). The wanted state is in the address: "switch it" sent
+    /// twice in a few seconds looks like a double click and was answered without doing anything.
     /// </summary>
     [HttpPost("{id}/toggle-status")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ToggleStatus(string id)
+    public async Task<IActionResult> ToggleStatus(string id, [FromQuery] bool? active = null)
     {
         _logger.LogInformation("Super Admin toggling clinic status: {ClinicId}", id);
 
@@ -326,7 +330,7 @@ public class SuperAdminClinicsController : ControllerBase
             return NotFound(ApiResponse.FailResponse("Clinic not found"));
         }
 
-        clinic.IsActive = !clinic.IsActive;
+        clinic.IsActive = active ?? !clinic.IsActive;
         clinic.UpdatedAt = DateTime.UtcNow;
         clinic.UpdatedBy = "super-admin";
 
@@ -351,7 +355,7 @@ public class SuperAdminClinicsController : ControllerBase
     /// </summary>
     [HttpGet("stats")]
     [ProducesResponseType(typeof(ApiResponse<SuperAdminStatsResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetStats()
+    public async Task<IActionResult> GetStats([FromServices] IOptions<SeedOptions> seed, [FromServices] UserManager<ApplicationIdentityUser> users)
     {
         _logger.LogInformation("Super Admin getting global stats");
 
@@ -382,7 +386,11 @@ public class SuperAdminClinicsController : ControllerBase
                 })
                 .OrderByDescending(x => x.Revenue)
                 .Take(10)
-                .ToListAsync()
+                .ToListAsync(),
+            PublicPassword = KnownPasswords.IsPublic(seed.Value.SuperAdminPassword)
+                && await users.GetUserAsync(User) is { } me
+                && KnownPasswords.OpensTrialAdmin(seed.Value, me, seed.Value.SuperAdminPassword)
+                && await users.CheckPasswordAsync(me, seed.Value.SuperAdminPassword!)
         };
 
         return Ok(ApiResponse<SuperAdminStatsResponse>.SuccessResponse(stats, "Global stats retrieved"));
@@ -500,6 +508,8 @@ public class SuperAdminStatsResponse
     public decimal MonthlyRevenue { get; set; }
     public List<SubscriptionPlanStat> SubscriptionsByPlan { get; set; } = new();
     public List<ClinicRevenueStat> TopClinicsByRevenue { get; set; } = new();
+    /// <summary>The super admin asking still uses a password anyone can know.</summary>
+    public bool PublicPassword { get; set; }
 }
 
 public class SubscriptionPlanStat

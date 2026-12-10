@@ -42,6 +42,7 @@ public class SuperAdminStatsResponse
     public decimal MonthlyRevenue { get; set; }
     public List<SubscriptionPlanStat> SubscriptionsByPlan { get; set; } = new();
     public List<ClinicRevenueStat> TopClinicsByRevenue { get; set; } = new();
+    public bool PublicPassword { get; set; }
 }
 
 public class SubscriptionPlanStat

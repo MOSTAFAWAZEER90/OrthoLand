@@ -219,9 +219,10 @@ public static class ApiHost
         var roleManager = services.GetRequiredService<Infrastructure.Identity.ApplicationRoleManager>();
         await roleManager.SeedRolesAsync();
         var seedOptions = app.Configuration.GetSection(SeedOptions.SectionName).Get<SeedOptions>() ?? new SeedOptions();
+        var live = !app.Environment.IsDevelopment();
+        if (live) await Infrastructure.Identity.SuperAdminAccount.UseConfiguredEmailAsync(userManager, seedOptions, app.Logger);
         await SeedData.SeedAsync(dbContext, userManager, roleManager, seedOptions);
-        if (!app.Environment.IsDevelopment())
-            await ReplacePublicSuperAdminPasswordAsync(userManager, seedOptions);
+        if (live) await Infrastructure.Identity.SuperAdminAccount.ReplacePublicPasswordAsync(userManager, seedOptions, app.Logger);
         if (seedOptions.DemoData)
         {
             if (!app.Environment.IsDevelopment())
@@ -240,36 +241,6 @@ public static class ApiHost
             }
             catch (Exception ex) { Log.Error(ex, "The demo clinics could not be added"); }
         }
-    }
-
-    /// <summary>
-    /// The first super admin was created with a password that was printed on the login page.
-    /// Seeding never changes an existing account, so: when the super admin still has one of
-    /// the public passwords and Seed:SuperAdminPassword holds a new, non-public one, switch to it.
-    /// </summary>
-    private static async Task ReplacePublicSuperAdminPasswordAsync(
-        Microsoft.AspNetCore.Identity.UserManager<Infrastructure.Identity.ApplicationIdentityUser> users, SeedOptions options)
-    {
-        var admin = await users.FindByEmailAsync(options.SuperAdminEmail);
-        if (admin is null) return;
-
-        var hasPublicPassword = false;
-        foreach (var known in new[] { "Admin@123", "Owner@123", "Doctor@123", "Patient@123", "Staff@123" })
-            if (await users.CheckPasswordAsync(admin, known)) { hasPublicPassword = true; break; }
-        if (!hasPublicPassword) return;
-
-        if (string.IsNullOrWhiteSpace(options.SuperAdminPassword) || Infrastructure.Identity.KnownPasswords.IsPublic(options.SuperAdminPassword))
-        {
-            Log.Error("The super admin still has a publicly known password and can't log in. Put a new strong password in Seed:SuperAdminPassword and restart.");
-            return;
-        }
-
-        var token = await users.GeneratePasswordResetTokenAsync(admin);
-        var result = await users.ResetPasswordAsync(admin, token, options.SuperAdminPassword);
-        if (result.Succeeded)
-            Log.Warning("The super admin's public password was replaced with Seed:SuperAdminPassword.");
-        else
-            Log.Error("Could not replace the super admin's public password: {Errors}", string.Join("; ", result.Errors.Select(e => e.Description)));
     }
 
     /// <summary>Browser protections on every answer: pages, API, css and images alike.</summary>
