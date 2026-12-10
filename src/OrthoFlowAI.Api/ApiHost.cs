@@ -111,7 +111,9 @@ public static class ApiHost
         builder.Services.AddSignalR(options =>
         {
             options.EnableDetailedErrors = builder.Environment.IsDevelopment();
-            options.KeepAliveInterval = TimeSpan.FromSeconds(30);
+            // Well under the 30 seconds after which a browser gives the server up: at 30, every page
+            // left alone for half a minute lost its connection and had to rejoin.
+            options.KeepAliveInterval = TimeSpan.FromSeconds(10);
             options.ClientTimeoutInterval = TimeSpan.FromSeconds(60);
         });
 

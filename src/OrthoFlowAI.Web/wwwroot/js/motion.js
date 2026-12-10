@@ -138,6 +138,7 @@
             this.gleamAt = this.form ? Infinity : 4.75;
             this.sparks.length = 0;
             this.build();
+            if (this.unit) this.paint(); // new teeth need their pictures (Watch again)
             if (still) {
                 this.time = 60;
                 this.formP = this.goal = 1;
