@@ -25,7 +25,7 @@ public class StaffController : ControllerBase
 
     private static readonly HashSet<string> StaffRoles = new(StringComparer.OrdinalIgnoreCase)
     {
-        nameof(UserRole.Receptionist), nameof(UserRole.Assistant),
+        nameof(UserRole.Doctor), nameof(UserRole.Receptionist), nameof(UserRole.Assistant),
     };
 
     public StaffController(IUnitOfWork unitOfWork, ILogger<StaffController> logger, IAuthService authService)
@@ -58,7 +58,24 @@ public class StaffController : ControllerBase
             Status = s.Status,
             HireDate = s.HireDate,
             Salary = showSalary ? s.Salary : null
-        }).OrderBy(s => s.FullName).ToList();
+        }).ToList();
+
+        // The owner and doctors who came without an employee record are part of the team too (nothing to edit: no Id).
+        if (status is null or StaffStatus.Active)
+        {
+            var listed = (await _unitOfWork.Staff.FindAsync(s => true)).Select(s => s.UserId).ToList();
+            var doctors = await _unitOfWork.Doctors.FindAsync(d => d.IsAcceptingPatients && !listed.Contains(d.UserId)
+                && (string.IsNullOrEmpty(search) || (d.User.FirstName + " " + d.User.LastName).Contains(search)), d => d.User);
+            items.AddRange(doctors.Where(d => d.User is not null).Select(d => new StaffResponse
+            {
+                UserId = d.UserId,
+                FullName = $"{d.User.FirstName} {d.User.LastName}".Trim(),
+                Role = d.User.Role,
+                Position = d.Specialty,
+                Status = StaffStatus.Active,
+            }));
+        }
+        items = items.OrderBy(s => s.Role).ThenBy(s => s.FullName).ToList();
 
         return Ok(ApiResponse<PagedResult<StaffResponse>>.SuccessResponse(new PagedResult<StaffResponse>
         {
@@ -106,7 +123,7 @@ public class StaffController : ControllerBase
 
             var role = string.IsNullOrWhiteSpace(request.Role) ? nameof(UserRole.Receptionist) : request.Role;
             if (!StaffRoles.Contains(role))
-                return BadRequest(ApiResponse.FailResponse("Role must be Receptionist or Assistant."));
+                return BadRequest(ApiResponse.FailResponse("Role must be Doctor, Receptionist or Assistant."));
 
             var registered = await _authService.RegisterAsync(new OrthoFlowAI.Infrastructure.Services.RegisterRequest
             {
@@ -150,6 +167,12 @@ public class StaffController : ControllerBase
         staff.CreatedBy = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         await _unitOfWork.Staff.AddAsync(staff);
+        // A doctor also needs a doctor's profile: appointments, patients and visits hang on it.
+        if (linkedUser.Role == UserRole.Doctor && !await _unitOfWork.Doctors.AnyAsync(d => d.UserId == linkedUser.Id))
+            await _unitOfWork.Doctors.AddAsync(new Doctor
+            {
+                ClinicId = clinicId, UserId = linkedUser.Id, Specialty = request.Position, IsAcceptingPatients = true, CreatedBy = staff.CreatedBy,
+            });
         await _unitOfWork.CommitAsync();
 
         return CreatedAtAction(nameof(GetById), new { id = staff.Id }, ApiResponse<Staff>.SuccessResponse(staff, "Staff created"));
@@ -171,6 +194,7 @@ public class StaffController : ControllerBase
         staff.UpdatedBy = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         _unitOfWork.Staff.Update(staff);
+        if (request.Status.HasValue) await SetDoctorWorkingAsync(staff.UserId, request.Status.Value is StaffStatus.Active or StaffStatus.OnLeave);
         await _unitOfWork.CommitAsync();
         // Someone who left (or is suspended) must not keep a working login.
         if (request.Status.HasValue && staff.UserId != User.FindFirstValue(ClaimTypes.NameIdentifier))
@@ -187,9 +211,20 @@ public class StaffController : ControllerBase
 
         staff.IsDeleted = true;
         _unitOfWork.Staff.Update(staff);
+        await SetDoctorWorkingAsync(staff.UserId, false);
         await _unitOfWork.CommitAsync();
         if (staff.UserId != User.FindFirstValue(ClaimTypes.NameIdentifier))
             await _authService.DeactivateUserAsync(staff.UserId);
         return Ok(ApiResponse.SuccessResponse("Staff removed"));
+    }
+
+    /// <summary>A doctor who left keeps their name on old visits, but no new patient or appointment can go to them.</summary>
+    private async Task SetDoctorWorkingAsync(string userId, bool working)
+    {
+        foreach (var doctor in await _unitOfWork.Doctors.FindAsync(d => d.UserId == userId && d.IsAcceptingPatients != working))
+        {
+            doctor.IsAcceptingPatients = working;
+            _unitOfWork.Doctors.Update(doctor);
+        }
     }
 }

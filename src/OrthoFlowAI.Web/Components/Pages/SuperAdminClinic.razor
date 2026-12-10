@@ -1,0 +1,191 @@
+@page "/super-admin/clinics/{Id}"
+@attribute [Authorize(Roles = "SuperAdmin")]
+@inject IApiService ApiService
+@inject IDialogService DialogService
+@using OrthoFlowAI.Infrastructure.Services
+@using OrthoFlowAI.Web.Models
+
+<PageTitle>@(_clinic?.Name ?? L["Clinic"]) - OrthoFlowAI</PageTitle>
+
+<MudLink Href="/super-admin" Style="font-weight:600;display:inline-flex;align-items:center;gap:0.25rem;margin-bottom:0.75rem;">
+    <MudIcon Icon="@(L.IsArabic ? Icons.Material.Filled.ArrowForward : Icons.Material.Filled.ArrowBack)" Size="Size.Small" /> @L["All clinics"]
+</MudLink>
+
+@if (_loading)
+{
+    <LoadingSpinner />
+}
+else if (_clinic is null || _inside is null)
+{
+    <MudAlert Severity="Severity.Warning">@L["This clinic couldn't be opened."]</MudAlert>
+}
+else
+{
+    var bill = _inside.Billing;
+    <div class="fade-in sa-page">
+        <MudCard Class="content-card">
+            <div class="sa-hero">
+                <MudAvatar Style="width:64px;height:64px;font-size:1.5rem;background:var(--accent-gradient);color:white;font-weight:700;">@_clinic.Name.FirstOrDefault(char.IsLetter)</MudAvatar>
+                <div class="sa-grow">
+                    <MudText Typo="Typo.h5" Style="font-weight:800;">@_clinic.Name</MudText>
+                    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;margin-top:0.35rem;color:var(--text-secondary);font-size:0.9rem;">
+                        <span class="bill-chip @BillingView.Css(bill.State)"><MudIcon Icon="@BillingView.Icon(bill.State)" Size="Size.Small" /> @BillingView.Text(L, bill.State)</span>
+                        <span>@BillingView.Until(L, bill)</span>
+                        <span>@L["Last used"]: @ActivityView.Ago(L, _inside.LastSeenAt)</span>
+                    </div>
+                </div>
+                <ClinicMoneyActions ClinicId="@Id" ClinicName="@_clinic.Name" State="@bill.State" MonthlyPrice="@bill.MonthlyPrice" OnChanged="LoadAsync" />
+            </div>
+        </MudCard>
+
+        @if (_inside.DemoPassword is { } password)
+        {
+            <MudCard Class="content-card">
+                <div class="card-header">
+                    <div>
+                        <MudText Typo="Typo.h6" Style="font-weight:700;">@L["See it from the inside"]</MudText>
+                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@L["A demo clinic: open the sign-in page in a private window and enter as any of its people."]</MudText>
+                    </div>
+                </div>
+                <div class="demo-logins">
+                    @foreach (var p in _inside.DemoLogins)
+                    {
+                        <div><b>@RoleText(p.Role)</b><span>@p.Name</span><code dir="ltr">@p.Email</code></div>
+                    }
+                    <div class="demo-pass"><b>@L["Password for all of them"]</b><code dir="ltr">@password</code></div>
+                </div>
+            </MudCard>
+        }
+
+        <div class="sa-stats">
+            <StatCard Icon="@Icons.Material.Filled.CalendarMonth" Color="info" Value="@_inside.Today.Sum(t => t.Count).ToString("N0")" Label="@L["Today's Appointments"]"
+                      Note="@L.Format("{0} this month", _inside.AppointmentsThisMonth)" />
+            <StatCard Icon="@Icons.Material.Filled.Payments" Color="success" Value="@($"{_inside.MoneyThisMonth:N0} {L["EGP"]}")" Label="@L["Collected this month"]"
+                      Note="@L.Format("{0:N0} EGP today", _inside.MoneyToday)" />
+            <StatCard Icon="@Icons.Material.Filled.People" Color="primary" Value="@_clinic.Stats.TotalPatients.ToString("N0")" Label="@L["Patients"]"
+                      Note="@L.Format("{0} new this month", _inside.NewPatientsThisMonth)" />
+            <StatCard Icon="@Icons.Material.Filled.RequestQuote" Color="warning" Value="@($"{_clinic.Stats.OutstandingBalance:N0} {L["EGP"]}")" Label="@L["Patients still owe"]" />
+        </div>
+
+        <div class="sa-two">
+            <MudCard Class="content-card">
+                <div class="card-header"><MudText Typo="Typo.h6" Style="font-weight:700;">@L["What's happening"]</MudText></div>
+                <div style="padding:0 1.5rem 1.5rem;"><ClinicActivityFeed Query="@($"&clinicId={Uri.EscapeDataString(Id)}")" PageSize="12" ShowClinic="false" /></div>
+            </MudCard>
+
+            <div class="sa-page">
+                <MudCard Class="content-card">
+                    <div class="card-header"><MudText Typo="Typo.h6" Style="font-weight:700;">@L["Today at the clinic"]</MudText></div>
+                    <div class="sa-list">
+                        @if (_inside.Today.Count == 0)
+                        {
+                            <MudText Typo="Typo.body2" Style="color:var(--text-secondary);padding:1rem 0;">@L["No appointments today."]</MudText>
+                        }
+                        @foreach (var t in _inside.Today)
+                        {
+                            <div class="sa-alert"><span class="sa-grow">@L.Of(t.Status)</span><b>@t.Count</b></div>
+                        }
+                    </div>
+                </MudCard>
+
+                <MudCard Class="content-card">
+                    <div class="card-header"><MudText Typo="Typo.h6" Style="font-weight:700;">@L["The team"]</MudText></div>
+                    <div class="sa-list">
+                        @foreach (var p in _inside.Team)
+                        {
+                            <div class="sa-alert">
+                                <MudAvatar Size="Size.Small" Style="background:var(--accent-gradient);color:white;font-weight:600;">@p.Name.FirstOrDefault()</MudAvatar>
+                                <div class="sa-grow">
+                                    <b>@p.Name</b>
+                                    <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@RoleText(p.Role)@(p.IsActive ? "" : $" ({L["stopped"]})")</MudText>
+                                </div>
+                                <MudText Typo="Typo.caption" Style="color:var(--text-secondary);">@ActivityView.Ago(L, p.LastSeenAt)</MudText>
+                            </div>
+                        }
+                        <div class="sa-alert"><span class="sa-grow">@L["Patients with a login"]</span><b>@_inside.PatientAccounts</b></div>
+                    </div>
+                </MudCard>
+
+                <MudCard Class="content-card">
+                    <div class="card-header"><MudText Typo="Typo.h6" Style="font-weight:700;">@L["Subscription payments"]</MudText></div>
+                    <div class="sa-list"><SubscriptionPaymentRows Payments="_inside.Payments" ShowClinic="false" /></div>
+                </MudCard>
+
+                <MudCard Class="content-card">
+                    <div class="card-header">
+                        <MudText Typo="Typo.h6" Style="font-weight:700;">@L["Contact Information"]</MudText>
+                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit" OnClick="EditAsync">@L["Edit"]</MudButton>
+                    </div>
+                    <div class="sa-list">
+                        @foreach (var (label, value, ltr) in Contact())
+                        {
+                            <div class="sa-alert"><span class="sa-grow" style="color:var(--text-secondary);">@label</span><b dir="@(ltr ? "ltr" : null)" style="overflow-wrap:anywhere;">@value</b></div>
+                        }
+                    </div>
+                </MudCard>
+            </div>
+        </div>
+
+        <div class="sa-halves">
+            <MudCard Class="content-card">
+                <div class="card-header"><MudText Typo="Typo.h6" Style="font-weight:700;">@L["What the clinic collected"]</MudText></div>
+                <div style="padding:1rem;"><RevenueChartComponent SeriesName="@L["EGP"]" Data="_money" /></div>
+            </MudCard>
+            <MudCard Class="content-card">
+                <div class="card-header"><MudText Typo="Typo.h6" Style="font-weight:700;">@L["Appointments"]</MudText></div>
+                <div style="padding:1rem;"><RevenueChartComponent SeriesName="@L["Appointments"]" Data="_appointments" /></div>
+            </MudCard>
+        </div>
+
+        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@L["Patients' names and files belong to the clinic, so they don't appear here."]</MudText>
+    </div>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+
+    private ClinicDetailResponse? _clinic;
+    private ClinicInside? _inside;
+    private List<ChartPoint> _money = new(), _appointments = new();
+    private bool _loading = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        await LoadAsync();
+        var charts = (await ApiService.GetAsync<ApiResponse<SystemCharts>>($"api/super-admin/charts?clinicId={Uri.EscapeDataString(Id)}"))?.Data;
+        _money = Points(charts?.Money);
+        _appointments = Points(charts?.Appointments);
+        _loading = false;
+    }
+
+    private async Task LoadAsync()
+    {
+        var id = Uri.EscapeDataString(Id);
+        _clinic = (await ApiService.GetAsync<ApiResponse<ClinicDetailResponse>>($"api/super-admin/clinics/{id}"))?.Data ?? _clinic;
+        _inside = (await ApiService.GetAsync<ApiResponse<ClinicInside>>($"api/super-admin/clinics/{id}/inside"))?.Data ?? _inside;
+    }
+
+    private static List<ChartPoint> Points(List<MonthValue>? months) =>
+        months?.Select(m => new ChartPoint { Month = m.Month, Value = m.Value }).ToList() ?? new();
+
+    private string RoleText(string role) => role == nameof(UserRole.ClinicOwner) ? L["Clinic Owner"] : L.Of(role);
+
+    private IEnumerable<(string Label, string Value, bool Ltr)> Contact()
+    {
+        (string Label, string? Value, bool Ltr)[] all =
+        [
+            (L["Phone"], _clinic!.Phone, true), (L["Email"], _clinic.Email, true),
+            (L["Address"], string.Join(L.Comma, new[] { _clinic.Address, _clinic.City }.Where(x => !string.IsNullOrWhiteSpace(x))), false),
+            (L["Plan"], L.Of(_inside!.Billing.Plan), false), (L["Joined on"], _clinic.CreatedAt.ToString("dd/MM/yyyy"), false),
+        ];
+        return all.Where(x => !string.IsNullOrWhiteSpace(x.Value)).Select(x => (x.Label, x.Value!, x.Ltr));
+    }
+
+    private async Task EditAsync()
+    {
+        var dialog = await DialogService.ShowAsync<EditClinicDialog>(L["Edit Clinic"], new DialogParameters<EditClinicDialog> { { x => x.Clinic, _clinic! } },
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
+        if (await dialog.Result is { Canceled: false }) await LoadAsync();
+    }
+}

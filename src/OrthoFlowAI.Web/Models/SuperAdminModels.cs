@@ -13,6 +13,7 @@ public class SuperAdminClinicFilterRequest
 public class ClinicSummaryResponse
 {
     public string Id { get; set; } = string.Empty;
+    public string? Kind { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? Logo { get; set; }
     public string? Email { get; set; }
@@ -80,6 +81,17 @@ public class ClinicDetailResponse
     public bool IsActive { get; set; }
     public DateTime CreatedAt { get; set; }
     public ClinicStats Stats { get; set; } = new();
+}
+
+/// <summary>What the site owner edits of a clinic; anything left out stays as it is.</summary>
+public class ClinicEditRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public string Phone { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string City { get; set; } = string.Empty;
+    public string Address { get; set; } = string.Empty;
+    public string? SubscriptionPlan { get; set; }
 }
 
 public record DemoAccount(string Clinic, string Role, string Name, string Email);

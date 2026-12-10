@@ -1,0 +1,51 @@
+@inject IApiService ApiService
+@inject ISnackbar Snackbar
+
+@* A clinic that can't pay yet keeps working for some more days. *@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6" Style="font-weight:700;">@L["Give more days to pay"]</MudText>
+        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@ClinicName</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Style="margin-bottom:1rem;">@L["The clinic keeps working for these days, then stops by itself if it doesn't pay."]</MudText>
+        <div class="pick-row">
+            @foreach (var d in new[] { 5, 10, 15, 30 })
+            {
+                <button type="button" class="pick @(d == _days ? "on" : "")" aria-pressed="@(d == _days ? "true" : "false")" @onclick="() => _days = d">@L.Format("{0} days", d)</button>
+            }
+        </div>
+        <MudText Typo="Typo.caption" Style="color:var(--text-secondary);display:block;margin-top:1rem;">
+            @L["When it pays, the month counts from the day the payment was due."]
+        </MudText>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Style="margin-top:1rem;">@_error</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()" Variant="Variant.Text">@L["Cancel"]</MudButton>
+        <MudButton OnClick="SaveAsync" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" StartIcon="@Icons.Material.Filled.MoreTime">@L["Give the days"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public string ClinicId { get; set; } = "";
+    [Parameter] public string ClinicName { get; set; } = "";
+
+    private int _days = 10;
+    private bool _saving;
+    private string? _error;
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        _error = null;
+        var end = await ApiService.PostAsync<DateTime>($"api/super-admin/clinics/{ClinicId}/grace", new GraceRequest { Days = _days });
+        _saving = false;
+        if (end == default) { _error = L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."]; return; }
+        Snackbar.Add(L.Format("{0} can work until {1}.", ClinicName, end.ToString("dd/MM/yyyy")), Severity.Success);
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

@@ -7,17 +7,24 @@
 
 <PageTitle>@L["Create your practice account"] - OrthoFlowAI</PageTitle>
 
-@* A doctor opens their own practice: a private clinic only they (and the staff and
-   patients they add) can enter, with a free trial. *@
-<AuthCard Title="@L["Create your practice account"]" Wide="true" Shake="_failures"
+@* A new private clinic that only its owner, and the people they add, can enter, with a free trial.
+   First the question (clinic or doctor alone), then the form for that answer. *@
+<AuthCard Title="@Title" Wide="true" Shake="_failures"
           Subtitle="@L.Format("Free for {0} days. Your patients' files are private to your practice.", TrialDays)">
     <ChildContent>
+    @if (_model.Kind is null)
+    {
+        <KindChoice />
+    }
+    else
+    {
     <EditForm Model="_model" OnValidSubmit="HandleSignUp" FormName="SignUpForm">
         <DataAnnotationsValidator />
         <div class="signup-grid">
             <MudTextField @bind-Value="_model.FirstName" For="@(() => _model.FirstName)" Label="@L["First name"]" Variant="Variant.Outlined" Required="true" />
             <MudTextField @bind-Value="_model.LastName" For="@(() => _model.LastName)" Label="@L["Last name"]" Variant="Variant.Outlined" Required="true" />
-            <MudTextField @bind-Value="_model.ClinicName" Label="@L["Clinic name"]" Placeholder="@L["Optional"]" Variant="Variant.Outlined" Class="signup-wide" />
+            <MudTextField @bind-Value="_model.ClinicName" Label="@L["Clinic name"]" Placeholder="@(IsClinic ? "" : L["Optional"])" Variant="Variant.Outlined" Class="signup-wide"
+                          Required="IsClinic" RequiredError="@L["Enter the clinic's name."]" />
             <MudTextField @bind-Value="_model.Phone" Label="@L["Phone"]" Variant="Variant.Outlined" InputType="InputType.Telephone" />
             <MudTextField @bind-Value="_model.City" Label="@L["City"]" Variant="Variant.Outlined" />
             <MudTextField @bind-Value="_model.Email" For="@(() => _model.Email)" Label="@L["Email address"]" Variant="Variant.Outlined" InputType="InputType.Email" Required="true" Class="signup-wide" />
@@ -44,6 +51,10 @@
             }
         </MudButton>
     </EditForm>
+    <div style="text-align:center;margin-top:1rem;">
+        <MudLink Href="@(IsClinic ? "/register?as=solo" : "/register?as=clinic")" Typo="Typo.body2" Style="font-weight:600;">@(IsClinic ? L["I'm a doctor working alone"] : L["I have a clinic with several doctors"])</MudLink>
+    </div>
+    }
     </ChildContent>
     <Footer>
         <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">
@@ -67,6 +78,20 @@
 @code {
     private const int TrialDays = 14; // the API's trial length (AuthService.TrialDays)
     private readonly RegisterRequest _model = new();
+
+    /// <summary>The answer to the first question: "clinic" or "solo".</summary>
+    [SupplyParameterFromQuery(Name = "as")] private string? As { get; set; }
+
+    private bool IsClinic => _model.Kind == ClinicKinds.Clinic;
+
+    private string Title => _model.Kind is null ? L["Who are you?"] : IsClinic ? L["Open your clinic's account"] : L["Open your account, doctor"];
+
+    protected override void OnParametersSet() => _model.Kind = As?.ToLowerInvariant() switch
+    {
+        "clinic" => ClinicKinds.Clinic,
+        "solo" => ClinicKinds.Solo,
+        _ => null,
+    };
     private bool _isLoading;
     private bool _showPassword;
     private int _failures;

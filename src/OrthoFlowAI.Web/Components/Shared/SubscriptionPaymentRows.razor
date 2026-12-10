@@ -1,0 +1,31 @@
+@* What clinics paid the site owner, newest first. *@
+@if (Payments.Count == 0)
+{
+    <MudText Typo="Typo.body2" Style="color:var(--text-secondary);text-align:center;padding:1.5rem;">@L["No payments yet. Press Record a payment when a clinic pays."]</MudText>
+}
+@foreach (var p in Payments)
+{
+    <div class="sa-alert" @key="p.Id">
+        <div class="sa-grow">
+            @if (ShowClinic)
+            {
+                <MudLink Href="@($"/super-admin/clinics/{p.ClinicId}")" Style="font-weight:700;">@p.ClinicName</MudLink>
+            }
+            <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">
+                @p.CreatedAt.ToString("dd/MM/yyyy")@(L.Comma)@SubscriptionView.MonthsText(L, p.Months)@(string.IsNullOrEmpty(p.PaidWith) ? "" : L.Comma + BillingView.PaidWith(L, p.PaidWith))
+            </MudText>
+        </div>
+        <div style="text-align:end;">
+            <MudText Typo="Typo.body2" Style="font-weight:700;">@p.Amount.ToString("N0") @L.Of(p.Currency)</MudText>
+            @if (p.Status != "Paid")
+            {
+                <MudText Typo="Typo.caption" Style="color:var(--text-secondary);">@L.Of(p.Status)</MudText>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public List<SubscriptionPaymentInfo> Payments { get; set; } = new();
+    [Parameter] public bool ShowClinic { get; set; } = true;
+}

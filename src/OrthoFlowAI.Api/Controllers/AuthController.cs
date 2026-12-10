@@ -57,6 +57,7 @@ public class AuthController : ControllerBase
             LastName = request.LastName,
             Phone = request.Phone,
             ClinicName = request.ClinicName,
+            Kind = request.Kind,
             City = request.City
         });
 

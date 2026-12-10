@@ -19,6 +19,14 @@ public static class SubscriptionRules
         _ => false,
     };
 
+    /// <summary>What each plan allows; -1 = unlimited.</summary>
+    public static (int Patients, int Staff, int Branches) LimitsOf(SubscriptionPlan plan) => plan switch
+    {
+        SubscriptionPlan.Professional => (1000, 10, 5),
+        SubscriptionPlan.Enterprise => (-1, -1, -1),
+        _ => (300, 2, 1),
+    };
+
     /// <summary>Whole days until the end date (negative once it has passed); null without an end date.</summary>
     public static int? DaysLeft(DateTime? endDate, DateTime now) =>
         endDate is { } end ? (int)Math.Ceiling((end - now).TotalDays) : null;

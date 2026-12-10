@@ -1,0 +1,53 @@
+@using OrthoFlowAI.Web.Models
+@inject IApiService ApiService
+@inject ISnackbar Snackbar
+
+@* The clinic's contact details and plan. Payments and stopping have their own buttons. *@
+<MudDialog>
+    <TitleContent><MudText Typo="Typo.h6" Style="font-weight:700;">@L["Edit Clinic"]</MudText></TitleContent>
+    <DialogContent>
+        <MudTextField @bind-Value="_edit.Name" Label="@L["Clinic name"]" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudTextField @bind-Value="_edit.Phone" Label="@L["Phone"]" InputType="InputType.Telephone" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudTextField @bind-Value="_edit.Email" Label="@L["Email"]" InputType="InputType.Email" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudTextField @bind-Value="_edit.City" Label="@L["City"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudTextField @bind-Value="_edit.Address" Label="@L["Address"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudSelect T="string" @bind-Value="_edit.SubscriptionPlan" Label="@L["Subscription Plan"]" Variant="Variant.Outlined" Margin="Margin.Dense">
+            @foreach (var plan in Enum.GetNames<SubscriptionPlan>())
+            {
+                <MudSelectItem T="string" Value="@plan">@L.Of(plan)</MudSelectItem>
+            }
+        </MudSelect>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="() => MudDialog.Cancel()">@L["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="@(_saving || string.IsNullOrWhiteSpace(_edit.Name))">@L["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public ClinicDetailResponse Clinic { get; set; } = new();
+
+    private ClinicEditRequest _edit = new();
+    private bool _saving;
+
+    protected override void OnInitialized() => _edit = new ClinicEditRequest
+    {
+        Name = Clinic.Name, Phone = Clinic.Phone ?? "", Email = Clinic.Email ?? "", City = Clinic.City ?? "", Address = Clinic.Address ?? "",
+        SubscriptionPlan = Clinic.SubscriptionPlan,
+    };
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        var result = await ApiService.PutAsync<ApiResponse<ClinicSummaryResponse>>($"api/super-admin/clinics/{Clinic.Id}", _edit);
+        _saving = false;
+        if (result?.Success != true)
+        {
+            Snackbar.Add(L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."], Severity.Error);
+            return;
+        }
+        Snackbar.Add(L["Clinic updated"], Severity.Success);
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

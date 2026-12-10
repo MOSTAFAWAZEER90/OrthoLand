@@ -128,7 +128,7 @@ public class AuthService : IAuthService
                       || await _db.Staff.IgnoreQueryFilters().AnyAsync(s => s.UserId == old.Id && s.IsDeleted);
         var inUse = await _db.Patients.IgnoreQueryFilters().AnyAsync(p => p.UserId == old.Id && !p.IsDeleted)
                     || await _db.Staff.IgnoreQueryFilters().AnyAsync(s => s.UserId == old.Id && !s.IsDeleted)
-                    || await _db.Doctors.IgnoreQueryFilters().AnyAsync(d => d.UserId == old.Id && !d.IsDeleted);
+                    || await _db.Doctors.IgnoreQueryFilters().AnyAsync(d => d.UserId == old.Id && !d.IsDeleted && d.IsAcceptingPatients);
         if (!deleted || inUse) return false;
 
         old.Email = old.UserName = $"{FreedEmailPrefix}{old.Id}@deleted.invalid";
@@ -149,6 +149,13 @@ public class AuthService : IAuthService
         var email = request.Email?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(request.FirstName) || string.IsNullOrWhiteSpace(request.Password))
             return ApiResponse<AuthResult>.FailResponse("Name, email and password are required.");
+
+        // A clinic starts on the plan for a team, so its other doctors can be added during the trial.
+        var kind = request.Kind == ClinicKinds.Clinic ? ClinicKinds.Clinic : ClinicKinds.Solo;
+        if (kind == ClinicKinds.Clinic && string.IsNullOrWhiteSpace(request.ClinicName))
+            return ApiResponse<AuthResult>.FailResponse("Enter the clinic's name.");
+        var plan = kind == ClinicKinds.Clinic ? SubscriptionPlan.Professional : SubscriptionPlan.Starter;
+        var limits = SubscriptionRules.LimitsOf(plan);
 
         // A double click on "create my account" must not open two clinics.
         using var turn = await OneAtATimeFor(email);
@@ -179,9 +186,10 @@ public class AuthService : IAuthService
             Language = "Arabic",
             PrimaryColor = "#0e7490",
             SecondaryColor = "#14b8a6",
-            SubscriptionPlan = nameof(SubscriptionPlan.Starter),
+            SubscriptionPlan = plan.ToString(),
             SubscriptionStatus = nameof(SubscriptionStatus.Trial),
             IsActive = true,
+            Kind = kind,
             CreatedAt = now,
             CreatedBy = "self-signup"
         };
@@ -191,16 +199,16 @@ public class AuthService : IAuthService
         _db.Subscriptions.Add(new Subscription
         {
             ClinicId = clinic.Id,
-            Plan = SubscriptionPlan.Starter,
+            Plan = plan,
             Status = SubscriptionStatus.Trial,
             BillingPeriod = BillingPeriod.Monthly,
-            Amount = 99,
+            Amount = plan == SubscriptionPlan.Professional ? 299 : 99,
             StartDate = now,
             TrialEndsAt = now.AddDays(TrialDays),
             EndDate = now.AddDays(TrialDays),
-            MaxPatients = 300,
-            MaxStaff = 2,
-            MaxBranches = 1,
+            MaxPatients = limits.Patients,
+            MaxStaff = limits.Staff,
+            MaxBranches = limits.Branches,
             CreatedAt = now,
             CreatedBy = "self-signup"
         });

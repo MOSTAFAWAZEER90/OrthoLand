@@ -18,12 +18,15 @@
         
         <div style="text-align:center;margin-bottom:2rem;">
             <div style="display:flex;align-items:baseline;justify-content:center;gap:0.25rem;">
-                <MudText Typo="Typo.h2" Style="font-weight:800;color:var(--text-primary);"><span dir="ltr">$@Plan.PriceMonthly</span></MudText>
+                <MudText Typo="Typo.h2" Style="font-weight:800;color:var(--text-primary);">@if (Plan.InPounds) { @($"{Plan.PriceMonthly:N0} {L["EGP"]}") } else { <span dir="ltr">$@Plan.PriceMonthly</span> }</MudText>
                 <MudText Typo="Typo.body1" Style="color:var(--text-tertiary);">@L["/month"]</MudText>
             </div>
-            <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);margin-top:0.25rem;">
-                @L.Format("Or ${0}/year (save ${1})", Plan.PriceYearly, Plan.PriceMonthly * 12 - Plan.PriceYearly)
-            </MudText>
+            @if (Saved > 0)
+            {
+                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);margin-top:0.25rem;">
+                    @(Plan.InPounds ? L.Format("Or {0:N0} EGP/year (save {1:N0} EGP)", Plan.PriceYearly, Saved) : L.Format("Or ${0}/year (save ${1})", Plan.PriceYearly, Saved))
+                </MudText>
+            }
         </div>
         
         <MudDivider Style="margin:1.5rem 0;" />
@@ -40,7 +43,7 @@
         
         <MudButton Variant="@(Plan.IsPopular ? Variant.Filled : Variant.Outlined)" FullWidth="true" Size="Size.Large" 
                    Style="@(Plan.IsPopular ? "background:var(--accent-gradient);color:white;" : "border-color:var(--primary);color:var(--primary);")"
-                   OnClick="@(() => Navigation.NavigateTo("/register"))">
+                   OnClick="@(() => Navigation.NavigateTo($"/register?as={Plan.SignUpAs}"))">
             @(Plan.IsPopular ? L["Start Free Trial"] : L["Choose Plan"])
         </MudButton>
     </MudCardContent>
@@ -48,4 +51,6 @@
 
 @code {
     [Parameter] public PricingPlan Plan { get; set; } = default!;
+
+    private decimal Saved => Plan.PriceMonthly * 12 - Plan.PriceYearly;
 }

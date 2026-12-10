@@ -1,0 +1,81 @@
+@inject IApiService ApiService
+@implements IDisposable
+
+@* What people do in the clinics, for the site owner. New rows come in by themselves every minute. *@
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_failed)
+{
+    <MudAlert Severity="Severity.Warning">@L["Couldn't load the activity log. Try again."]</MudAlert>
+}
+else
+{
+    <ActivityList Items="_items" ShowClinic="ShowClinic" />
+    @if (More && _items.Count < _total)
+    {
+        <div style="text-align:center;margin-top:1rem;">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="ShowMore">@L["Show more"]</MudButton>
+        </div>
+    }
+}
+
+@code {
+    /// <summary>Extra filters, each starting with "&amp;".</summary>
+    [Parameter] public string Query { get; set; } = "";
+    [Parameter] public int PageSize { get; set; } = 10;
+    [Parameter] public bool ShowClinic { get; set; } = true;
+    [Parameter] public bool More { get; set; } = true;
+
+    private readonly CancellationTokenSource _gone = new();
+    private List<ActivityLogEntry> _items = new();
+    private int _total, _size;
+    private bool _loading = true, _failed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _size = PageSize;
+        await LoadAsync();
+        _ = FollowAsync();
+    }
+
+    private async Task FollowAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_gone.Token))
+                await InvokeAsync(async () => { await LoadAsync(); StateHasChanged(); });
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException) { }
+    }
+
+    private async Task ShowMore()
+    {
+        _size = Math.Min(100, _size + PageSize);
+        var page = _items.Count >= 100 ? _items.Count / 100 + 1 : 1;
+        if (page == 1) await LoadAsync();
+        else if (await GetAsync(page, 100) is { } next) _items.AddRange(next.Items);
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_items.Count > 100) return; // reading far back: don't pull the list from under the reader
+        var page = await GetAsync(1, _size);
+        _loading = false;
+        _failed = page is null && _items.Count == 0;
+        if (page is null) return;
+        _items = page.Items;
+        _total = page.Total;
+    }
+
+    private async Task<ActivityLogPage?> GetAsync(int page, int size) =>
+        (await ApiService.GetAsync<ApiResponse<ActivityLogPage>>($"api/super-admin/activity?page={page}&pageSize={size}{Query}"))?.Data;
+
+    public void Dispose()
+    {
+        _gone.Cancel();
+        _gone.Dispose();
+    }
+}

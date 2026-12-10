@@ -47,6 +47,10 @@ public static class AuditRecorder
     private static bool Ignored(string field) =>
         Noise.Contains(field) || field.EndsWith("Sent", StringComparison.Ordinal) || field.EndsWith("SentAt", StringComparison.Ordinal);
 
+    /// <summary>The clinic's first code is made by itself when somebody opens the page: nobody changed anything.</summary>
+    private static bool MadeByItself(PropertyEntry p) =>
+        p.Metadata.Name == nameof(Clinic.ShareCode) && p.OriginalValue is null && p.CurrentValue is not null;
+
     private static readonly string[] SecretWords = ["password", "token", "secret", "hash", "encrypted", "apikey", "key"];
 
     public static bool IsSecret(string field) =>
@@ -86,7 +90,7 @@ public static class AuditRecorder
                 if (after.Count == 0)
                 {
                     // Only bookkeeping changed (e.g. UpdatedAt): nothing to tell.
-                    if (!entry.Properties.Any(p => p.IsModified && !Ignored(p.Metadata.Name))) continue;
+                    if (!entry.Properties.Any(p => p.IsModified && !Ignored(p.Metadata.Name) && !MadeByItself(p))) continue;
                     // Saved without old values to compare (a detached entity): still say who saved it.
                     before = after = null;
                 }
@@ -118,7 +122,7 @@ public static class AuditRecorder
         foreach (var p in entry.Properties)
         {
             var name = p.Metadata.Name;
-            if (!p.IsModified || Ignored(name) || p.Metadata.IsShadowProperty()) continue;
+            if (!p.IsModified || Ignored(name) || MadeByItself(p) || p.Metadata.IsShadowProperty()) continue;
             if (Equals(p.OriginalValue, p.CurrentValue)) continue; // Update() marks every column modified
             if (IsSecret(name)) { before[name] = null; after[name] = null; continue; }
 

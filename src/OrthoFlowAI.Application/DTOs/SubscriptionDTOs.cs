@@ -74,6 +74,21 @@ public class MySubscriptionInfo
 public class RenewSubscriptionRequest
 {
     public int Months { get; set; } = 1;
+    /// <summary>What the clinic paid, in pounds. Left out, the months are added without a payment.</summary>
+    public decimal? Amount { get; set; }
+    /// <summary>One of <see cref="PaidWithWays"/>.</summary>
+    public string? PaidWith { get; set; }
+}
+
+/// <summary>How a clinic paid the site owner by hand.</summary>
+public static class PaidWithWays
+{
+    public static readonly string[] All = ["Cash", "InstaPay", "Wallet", "BankTransfer"];
+}
+
+public class GraceRequest
+{
+    public int Days { get; set; } = 10;
 }
 
 

@@ -24,6 +24,7 @@ public sealed class PatientAccessFilter : IAuthorizationFilter
     private static readonly HashSet<string> AllowedForSuperAdmin = new(StringComparer.OrdinalIgnoreCase)
     {
         "SuperAdminClinics",
+        "SuperAdminOverview",
         "Clinics",
         "Subscriptions",
         "Payments",

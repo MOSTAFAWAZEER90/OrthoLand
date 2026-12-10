@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -10,6 +11,7 @@ using OrthoFlowAI.Domain.Enums;
 using OrthoFlowAI.Domain.Interfaces;
 using OrthoFlowAI.Infrastructure.Data;
 using OrthoFlowAI.Infrastructure.Identity;
+using OrthoFlowAI.Infrastructure.Services;
 
 namespace OrthoFlowAI.Api.Controllers;
 
@@ -77,9 +79,10 @@ public class SuperAdminClinicsController : ControllerBase
                 SubscriptionPlan = c.SubscriptionPlan,
                 SubscriptionStatus = c.SubscriptionStatus,
                 IsActive = c.IsActive,
+                Kind = c.Kind,
                 CreatedAt = c.CreatedAt,
                 TotalPatients = _context.Patients.Count(p => p.ClinicId == c.Id && !p.IsDeleted),
-                TotalDoctors = _context.Doctors.Count(d => d.ClinicId == c.Id && !d.IsDeleted),
+                TotalDoctors = _context.Doctors.Count(d => d.ClinicId == c.Id && !d.IsDeleted && d.IsAcceptingPatients),
                 TotalBranches = _context.Branches.Count(b => b.ClinicId == c.Id && !b.IsDeleted),
                 TotalAppointments = _context.Appointments.Count(a => a.ClinicId == c.Id && !a.IsDeleted),
                 TotalRevenue = _context.Payments.Where(p => p.ClinicId == c.Id).Sum(p => p.Amount), // money received, part payments too
@@ -137,7 +140,7 @@ public class SuperAdminClinicsController : ControllerBase
             Stats = new ClinicStats
             {
                 TotalPatients = await _context.Patients.CountAsync(p => p.ClinicId == clinic.Id && !p.IsDeleted),
-                TotalDoctors = await _context.Doctors.CountAsync(d => d.ClinicId == clinic.Id && !d.IsDeleted),
+                TotalDoctors = await _context.Doctors.CountAsync(d => d.ClinicId == clinic.Id && !d.IsDeleted && d.IsAcceptingPatients),
                 TotalStaff = await _context.Staff.CountAsync(s => s.ClinicId == clinic.Id && !s.IsDeleted),
                 TotalBranches = await _context.Branches.CountAsync(b => b.ClinicId == clinic.Id && !b.IsDeleted),
                 TotalAppointments = await _context.Appointments.CountAsync(a => a.ClinicId == clinic.Id && !a.IsDeleted),
@@ -188,6 +191,7 @@ public class SuperAdminClinicsController : ControllerBase
         var planEnum = Enum.TryParse<SubscriptionPlan>(clinic.SubscriptionPlan, out var sp) ? sp : SubscriptionPlan.Starter;
         var statusEnum = Enum.TryParse<SubscriptionStatus>(clinic.SubscriptionStatus, out var ss) ? ss : SubscriptionStatus.Trial;
 
+        var limits = SubscriptionRules.LimitsOf(planEnum);
         var subscription = new Subscription
         {
             ClinicId = clinic.Id,
@@ -202,24 +206,9 @@ public class SuperAdminClinicsController : ControllerBase
             },
             StartDate = DateTime.UtcNow,
             EndDate = DateTime.UtcNow.AddDays(30),
-            MaxPatients = planEnum switch
-            {
-                SubscriptionPlan.Professional => 1000,
-                SubscriptionPlan.Enterprise => -1, // unlimited
-                _ => 300
-            },
-            MaxStaff = planEnum switch
-            {
-                SubscriptionPlan.Professional => 10,
-                SubscriptionPlan.Enterprise => -1,
-                _ => 2
-            },
-            MaxBranches = planEnum switch
-            {
-                SubscriptionPlan.Professional => 5,
-                SubscriptionPlan.Enterprise => -1,
-                _ => 1
-            },
+            MaxPatients = limits.Patients,
+            MaxStaff = limits.Staff,
+            MaxBranches = limits.Branches,
             FeaturesJson = System.Text.Json.JsonSerializer.Serialize(GetPlanFeatures(clinic.SubscriptionPlan ?? "Starter"))
         };
         subscription.CreatedBy = "super-admin";
@@ -259,7 +248,18 @@ public class SuperAdminClinicsController : ControllerBase
         if (request.WorkingDays != null) clinic.WorkingDays = request.WorkingDays;
         if (request.PrimaryColor != null) clinic.PrimaryColor = request.PrimaryColor;
         if (request.SecondaryColor != null) clinic.SecondaryColor = request.SecondaryColor;
-        if (request.SubscriptionPlan != null) clinic.SubscriptionPlan = request.SubscriptionPlan;
+        if (request.SubscriptionPlan != null && Enum.TryParse<SubscriptionPlan>(request.SubscriptionPlan, out var newPlan) && Enum.IsDefined(newPlan))
+        {
+            clinic.SubscriptionPlan = newPlan.ToString();
+            // The price and the limits are read from the subscription.
+            if ((await _unitOfWork.Subscriptions.FindAsync(x => x.ClinicId == clinic.Id && !x.IsDeleted)).OrderByDescending(x => x.EndDate).FirstOrDefault() is { } plan
+                && plan.Plan != newPlan)
+            {
+                plan.Plan = newPlan;
+                (plan.MaxPatients, plan.MaxStaff, plan.MaxBranches) = SubscriptionRules.LimitsOf(newPlan);
+                _unitOfWork.Subscriptions.Update(plan);
+            }
+        }
         if (request.SubscriptionStatus != null)
         {
             clinic.SubscriptionStatus = request.SubscriptionStatus;
@@ -305,12 +305,44 @@ public class SuperAdminClinicsController : ControllerBase
         var clinic = await _context.Clinics.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.Id == id && !c.IsDeleted);
         if (clinic is null)
             return NotFound(ApiResponse.FailResponse("Clinic not found"));
+        if (request.Amount is <= 0 or > 1_000_000)
+            return BadRequest(ApiResponse.FailResponse("Enter the amount that was paid."));
+        if (request.Amount is not null && !PaidWithWays.All.Contains(request.PaidWith))
+            return BadRequest(ApiResponse.FailResponse("Choose how the clinic paid."));
 
-        var end = await Infrastructure.Services.SubscriptionRenewal.RenewAsync(_context, clinic, request.Months, DateTime.UtcNow, "super-admin");
+        var now = DateTime.UtcNow;
+        var end = await SubscriptionRenewal.RenewAsync(_context, clinic, request.Months, now, "super-admin", request.Amount);
+        clinic.IsActive = true; // stopped for not paying, and now paid
+        if (request.Amount is { } amount)
+            _context.SubscriptionPayments.Add(new SubscriptionPayment
+            {
+                ClinicId = id, Plan = await SubscriptionRenewal.PlanOfAsync(_context, clinic), Months = request.Months,
+                AmountCents = (long)Math.Round(amount * 100m, MidpointRounding.AwayFromZero), Status = SubscriptionPaymentStatus.Paid,
+                Provider = "Manual", PaidWith = request.PaidWith, PaidAt = now, NewEndDate = end, CreatedAt = now,
+                RequestedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier),
+            });
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Clinic {ClinicId} renewed for {Months} month(s) until {End}", id, request.Months, end);
         return Ok(ApiResponse<DateTime>.SuccessResponse(end, "Subscription renewed"));
+    }
+
+    /// <summary>The clinic is late with its payment: lets it keep working for some more days.</summary>
+    [HttpPost("{id}/grace")]
+    [ProducesResponseType(typeof(ApiResponse<DateTime>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Grace(string id, [FromBody] GraceRequest request)
+    {
+        if (request.Days is < 1 or > 60)
+            return BadRequest(ApiResponse.FailResponse("Days must be between 1 and 60."));
+
+        var clinic = await _context.Clinics.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.Id == id && !c.IsDeleted);
+        if (clinic is null || await SubscriptionRenewal.GiveDaysAsync(_context, clinic, request.Days, DateTime.UtcNow, "super-admin") is not { } end)
+            return NotFound(ApiResponse.FailResponse("Clinic not found"));
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Clinic {ClinicId} got {Days} more days to pay, until {End}", id, request.Days, end);
+        return Ok(ApiResponse<DateTime>.SuccessResponse(end, "Days added"));
     }
 
     /// <summary>
@@ -364,7 +396,7 @@ public class SuperAdminClinicsController : ControllerBase
             TotalClinics = await _context.Clinics.CountAsync(c => !c.IsDeleted),
             ActiveClinics = await _context.Clinics.CountAsync(c => !c.IsDeleted && c.IsActive),
             TotalPatients = await _context.Patients.CountAsync(p => !p.IsDeleted),
-            TotalDoctors = await _context.Doctors.CountAsync(d => !d.IsDeleted),
+            TotalDoctors = await _context.Doctors.CountAsync(d => !d.IsDeleted && d.IsAcceptingPatients),
             TotalAppointments = await _context.Appointments.CountAsync(a => !a.IsDeleted),
             TotalRevenue = await _context.Payments.SumAsync(p => p.Amount),
             MonthlyRevenue = await _context.Payments
@@ -443,6 +475,8 @@ public class SuperAdminClinicFilterRequest
 public class ClinicSummaryResponse
 {
     public string Id { get; set; } = string.Empty;
+    /// <summary>See <see cref="ClinicKinds"/>.</summary>
+    public string? Kind { get; set; }
     public DateTime? SubscriptionEndDate { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? Logo { get; set; }

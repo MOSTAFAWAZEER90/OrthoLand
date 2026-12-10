@@ -75,6 +75,6 @@ public class PatientAccessFilterTests
             .Select(t => t.Name.Replace("Controller", ""))
             .Where(name => Run("SuperAdmin", name).Result is null)
             .Order();
-        Assert.Equal(["Auth", "Clinics", "Notifications", "Payments", "Subscriptions", "SuperAdminClinics"], open);
+        Assert.Equal(["Auth", "Clinics", "Notifications", "Payments", "Subscriptions", "SuperAdminClinics", "SuperAdminOverview"], open);
     }
 }

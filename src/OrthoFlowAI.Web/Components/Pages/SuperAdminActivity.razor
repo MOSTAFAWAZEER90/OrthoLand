@@ -1,0 +1,60 @@
+@page "/super-admin/activity"
+@attribute [Authorize(Roles = "SuperAdmin")]
+@inject IApiService ApiService
+@using OrthoFlowAI.Web.Models
+
+<PageTitle>@L["What's happening"] - OrthoFlowAI</PageTitle>
+
+<div class="page-header">
+    <div>
+        <MudText Typo="Typo.h4" Style="font-weight:800;">@L["What's happening in the clinics"]</MudText>
+        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-top:0.25rem;">@L["Who did what, in every clinic. Patients are never named here."]</MudText>
+    </div>
+</div>
+
+<MudPaper Elevation="0" Class="content-card" Style="padding:1.25rem;">
+    <div class="sa-filters">
+        <MudSelect T="string" Value="_clinicId" ValueChanged="@(v => Change(() => _clinicId = v))" Label="@L["Clinic"]" Variant="Variant.Outlined" Dense="true" Clearable="true">
+            @foreach (var c in _clinics)
+            {
+                <MudSelectItem Value="@c.Id">@c.Name</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="string" Value="_entity" ValueChanged="@(v => Change(() => _entity = v))" Label="@L["Record"]" Variant="Variant.Outlined" Dense="true" Clearable="true">
+            @foreach (var (key, noun) in ActivityView.Things)
+            {
+                <MudSelectItem Value="@key">@L[noun]</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSelect T="int" Value="_days" ValueChanged="@(v => Change(() => _days = v))" Label="@L["Period"]" Variant="Variant.Outlined" Dense="true">
+            <MudSelectItem Value="1">@L["Today"]</MudSelectItem>
+            <MudSelectItem Value="7">@L["Last 7 days"]</MudSelectItem>
+            <MudSelectItem Value="30">@L["Last 30 days"]</MudSelectItem>
+            <MudSelectItem Value="0">@L["All"]</MudSelectItem>
+        </MudSelect>
+    </div>
+    <ClinicActivityFeed @key="Query" Query="@Query" PageSize="30" ShowClinic="@(string.IsNullOrEmpty(_clinicId))" />
+</MudPaper>
+
+@code {
+    private List<ClinicSummaryResponse> _clinics = new();
+    private string? _clinicId, _entity;
+    private int _days = 7;
+
+    protected override async Task OnInitializedAsync() =>
+        _clinics = (await ApiService.GetAsync<ApiResponse<PagedResult<ClinicSummaryResponse>>>("api/super-admin/clinics?pageNumber=1&pageSize=500"))?.Data?.Items ?? new();
+
+    private void Change(Action set) => set();
+
+    private string Query
+    {
+        get
+        {
+            var q = "";
+            if (!string.IsNullOrEmpty(_clinicId)) q += $"&clinicId={Uri.EscapeDataString(_clinicId)}";
+            if (!string.IsNullOrEmpty(_entity)) q += $"&entityName={Uri.EscapeDataString(_entity)}";
+            if (_days > 0) q += $"&from={Uri.EscapeDataString(ClinicClock.ToUtc(ClinicClock.Today.AddDays(1 - _days)).ToString("o"))}";
+            return q;
+        }
+    }
+}

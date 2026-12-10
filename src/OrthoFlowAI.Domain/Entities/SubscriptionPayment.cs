@@ -9,7 +9,7 @@ public enum SubscriptionPaymentStatus
     Failed,
 }
 
-/// <summary>A clinic paying online to renew its subscription.</summary>
+/// <summary>A clinic paying for its subscription: online, or by hand and written down by the site owner (Provider "Manual").</summary>
 public class SubscriptionPayment : TenantEntity
 {
     public string Plan { get; set; } = string.Empty;

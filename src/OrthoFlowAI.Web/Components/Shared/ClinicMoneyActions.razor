@@ -1,0 +1,61 @@
+@inject IApiService ApiService
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+@* The three things the site owner does about a clinic's payment: record it, wait for it, or stop the clinic. *@
+<div class="money-actions">
+    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Payments" OnClick="PayAsync">@L["Record a payment"]</MudButton>
+    <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.MoreTime" OnClick="GraceAsync">@L["More days"]</MudButton>
+    @if (!AlertOnly)
+    {
+        @if (State == BillingStates.Stopped)
+        {
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success" StartIcon="@Icons.Material.Filled.PlayArrow" OnClick="() => SwitchAsync(true)">@L["Start"]</MudButton>
+        }
+        else
+        {
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error" StartIcon="@Icons.Material.Filled.Block" OnClick="() => SwitchAsync(false)">@L["Stop"]</MudButton>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public string ClinicId { get; set; } = "";
+    [Parameter] public string ClinicName { get; set; } = "";
+    [Parameter] public string State { get; set; } = "";
+    [Parameter] public decimal? MonthlyPrice { get; set; }
+    [Parameter] public bool AlertOnly { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private static readonly DialogOptions Small = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
+
+    private async Task PayAsync()
+    {
+        var dialog = await DialogService.ShowAsync<ClinicPaymentDialog>(L["Record a payment"], new DialogParameters<ClinicPaymentDialog>
+        {
+            { x => x.ClinicId, ClinicId }, { x => x.ClinicName, ClinicName }, { x => x.MonthlyPrice, MonthlyPrice },
+        }, Small);
+        if (await dialog.Result is { Canceled: false }) await OnChanged.InvokeAsync();
+    }
+
+    private async Task GraceAsync()
+    {
+        var dialog = await DialogService.ShowAsync<GiveDaysDialog>(L["Give more days to pay"], new DialogParameters<GiveDaysDialog>
+        {
+            { x => x.ClinicId, ClinicId }, { x => x.ClinicName, ClinicName },
+        }, Small);
+        if (await dialog.Result is { Canceled: false }) await OnChanged.InvokeAsync();
+    }
+
+    private async Task SwitchAsync(bool active)
+    {
+        if (!active && await DialogService.ShowMessageBoxAsync(L["Stop the clinic"],
+                L.Format("Nobody at {0} will be able to sign in until you start it again. Their data stays as it is.", ClinicName),
+                yesText: L["Stop"], cancelText: L["Cancel"]) != true) return;
+
+        var result = await ApiService.PostAsync<ApiResponse>($"api/super-admin/clinics/{ClinicId}/toggle-status?active={active}", new { });
+        if (result?.Success == true) Snackbar.Add(active ? L["Clinic activated"] : L["Clinic deactivated"], Severity.Success);
+        else Snackbar.Add(L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."], Severity.Error);
+        await OnChanged.InvokeAsync();
+    }
+}

@@ -36,6 +36,9 @@ public sealed class DemoClinics(ApplicationDbContext db, UserManager<IdentityUse
     /// <summary>Left in the activity trail when they are added, so a restart never brings back what was removed.</summary>
     private const string AddedAction = "DemoClinicsAdded";
 
+    /// <summary>Left once their recent work was written in the trail (demo clinics of the first version came without it).</summary>
+    private const string ActivityAddedAction = "DemoActivityAdded";
+
     private sealed record Spec(string Name, string City, string Address, SubscriptionPlan Plan, SubscriptionStatus Status,
         int EndsInDays, int Patients, (string First, string Last) Owner, (string First, string Last)[] Doctors);
 
@@ -83,8 +86,16 @@ public sealed class DemoClinics(ApplicationDbContext db, UserManager<IdentityUse
     }
 
     /// <summary>For startup: adds them the first time only. Edits are kept, and removed ones stay away.</summary>
-    public async Task<DemoClinicsStatus?> AddOnceAsync(CancellationToken ct = default) =>
-        await db.AuditLogs.IgnoreQueryFilters().AnyAsync(a => a.Action == AddedAction, ct) ? null : await AddAsync(ct);
+    public async Task<DemoClinicsStatus?> AddOnceAsync(CancellationToken ct = default)
+    {
+        if (!await db.AuditLogs.IgnoreQueryFilters().AnyAsync(a => a.Action == AddedAction, ct) && await AddAsync(ct) is { } added) return added;
+        if (!await db.AuditLogs.IgnoreQueryFilters().AnyAsync(a => a.Action == ActivityAddedAction, ct))
+        {
+            await AddActivityAsync(ct);
+            await db.SaveChangesAsync(ct);
+        }
+        return null;
+    }
 
     /// <summary>Null when demo clinics are already there (remove them first to start over).</summary>
     public async Task<DemoClinicsStatus?> AddAsync(CancellationToken ct = default)
@@ -104,12 +115,63 @@ public sealed class DemoClinics(ApplicationDbContext db, UserManager<IdentityUse
                 for (var i = 0; i < Specs.Length; i++)
                     await AddClinicAsync(Specs[i], i + 1, ct);
                 db.AuditLogs.Add(new AuditLog { Action = AddedAction, EntityName = nameof(Clinic) });
+                await AddActivityAsync(ct);
                 await db.SaveChangesAsync(ct);
                 if (all is not null) await all.CommitAsync(ct);
             });
             return await StatusAsync(ct);
         }
         finally { db.SetAuditActor(actor); }
+    }
+
+    /// <summary>
+    /// The last two weeks of the demo clinics as their people would have left them in the trail: visits by the
+    /// doctors, payments and bookings by the reception. Every row is about a visit, payment or booking that is there.
+    /// </summary>
+    private async Task AddActivityAsync(CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var since = now.AddDays(-14);
+        foreach (var clinic in await db.Clinics.IgnoreQueryFilters().Where(c => c.CreatedBy == Marker).ToListAsync(ct))
+        {
+            var clinicId = clinic.Id;
+            clinic.Kind ??= ClinicKinds.Clinic; // added before clinics had a kind
+            var desk = await db.Users.Where(u => u.ClinicId == clinicId && u.Role == nameof(UserRole.Receptionist)).Select(u => u.Id).FirstOrDefaultAsync(ct);
+            var doctors = await db.Doctors.IgnoreQueryFilters().Where(d => d.ClinicId == clinicId).ToDictionaryAsync(d => d.Id, d => d.UserId, ct);
+
+            // Today's patients up to now did come.
+            var dayStart = ClinicClock.ToUtc(ClinicClock.Today);
+            foreach (var came in await db.Appointments.IgnoreQueryFilters().Where(a => a.ClinicId == clinicId && !a.IsDeleted && a.AppointmentDate >= dayStart && a.AppointmentDate < now
+                         && (a.Status == AppointmentStatus.Scheduled || a.Status == AppointmentStatus.Confirmed || a.Status == AppointmentStatus.NoShow)).ToListAsync(ct))
+                came.Status = AppointmentStatus.Completed;
+            await db.SaveChangesAsync(ct);
+
+            void Did(string? who, string action, BaseEntity what, string patientId, DateTime at, string? before = null, string? after = null)
+            {
+                if (who is null || at >= now || at < since) return;
+                db.AuditLogs.Add(new AuditLog
+                {
+                    ClinicId = clinicId, UserId = who, Action = action, EntityName = what.GetType().Name, EntityId = what.Id, PatientId = patientId,
+                    OldValuesJson = before is null ? null : $$"""{"Status":"{{before}}"}""", NewValuesJson = after is null ? null : $$"""{"Status":"{{after}}"}""",
+                    CreatedAt = at, CreatedBy = Marker,
+                });
+            }
+
+            foreach (var visit in await db.TreatmentVisits.IgnoreQueryFilters().AsNoTracking().Where(v => v.ClinicId == clinicId && v.VisitDate >= since && v.VisitDate < now).ToListAsync(ct))
+                Did(doctors.GetValueOrDefault(visit.DoctorId), AuditActions.Created, visit, visit.PatientId, visit.VisitDate.AddMinutes(25));
+            var n = 0;
+            foreach (var booking in await db.Appointments.IgnoreQueryFilters().AsNoTracking().Where(a => a.ClinicId == clinicId && a.AppointmentDate >= since)
+                         .OrderBy(a => a.AppointmentDate).ToListAsync(ct))
+            {
+                if (booking.AppointmentDate >= now) // booked during the last days, in the clinic's opening hours
+                    Did(desk, AuditActions.Created, booking, booking.PatientId, ClinicClock.ToUtc(ClinicClock.Today.AddDays(-(n % 4)).AddHours(12 + n % 9).AddMinutes(n++ * 7 % 60)));
+                else if (booking.Status is AppointmentStatus.Completed or AppointmentStatus.NoShow)
+                    Did(desk, AuditActions.Updated, booking, booking.PatientId, booking.AppointmentDate.AddMinutes(35), nameof(AppointmentStatus.Confirmed), booking.Status.ToString());
+            }
+            foreach (var payment in await db.Payments.IgnoreQueryFilters().AsNoTracking().Where(p => p.ClinicId == clinicId && p.PaymentDate >= since && p.PaymentDate < now).ToListAsync(ct))
+                Did(desk, AuditActions.Created, payment, payment.PatientId, ClinicClock.ToUtc(ClinicClock.ToLocal(payment.PaymentDate).Date.AddHours(11 + n % 9).AddMinutes(n++ * 11 % 60)));
+        }
+        db.AuditLogs.Add(new AuditLog { Action = ActivityAddedAction, EntityName = nameof(Clinic) });
     }
 
     /// <summary>Deletes the demo clinics for good, with everything in them. Returns how many there were.</summary>
@@ -162,7 +224,7 @@ public sealed class DemoClinics(ApplicationDbContext db, UserManager<IdentityUse
             Name = spec.Name, Email = $"clinic{n}@{EmailDomain}", Phone = Phone(), Address = spec.Address, City = spec.City, Country = "مصر",
             BusinessHours = "Sat=12:00-21:00;Sun=12:00-21:00;Mon=12:00-21:00;Tue=12:00-21:00;Wed=12:00-21:00;Thu=12:00-21:00",
             WorkingDays = "Sat,Sun,Mon,Tue,Wed,Thu", PrimaryColor = "#0e7490", SecondaryColor = "#14b8a6",
-            SubscriptionPlan = spec.Plan.ToString(), SubscriptionStatus = spec.Status.ToString(), Language = "ar", IsActive = true,
+            SubscriptionPlan = spec.Plan.ToString(), SubscriptionStatus = spec.Status.ToString(), Language = "ar", IsActive = true, Kind = ClinicKinds.Clinic,
             CreatedAt = now.AddMonths(-6), CreatedBy = Marker,
         };
         var branch = new Branch
@@ -199,6 +261,7 @@ public sealed class DemoClinics(ApplicationDbContext db, UserManager<IdentityUse
             };
             db.Doctors.Add(doctor);
             doctors.Add(doctor.Id);
+            db.Staff.Add(new Staff { ClinicId = clinic.Id, UserId = user.Id, Position = "تقويم أسنان", Status = StaffStatus.Active, HireDate = now.AddMonths(-6) });
         }
         var desk = await UserAsync($"desk{n}", ("نورا", "كامل"), UserRole.Receptionist);
         db.Staff.Add(new Staff { ClinicId = clinic.Id, UserId = desk.Id, Position = "موظفة استقبال", Status = StaffStatus.Active, HireDate = now.AddMonths(-5) });

@@ -55,6 +55,8 @@
         var days = _info!.DaysLeft ?? 0;
         if (_state == SubscriptionState.Grace)
             return L.Format("Your subscription ended. The system stays open for {0} more days; renew before then.", _info.GraceDays + days);
+        if (SubscriptionView.IsLate(_info))
+            return L.Format("Your payment is late. The system stays open for {0} more days; pay before then.", days);
         if (days == 0)
             return SubscriptionView.IsTrial(_info) ? L["Your free trial ends today."] : L["Your subscription ends today."];
         return SubscriptionView.IsTrial(_info)

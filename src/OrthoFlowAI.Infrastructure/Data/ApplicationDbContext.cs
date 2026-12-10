@@ -157,6 +157,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
             e.Property(c => c.SubscriptionStatus).HasColumnName("subscription_status").HasMaxLength(50);
             e.Property(c => c.Language).HasColumnName("language").HasMaxLength(10);
             e.Property(c => c.IsActive).HasColumnName("is_active");
+            e.Property(c => c.Kind).HasColumnName("kind").HasMaxLength(20);
             e.Property(c => c.ShareCode).HasColumnName("share_code").HasMaxLength(20);
             e.HasIndex(c => c.ShareCode).IsUnique();
             e.Property(c => c.CreatedAt).HasColumnName("created_at");

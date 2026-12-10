@@ -3,6 +3,7 @@
 @attribute [AllowAnonymous]
 @inject NavigationManager Navigation
 @inject OrthoFlowAI.Web.Services.IAuthService AuthService
+@inject Microsoft.Extensions.Options.IOptions<OrthoFlowAI.Infrastructure.Settings.SubscriptionPriceSettings> Prices
 @using OrthoFlowAI.Domain.Enums
 @using OrthoFlowAI.Web.Models
 
@@ -22,6 +23,13 @@
     <ortho-smile month="@L["Month {0} of 18"]" again="@L["Watch again"]"></ortho-smile>
 </section>
 
+<!-- Who is it for -->
+<section id="start" class="who">
+    <h2>@L["Who are you?"]</h2>
+    <p>@L["Choose, and your account is open in a minute."]</p>
+    <KindChoice />
+</section>
+
 <!-- A look inside -->
 <section class="peek">
     <snap-row class="peek-frame">
@@ -30,7 +38,7 @@
                 <div style="width:12px;height:12px;border-radius:50%;background:#ef4444;"></div>
                 <div style="width:12px;height:12px;border-radius:50%;background:#f59e0b;"></div>
                 <div style="width:12px;height:12px;border-radius:50%;background:#22c55e;"></div>
-                <div style="flex:1;text-align:center;font-family:monospace;font-size:0.875rem;color:var(--text-tertiary);">orthoflowai.app</div>
+                <div style="flex:1;text-align:center;font-family:monospace;font-size:0.875rem;color:var(--text-tertiary);">OrthoFlowAI</div>
             </div>
             <div style="padding:1.5rem;">
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:1rem;margin-bottom:1.5rem;">
@@ -62,7 +70,7 @@
     </snap-row>
     <div class="peek-trust">
         <span><MudIcon Icon="@Icons.Material.Filled.Shield" Style="color:var(--success);" />@L["Each clinic's data is private"]</span>
-        <span><MudIcon Icon="@Icons.Material.Filled.Cloud" Style="color:var(--info);" />@L["Cloud Native"]</span>
+        <span><MudIcon Icon="@Icons.Material.Filled.Cloud" Style="color:var(--info);" />@L["Works on phone and computer, nothing to install"]</span>
         <span><MudIcon Icon="@Icons.Material.Filled.Language" Style="color:var(--warning);" />@L["Arabic & English"]</span>
     </div>
 </section>
@@ -105,7 +113,7 @@
         <snap-row style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:1.5rem;align-items:start;">
             @foreach (var plan in PricingPlans)
             {
-                <PricingCard Plan="plan" />
+                <PricingCard Plan="WithPrice(plan)" />
             }
         </snap-row>
     </div>
@@ -176,45 +184,33 @@
 
     private FeatureItem[] Features = new[]
     {
-        new FeatureItem(Icons.Material.Filled.People, "Patient Management", "Complete patient profiles with medical history, treatment plans, progress photos, and automated communication.", "primary"),
-        new FeatureItem(Icons.Material.Filled.CalendarMonth, "Smart Scheduling", "Drag-and-drop calendar with recurring appointments, waitlist management, and automated reminders via WhatsApp, SMS, and Email.", "info"),
-        new FeatureItem(Icons.Material.Filled.AutoAwesome, "AI Treatment Reports", "Monthly AI-generated treatment progress reports with before/after comparisons, compliance tracking, and personalized recommendations.", "warning"),
-        new FeatureItem(Icons.Material.Filled.Payments, "Payments & Invoicing", "Flexible payment plans, automated invoicing, and real-time financial analytics.", "success"),
-        new FeatureItem(Icons.Material.Filled.AccountCircle, "Patient Portal", "Secure patient access to appointments, photos, reports, invoices, pain tracking, and direct messaging with the clinic.", "secondary"),
-        new FeatureItem(Icons.Material.Filled.Insights, "Advanced Analytics", "Revenue tracking, patient growth, treatment duration analysis, no-show rates, and doctor performance dashboards.", "tertiary"),
+        new FeatureItem(Icons.Material.Filled.People, "Patient Management", "The patient's whole file in one place: medical history, treatment plan, photos and documents.", "primary"),
+        new FeatureItem(Icons.Material.Filled.CalendarMonth, "Smart Scheduling", "A month, week and day calendar for every doctor, with automatic reminders on WhatsApp.", "info"),
+        new FeatureItem(Icons.Material.Filled.AutoAwesome, "AI Treatment Reports", "The doctor asks for a review of the patient's file, and gets what to watch and what to do next.", "warning"),
+        new FeatureItem(Icons.Material.Filled.Payments, "Payments & Invoicing", "Invoices, installments, and what every patient still owes, always up to date.", "success"),
+        new FeatureItem(Icons.Material.Filled.AccountCircle, "Patient Portal", "Every patient signs in to see their appointments, photos and invoices, report pain, and message the clinic.", "secondary"),
+        new FeatureItem(Icons.Material.Filled.Insights, "Advanced Analytics", "Income, patients, appointments and each doctor's work, month by month.", "tertiary"),
         new FeatureItem(Icons.Material.Filled.MedicalServices, "Treatment Timeline", "Complete visit history with wire changes, bracket replacements, pain levels, medications, and next appointment scheduling.", "primary"),
-        new FeatureItem(Icons.Material.Filled.EmergencyShare, "Emergency Management", "Patient emergency requests with photo/video upload, instant doctor notifications, and priority handling.", "danger"),
-        new FeatureItem(Icons.Material.Filled.Inventory2, "Inventory Management", "Track brackets, wires, elastics, adhesives with low-stock alerts, supplier management, and purchase history.", "info")
+        new FeatureItem(Icons.Material.Filled.EmergencyShare, "Emergency Management", "The patient says what happened and how bad it is, and the clinic is alerted at once.", "danger"),
+        new FeatureItem(Icons.Material.Filled.Inventory2, "Inventory Management", "Brackets, wires, elastics and adhesives, with an alert before anything runs out.", "info")
     };
 
-    private PricingPlan[] PricingPlans = new[]
-    {
-        new PricingPlan(
-            "Starter",
-            "Perfect for small clinics getting started",
-            99, 990,
-            300, 2, 1,
-            new[] { "Up to 300 patients", "Appointment reminders (Email/SMS)", "Basic photo management", "Patient portal", "Treatment timeline", "Basic analytics", "2 staff accounts", "1 branch" },
-            false,
-            "price_starter_monthly", "price_starter_yearly"
-        ),
-        new PricingPlan(
-            "Professional",
-            "For growing practices with advanced needs",
-            299, 2990,
-            -1, 10, 5,
-            new[] { "Unlimited patients", "WhatsApp integration", "AI-powered reports", "Advanced analytics & insights", "Inventory management", "Document management with e-signatures", "Referral tracking", "Patient feedback/NPS", "Multi-language support", "10 staff accounts", "5 branches" },
-            true,
-            "price_professional_monthly", "price_professional_yearly"
-        ),
-        new PricingPlan(
-            "Enterprise",
-            "For large clinic chains and organizations",
-            999, 9990,
-            -1, -1, -1,
-            new[] { "Unlimited everything", "Custom branding & white-label", "API access", "Dedicated support & SLA", "Custom integrations", "White-label mobile app", "Advanced security & compliance", "Custom reporting", "SSO & 2FA", "Unlimited staff", "Unlimited branches" },
-            false,
-            "price_enterprise_monthly", "price_enterprise_yearly"
-        )
-    };
+    private static readonly PricingPlan[] PricingPlans =
+    [
+        new("Starter", "For a doctor working alone", 99, 990,
+            ["Up to 300 patients", "Appointment reminders", "Photos and files", "Patient portal", "Treatment timeline", "Invoices and installments", "2 staff accounts", "1 branch"],
+            false, "solo"),
+        new("Professional", "For a clinic with several doctors", 299, 2990,
+            ["Everything in the plan before it", "Up to 1,000 patients", "10 accounts for doctors and staff", "5 branches", "WhatsApp integration", "AI-powered reports", "Advanced analytics & insights", "Inventory management"],
+            true, "clinic"),
+        new("Enterprise", "For large clinic chains and organizations", 999, 9990,
+            ["Everything in the plan before it", "Unlimited patients", "Unlimited staff", "Unlimited branches", "Dedicated support"],
+            false, "clinic"),
+    ];
+
+    /// <summary>The prices clinics really pay (settings "SubscriptionPrices", EGP) replace the example ones.</summary>
+    private PricingPlan WithPrice(PricingPlan plan) =>
+        Prices.Value.PriceFor(plan.Name, 1) is { } month
+            ? plan with { PriceMonthly = month, PriceYearly = Prices.Value.PriceFor(plan.Name, 12) ?? month * 12, InPounds = true }
+            : plan;
 }

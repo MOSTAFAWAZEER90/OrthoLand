@@ -1,32 +1,22 @@
 @page "/super-admin"
 @attribute [Authorize(Roles = "SuperAdmin")]
 @inject IApiService ApiService
-@inject ISnackbar Snackbar
 @inject IDialogService DialogService
+@implements IDisposable
+@using OrthoFlowAI.Infrastructure.Services
 @using OrthoFlowAI.Web.Models
 
-<PageTitle>@L["Super Admin - OrthoFlowAI"]</PageTitle>
+<PageTitle>@L["Follow-up"] - OrthoFlowAI</PageTitle>
 
 <div class="page-header">
     <div>
-        <MudText Typo="Typo.h4" Style="font-weight:800;">@L["Super Admin Panel"]</MudText>
+        <MudText Typo="Typo.h4" Style="font-weight:800;">@L["Your clinics"]</MudText>
         <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-top:0.25rem;">
-            @L["Multi-clinic management and system oversight"]
+            @L["Who paid, who didn't, and what is happening in every clinic. Updates by itself."]
         </MudText>
     </div>
     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-        <MudButton StartIcon="@Icons.Material.Filled.Science" Variant="Variant.Outlined" Size="Size.Small"
-                   OnClick="OpenDemoDialog">
-            @L["Demo data"]
-        </MudButton>
-        <MudButton StartIcon="@Icons.Material.Filled.Refresh" Variant="Variant.Outlined" Size="Size.Small"
-                   OnClick="LoadData">
-            @L["Refresh"]
-        </MudButton>
-        <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Style="color:white;"
-                   OnClick="OpenCreateClinicDialog">
-            @L["New Clinic"]
-        </MudButton>
+        <MudButton StartIcon="@Icons.Material.Filled.Science" Variant="Variant.Outlined" Size="Size.Small" OnClick="OpenDemoDialog">@L["Demo data"]</MudButton>
     </div>
 </div>
 
@@ -34,405 +24,265 @@
 {
     <LoadingSpinner />
 }
+else if (_now is null)
+{
+    <MudAlert Severity="Severity.Warning">
+        @L["Couldn't load the page."] <MudLink OnClick="LoadData" Style="font-weight:700;">@L["Try again"]</MudLink>
+    </MudAlert>
+}
 else
 {
-    <div class="fade-in">
+    <div class="fade-in sa-page">
         @if (_stats?.PublicPassword == true)
         {
-            <MudAlert Severity="Severity.Warning" Style="margin-bottom:1.5rem;">
+            <MudAlert Severity="Severity.Warning">
                 @L["Anyone can know your password, and open this page with it. Change it before real clinics join."]
                 <MudLink Href="/settings" Style="font-weight:700;">@L["Change it now"]</MudLink>
             </MudAlert>
         }
-        <MudGrid Style="margin-bottom:1.5rem;">
-            <MudItem xs="6" md="3">
-                <StatCard Icon="@Icons.Material.Filled.LocalHospital"
-                          Value="@(_stats?.TotalClinics.ToString("N0") ?? "0")"
-                          Label="@L["Total Clinics"]"
-                          Color="primary"
-                          Trend="@L.Format("{0} active", _stats?.ActiveClinics ?? 0)"
-                          TrendUp="true" />
-            </MudItem>
-            <MudItem xs="6" md="3">
-                <StatCard Icon="@Icons.Material.Filled.People"
-                          Value="@(_stats?.TotalPatients.ToString("N0") ?? "0")"
-                          Label="@L["Total Patients"]"
-                          Color="info" />
-            </MudItem>
-            <MudItem xs="6" md="3">
-                <StatCard Icon="@Icons.Material.Filled.MedicalServices"
-                          Value="@(_stats?.TotalDoctors.ToString("N0") ?? "0")"
-                          Label="@L["Total Doctors"]"
-                          Color="success" />
-            </MudItem>
-            <MudItem xs="6" md="3">
-                <StatCard Icon="@Icons.Material.Filled.Payments"
-                          Value="@($"{_stats?.TotalRevenue ?? 0:N0} {L["EGP"]}")"
-                          Label="@L["Total Revenue"]"
-                          Color="warning"
-                          Trend="@($"{_stats?.MonthlyRevenue:N0} {L["EGP"]}/{L["mo"]}")"
-                          TrendUp="true" />
-            </MudItem>
-        </MudGrid>
 
-        <MudGrid>
-            <MudItem xs="12">
-                <MudCard Class="content-card">
-                    <div class="card-header">
-                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
-                            <div>
-                                <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Clinics Management"]</MudText>
-                                <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@L["All clinics in the system"]</MudText>
+        <div class="sa-stats">
+            <StatCard Icon="@Icons.Material.Filled.AccountBalanceWallet" Color="success"
+                      Value="@($"{_now.SubscriptionIncomeThisMonth:N0} {L["EGP"]}")" Label="@L["Your income this month (subscriptions)"]" />
+            <StatCard Icon="@Icons.Material.Filled.CalendarMonth" Color="info"
+                      Value="@_now.AppointmentsToday.ToString("N0")" Label="@L["Appointments today, all clinics"]"
+                      Note="@L.Format("{0} done", _now.AppointmentsDoneToday)" />
+            <StatCard Icon="@Icons.Material.Filled.Payments" Color="warning"
+                      Value="@($"{_now.MoneyToday:N0} {L["EGP"]}")" Label="@L["Clinics collected today"]"
+                      Note="@L.Format("{0:N0} EGP this month", _now.MoneyThisMonth)" />
+            <StatCard Icon="@Icons.Material.Filled.Badge" Color="primary"
+                      Value="@_now.StaffInToday.ToString("N0")" Label="@L["Clinic people who signed in today"]"
+                      Note="@L.Format("{0} new patients this month", _now.NewPatientsThisMonth)" />
+        </div>
+
+        @if (_now.Alerts.Count > 0)
+        {
+            <MudCard Class="content-card">
+                <div class="card-header"><MudText Typo="Typo.h6" Style="font-weight:700;">@L["Needs you"]</MudText></div>
+                <div class="sa-list">
+                    @foreach (var a in _allAlerts ? _now.Alerts : _now.Alerts.Take(MaxAlerts))
+                    {
+                        <div class="sa-alert" @key="(a.ClinicId, a.Kind)">
+                            <span class="sa-alert-icon @AlertCss(a.Kind)"><MudIcon Icon="@AlertIcon(a.Kind)" Size="Size.Small" /></span>
+                            <div class="sa-grow">
+                                <MudLink Href="@ClinicUrl(a.ClinicId)" Style="font-weight:700;">@a.ClinicName</MudLink>
+                                <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@AlertText(a)</MudText>
                             </div>
-                            <MudTextField T="string" Value="_filter" ValueChanged="OnFilterChanged" Placeholder="@L["Search clinics..."]" Adornment="Adornment.Start"
-                                          AdornmentIcon="@Icons.Material.Filled.Search" Immediate="true"
-                                          Style="width:300px;" />
+                            @if (a.Kind != ClinicAlertKinds.Quiet)
+                            {
+                                <ClinicMoneyActions ClinicId="@a.ClinicId" ClinicName="@a.ClinicName" MonthlyPrice="@PulseOf(a.ClinicId).Billing.MonthlyPrice" AlertOnly="true" OnChanged="RefreshAsync" />
+                            }
                         </div>
-                    </div>
-                    <div style="padding:0 1.5rem 1.5rem;">
-                        <MudTable Items="@_filteredClinics" RowsPerPage="10"
-                                  SortLabel="@L["Sort by"]"
-                                  Dense="true" Hover="true" Striped="true" MultiSelection="false"
-                                  Class="clinics-table">
-                            <HeaderContent>
-                                <MudTh>@L["Clinic"]</MudTh>
-                                <MudTh>@L["Location"]</MudTh>
-                                <MudTh>@L["Plan"]</MudTh>
-                                <MudTh>@L["Status"]</MudTh>
-                                <MudTh>@L["Patients"]</MudTh>
-                                <MudTh>@L["Doctors"]</MudTh>
-                                <MudTh>@L["Revenue"]</MudTh>
-                                <MudTh>@L["Actions"]</MudTh>
-                            </HeaderContent>
-                            <RowTemplate>
-                                <MudTd DataLabel="@L["Clinic"]">
-                                    <div style="display:flex;align-items:center;gap:0.75rem;">
-                                        <MudAvatar Style="width:36px;height:36px;background:var(--accent-gradient);color:white;font-weight:600;font-size:0.875rem;">
-                                            @(context.Name.Length >= 2 ? context.Name[..2].ToUpper() : context.Name.ToUpper())
-                                        </MudAvatar>
-                                        <div>
-                                            <MudText Typo="Typo.body2" Style="font-weight:600;">@context.Name</MudText>
-                                            <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@context.Id[..8]...</MudText>
-                                        </div>
-                                    </div>
-                                </MudTd>
-                                <MudTd DataLabel="@L["Location"]">
-                                    <MudText Typo="Typo.body2">@string.Join(" - ", new[] { context.City, context.Country }.Where(x => !string.IsNullOrWhiteSpace(x)))</MudText>
-                                </MudTd>
-                                <MudTd DataLabel="@L["Plan"]">
-                                    <MudChip T="string" Style="@GetPlanStyle(context.SubscriptionPlan)">@L.Of(context.SubscriptionPlan)</MudChip>
-                                </MudTd>
-                                <MudTd DataLabel="@L["Status"]">
-                                    <MudChip T="string" Style="@GetStatusStyle(context.SubscriptionStatus, context.IsActive)">@(context.IsActive ? L.Of(context.SubscriptionStatus) : L["Inactive"])</MudChip>
-                                    @if (context.SubscriptionEndDate is { } subEnd)
-                                    {
-                                        <MudText Typo="Typo.caption" Style="@(subEnd < DateTime.UtcNow ? "display:block;color:var(--danger);" : "display:block;color:var(--text-tertiary);")">
-                                            @L["Ends"] @subEnd.ToString("dd/MM/yyyy")
-                                        </MudText>
-                                    }
-                                </MudTd>
-                                <MudTd DataLabel="@L["Patients"]">
-                                    <MudText Typo="Typo.body2">@context.TotalPatients</MudText>
-                                </MudTd>
-                                <MudTd DataLabel="@L["Doctors"]">
-                                    <MudText Typo="Typo.body2">@context.TotalDoctors</MudText>
-                                </MudTd>
-                                <MudTd DataLabel="@L["Revenue"]">
-                                    <MudText Typo="Typo.body2" Style="font-weight:600;color:var(--success);">@context.TotalRevenue.ToString("N0") @L["EGP"]</MudText>
-                                </MudTd>
-                                <MudTd DataLabel="@L["Actions"]">
-                                    <div style="display:flex;gap:0.25rem;">
-                                        <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small"
-                                                       OnClick="@(() => ViewClinic(context.Id))"
-                                                       Style="color:var(--text-secondary);" />
-                                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
-                                                       OnClick="@(() => EditClinic(context))"
-                                                       Style="color:var(--accent-primary);" />
-                                        <MudMenu Icon="@Icons.Material.Filled.EventRepeat" Size="Size.Small" Dense="true"
-                                                 AriaLabel="@L["Renew subscription"]" Style="color:var(--success);">
-                                            <MudMenuItem Disabled="true">@L["Paid: add"]</MudMenuItem>
-                                            @foreach (var months in RenewOptions)
-                                            {
-                                                <MudMenuItem OnClick="@(() => RenewClinic(context, months))">@L.Format("{0} month(s)", months)</MudMenuItem>
-                                            }
-                                        </MudMenu>
-                                        <MudIconButton Icon="@(context.IsActive ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)" Size="Size.Small"
-                                                       OnClick="@(() => ToggleClinicStatus(context.Id, context.IsActive))"
-                                                       Style="@GetToggleButtonStyle(context.IsActive)" />
-                                    </div>
-                                </MudTd>
-                            </RowTemplate>
-                            <PagerContent>
-                                <MudTablePager PageSizeOptions="new int[] { 10, 25, 50 }" RowsPerPageString="@L["Rows per page:"]" InfoFormat="@L["{first_item}-{last_item} of {all_items}"]" />
-                            </PagerContent>
-                        </MudTable>
-                    </div>
-                </MudCard>
-            </MudItem>
+                    }
+                    @if (!_allAlerts && _now.Alerts.Count > MaxAlerts)
+                    {
+                        <MudButton Variant="Variant.Text" Color="Color.Primary" OnClick="() => _allAlerts = true">@L.Format("Show {0} more", _now.Alerts.Count - MaxAlerts)</MudButton>
+                    }
+                </div>
+            </MudCard>
+        }
 
-            <MudItem xs="12" md="4">
-                <MudCard Class="content-card">
-                    <div class="card-header">
-                        <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Subscriptions by Plan"]</MudText>
+        <MudCard Class="content-card">
+            <div class="card-header sa-clinics-head">
+                <MudText Typo="Typo.h6" Style="font-weight:700;">@L["Clinics and their payments"]</MudText>
+                <MudTextField T="string" @bind-Value="_filter" Placeholder="@L["Search clinics..."]" Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Search" Immediate="true" Margin="Margin.Dense" Variant="Variant.Outlined" Class="sa-search" />
+            </div>
+            <div class="bill-tabs" role="group" aria-label="@L["Clinics and their payments"]">
+                <button type="button" class="bill-tab bill-all @(_state is null ? "on" : "")" aria-pressed="@(_state is null ? "true" : "false")" @onclick="() => _state = null">
+                    <b>@_clinics.Count</b><span>@L["All"]</span>
+                </button>
+                @foreach (var s in BillingStates.All)
+                {
+                    <button type="button" class="bill-tab @BillingView.Css(s) @(_state == s ? "on" : "")" aria-pressed="@(_state == s ? "true" : "false")" @onclick="() => _state = _state == s ? null : s">
+                        <b>@_clinics.Count(c => PulseOf(c.Id).Billing.State == s)</b>
+                        <span><MudIcon Icon="@BillingView.Icon(s)" Size="Size.Small" /> @BillingView.Text(L, s)</span>
+                    </button>
+                }
+            </div>
+            <div class="sa-list">
+                @foreach (var c in Shown.Take(_rows))
+                {
+                    var pulse = PulseOf(c.Id);
+                    <div class="sa-clinic" @key="c.Id">
+                        <a class="sa-clinic-name" href="@ClinicUrl(c.Id)">
+                            <MudAvatar Style="background:var(--accent-gradient);color:white;font-weight:700;">@c.Name.FirstOrDefault(char.IsLetter)</MudAvatar>
+                            <span>
+                                <b>@c.Name</b>
+                                <small>@string.Join(L.Comma, new[] { KindText(c.Kind), c.City }.Where(x => !string.IsNullOrWhiteSpace(x)))</small>
+                            </span>
+                        </a>
+                        <div class="sa-cell">
+                            <span class="bill-chip @BillingView.Css(pulse.Billing.State)"><MudIcon Icon="@BillingView.Icon(pulse.Billing.State)" Size="Size.Small" /> @BillingView.Text(L, pulse.Billing.State)</span>
+                            <small>@BillingView.Until(L, pulse.Billing)</small>
+                        </div>
+                        <div class="sa-cell">
+                            <b>@L.Format("{0} today", pulse.AppointmentsToday)</b>
+                            <small>@L["Appointments"]</small>
+                        </div>
+                        <div class="sa-cell">
+                            <b>@c.TotalPatients</b>
+                            <small>@L["Patients"]</small>
+                        </div>
+                        <div class="sa-cell">
+                            <b>@c.TotalDoctors</b>
+                            <small>@L["Doctors"]</small>
+                        </div>
+                        <div class="sa-cell">
+                            <b>@ActivityView.Ago(L, pulse.LastSeenAt)</b>
+                            <small>@L["Last used"]</small>
+                        </div>
+                        <ClinicMoneyActions ClinicId="@c.Id" ClinicName="@c.Name" State="@pulse.Billing.State" MonthlyPrice="@pulse.Billing.MonthlyPrice" OnChanged="RefreshAsync" />
                     </div>
-                    <div style="padding:1rem 1.5rem;">
-                        @if (_stats?.SubscriptionsByPlan?.Any() == true)
-                        {
-                            @foreach (var plan in _stats.SubscriptionsByPlan)
-                            {
-                                <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0;border-bottom:1px solid var(--border-light);">
-                                    <div style="display:flex;align-items:center;gap:0.5rem;">
-                                        <MudChip T="string" Size="Size.Small" Style="@GetPlanStyle(plan.Plan)" Class="mud-chip-clickable">@L.Of(plan.Plan)</MudChip>
-                                    </div>
-                                    <MudText Typo="Typo.body2" Style="font-weight:600;">@plan.Count</MudText>
-                                </div>
-                            }
-                        }
-                        else
-                        {
-                            <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);text-align:center;padding:1rem;">@L["No subscription data"]</MudText>
-                        }
-                    </div>
-                </MudCard>
-            </MudItem>
+                }
+                @if (!Shown.Any())
+                {
+                    <MudText Typo="Typo.body2" Style="color:var(--text-secondary);text-align:center;padding:2rem;">@L["No clinics here."]</MudText>
+                }
+                @if (Shown.Count() > _rows)
+                {
+                    <div style="text-align:center;padding:1rem;"><MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => _rows += 20">@L["Show more"]</MudButton></div>
+                }
+            </div>
+        </MudCard>
 
-            <MudItem xs="12" md="4">
-                <MudCard Class="content-card">
-                    <div class="card-header">
-                        <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Top Clinics by Revenue"]</MudText>
-                    </div>
-                    <div style="padding:0.5rem 1.5rem 1.5rem;">
-                        @if (_stats?.TopClinicsByRevenue?.Any() == true)
-                        {
-                            @foreach (var clinic in _stats.TopClinicsByRevenue)
-                            {
-                                <div style="display:flex;align-items:center;gap:0.75rem;padding:0.625rem 0;border-bottom:1px solid var(--border-light);">
-                                    <MudAvatar Size="Size.Small" Style="background:var(--accent-gradient);color:white;font-weight:600;font-size:0.75rem;">
-                                        @(clinic.ClinicName.Length >= 2 ? clinic.ClinicName[..2].ToUpper() : clinic.ClinicName.ToUpper())
-                                    </MudAvatar>
-                                    <div style="flex:1;min-width:0;">
-                                        <MudText Typo="Typo.body2" Style="font-weight:600;">@clinic.ClinicName</MudText>
-                                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L.Format("{0} patients", clinic.PatientCount)</MudText>
-                                    </div>
-                                    <MudText Typo="Typo.body2" Style="font-weight:600;color:var(--success);">
-                                        @clinic.Revenue.ToString("N0") @L["EGP"]
-                                    </MudText>
-                                </div>
-                            }
-                        }
-                        else
-                        {
-                            <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);text-align:center;padding:1rem;">@L["No revenue data"]</MudText>
-                        }
-                    </div>
-                </MudCard>
-            </MudItem>
+        <div class="sa-two">
+            <MudCard Class="content-card">
+                <div class="card-header">
+                    <MudText Typo="Typo.h6" Style="font-weight:700;">@L["What's happening"]</MudText>
+                    <MudButton Href="/super-admin/activity" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary">@L["View All"]</MudButton>
+                </div>
+                <div style="padding:0 1.5rem 1.5rem;"><ClinicActivityFeed PageSize="10" More="false" /></div>
+            </MudCard>
 
-            <MudItem xs="12" md="4">
-                <MudCard Class="content-card">
-                    <div class="card-header">
-                        <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Online payments"]</MudText>
-                    </div>
-                    <div style="padding:0.5rem 1.5rem 1.5rem;">
-                        @if (_payments.Count > 0)
-                        {
-                            @foreach (var p in _payments.Take(15))
-                            {
-                                <div style="display:flex;align-items:center;gap:0.75rem;padding:0.625rem 0;border-bottom:1px solid var(--border-light);">
-                                    <div style="flex:1;min-width:0;">
-                                        <MudText Typo="Typo.body2" Style="font-weight:600;">@p.ClinicName</MudText>
-                                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">
-                                            @p.CreatedAt.ToString("dd/MM/yyyy HH:mm") · @SubscriptionView.MonthsText(L, p.Months) · @L.Of(p.Plan)
-                                        </MudText>
-                                    </div>
-                                    <div style="text-align:end;">
-                                        <MudText Typo="Typo.body2" Style="font-weight:600;">@p.Amount.ToString("N0") @L.Of(p.Currency)</MudText>
-                                        <MudChip T="string" Size="Size.Small" Color="@(p.Status == "Paid" ? Color.Success : p.Status == "Failed" ? Color.Error : p.Status == "NotCompleted" ? Color.Default : Color.Warning)">@L.Of(p.Status)</MudChip>
-                                    </div>
-                                </div>
-                            }
-                        }
-                        else
-                        {
-                            <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);text-align:center;padding:1rem;">@L["No online payments yet"]</MudText>
-                        }
-                    </div>
-                </MudCard>
-            </MudItem>
-        </MudGrid>
+            <MudCard Class="content-card">
+                <div class="card-header"><MudText Typo="Typo.h6" Style="font-weight:700;">@L["Subscription payments"]</MudText></div>
+                <div class="sa-list"><SubscriptionPaymentRows Payments="_payments.Take(12).ToList()" /></div>
+            </MudCard>
+        </div>
+
+        <div class="sa-halves">
+            <MudCard Class="content-card">
+                <div class="card-header"><MudText Typo="Typo.h6" Style="font-weight:700;">@L["What the clinics collected"]</MudText></div>
+                <div style="padding:1rem;"><RevenueChartComponent SeriesName="@L["EGP"]" Data="_money" /></div>
+            </MudCard>
+            <MudCard Class="content-card">
+                <div class="card-header"><MudText Typo="Typo.h6" Style="font-weight:700;">@L["Appointments in all clinics"]</MudText></div>
+                <div style="padding:1rem;"><RevenueChartComponent SeriesName="@L["Appointments"]" Data="_appointments" /></div>
+            </MudCard>
+        </div>
     </div>
 }
 
 @code {
+    private const int MaxAlerts = 5;
+
+    private readonly CancellationTokenSource _gone = new();
     private SuperAdminStatsResponse? _stats;
+    private SystemOverview? _now;
     private List<ClinicSummaryResponse> _clinics = new();
-    private List<ClinicSummaryResponse> _filteredClinics = new();
-    private bool _loading = true;
-    private string _filter = "";
+    private Dictionary<string, ClinicPulse> _pulses = new();
     private List<SubscriptionPaymentInfo> _payments = new();
+    private List<ChartPoint> _money = new(), _appointments = new();
+    private bool _loading = true, _allAlerts;
+    private string _filter = "";
+    private string? _state;
+    private int _rows = 20;
 
     protected override async Task OnInitializedAsync()
     {
         await LoadData();
+        _ = FollowAsync();
     }
 
     private async Task LoadData()
     {
         _loading = true;
-        StateHasChanged();
+        await RefreshAsync();
+        _stats = (await ApiService.GetAsync<ApiResponse<SuperAdminStatsResponse>>("api/super-admin/clinics/stats"))?.Data;
+        var charts = (await ApiService.GetAsync<ApiResponse<SystemCharts>>("api/super-admin/charts"))?.Data;
+        _money = Points(charts?.Money);
+        _appointments = Points(charts?.Appointments);
+        _loading = false;
+    }
 
+    /// <summary>Everything that changes during the day. What is on the screen stays if an answer doesn't come.</summary>
+    private async Task RefreshAsync()
+    {
+        var clinics = (await ApiService.GetAsync<ApiResponse<PagedResult<ClinicSummaryResponse>>>("api/super-admin/clinics?pageNumber=1&pageSize=500"))?.Data?.Items;
+        var now = (await ApiService.GetAsync<ApiResponse<SystemOverview>>("api/super-admin/overview"))?.Data;
+        var payments = (await ApiService.GetAsync<ApiResponse<List<SubscriptionPaymentInfo>>>("api/payments?take=50"))?.Data;
+        if (clinics is not null) _clinics = clinics;
+        if (now is not null) (_now, _pulses) = (now, now.Clinics.ToDictionary(c => c.ClinicId));
+        if (payments is not null) _payments = payments;
+    }
+
+    private async Task FollowAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
         try
         {
-            var statsResult = await ApiService.GetAsync<ApiResponse<SuperAdminStatsResponse>>("api/super-admin/clinics/stats");
-            if (statsResult?.Success == true)
-            {
-                _stats = statsResult.Data;
-            }
-
-            var clinicsResult = await ApiService.GetAsync<ApiResponse<PagedResult<ClinicSummaryResponse>>>("api/super-admin/clinics?pageNumber=1&pageSize=100");
-            if (clinicsResult?.Success == true && clinicsResult.Data != null)
-            {
-                _clinics = clinicsResult.Data.Items;
-                ApplyFilter();
-            }
-
-            var paymentsResult = await ApiService.GetAsync<ApiResponse<List<SubscriptionPaymentInfo>>>("api/payments?take=50");
-            if (paymentsResult?.Success == true && paymentsResult.Data != null)
-            {
-                _payments = paymentsResult.Data;
-            }
+            while (await timer.WaitForNextTickAsync(_gone.Token))
+                await InvokeAsync(async () => { await RefreshAsync(); StateHasChanged(); });
         }
-        catch (Exception ex)
-        {
-            Snackbar.Add(L.Format("Failed to load data: {0}", ex.Message), Severity.Error);
-        }
-        finally
-        {
-            _loading = false;
-            StateHasChanged();
-        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException) { }
     }
 
-    private void OnFilterChanged(string value)
+    private IEnumerable<ClinicSummaryResponse> Shown => _clinics.Where(c =>
+        (_state is null || PulseOf(c.Id).Billing.State == _state)
+        && (string.IsNullOrWhiteSpace(_filter) || new[] { c.Name, c.City, c.Phone, c.Email }.Any(x => x?.Contains(_filter.Trim(), StringComparison.OrdinalIgnoreCase) == true)));
+
+    private ClinicPulse PulseOf(string clinicId) => _pulses.GetValueOrDefault(clinicId) ?? new ClinicPulse();
+
+    private static List<ChartPoint> Points(List<MonthValue>? months) =>
+        months?.Select(m => new ChartPoint { Month = m.Month, Value = m.Value }).ToList() ?? new();
+
+    private static string ClinicUrl(string id) => $"/super-admin/clinics/{id}";
+
+    private string? KindText(string? kind) => kind switch
     {
-        _filter = value ?? "";
-        ApplyFilter();
-    }
+        ClinicKinds.Solo => L["Solo doctor"],
+        ClinicKinds.Clinic => L["Clinic"],
+        _ => null,
+    };
 
-    private void ApplyFilter()
+    private string AlertText(ClinicAlert a) => a.Kind switch
     {
-        _filteredClinics = string.IsNullOrWhiteSpace(_filter)
-            ? _clinics
-            : _clinics.Where(c => c.Name.Contains(_filter, StringComparison.OrdinalIgnoreCase)
-                               || (c.City ?? "").Contains(_filter, StringComparison.OrdinalIgnoreCase)
-                               || (c.Country ?? "").Contains(_filter, StringComparison.OrdinalIgnoreCase)
-                               || (c.SubscriptionPlan ?? "").Contains(_filter, StringComparison.OrdinalIgnoreCase))
-                       .ToList();
-    }
+        ClinicAlertKinds.Ended when a.Days == 0 => L["The subscription ended today. Its people can't sign in."],
+        ClinicAlertKinds.Ended => L.Format("The subscription ended {0} days ago. Its people can't sign in.", a.Days),
+        ClinicAlertKinds.Grace => L.Format("Hasn't paid yet. {0} of the extra days left.", a.Days),
+        ClinicAlertKinds.EndingSoon when a.Days == 0 => L["The subscription ends today."],
+        ClinicAlertKinds.EndingSoon => L.Format("The subscription ends in {0} days.", a.Days),
+        _ => L.Format("Nobody there used the site for {0} days. A call may help.", a.Days),
+    };
 
-    private async Task ViewClinic(string clinicId)
+    private static string AlertIcon(string kind) => kind switch
     {
-        var result = await ApiService.GetAsync<ApiResponse<ClinicDetailResponse>>($"api/super-admin/clinics/{clinicId}");
-        if (result?.Success == true && result.Data != null)
-        {
-            var parameters = new DialogParameters<ClinicDetailDialog>
-            {
-                { x => x.Clinic, result.Data }
-            };
-            await DialogService.ShowAsync<ClinicDetailDialog>(L.Format("Clinic: {0}", result.Data.Name), parameters, new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true });
-        }
-    }
+        ClinicAlertKinds.Ended => Icons.Material.Filled.Error,
+        ClinicAlertKinds.Grace => Icons.Material.Filled.MoreTime,
+        ClinicAlertKinds.EndingSoon => Icons.Material.Filled.Schedule,
+        _ => Icons.Material.Filled.PhoneCallback,
+    };
 
-    private async Task EditClinic(ClinicSummaryResponse clinic)
+    private static string AlertCss(string kind) => kind switch
     {
-        var parameters = new DialogParameters<CreateEditClinicDialog>
-        {
-            { x => x.Clinic, clinic },
-            { x => x.IsEdit, true }
-        };
-        var dialog = await DialogService.ShowAsync<CreateEditClinicDialog>(L.Format("Edit Clinic: {0}", clinic.Name), parameters, new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
-        var result = await dialog.Result;
-        if (result is { Canceled: false })
-        {
-            await LoadData();
-        }
-    }
+        ClinicAlertKinds.Ended => "bill-unpaid",
+        ClinicAlertKinds.Grace => "bill-grace",
+        ClinicAlertKinds.EndingSoon => "bill-trial",
+        _ => "bill-stopped",
+    };
 
     private async Task OpenDemoDialog()
     {
         var dialog = await DialogService.ShowAsync<DemoDataDialog>(L["Demo data"],
             new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true, BackdropClick = false });
         await dialog.Result;
-        await LoadData();
+        await RefreshAsync();
     }
 
-    private async Task OpenCreateClinicDialog()
+    public void Dispose()
     {
-        var dialog = await DialogService.ShowAsync<CreateEditClinicDialog>(L["Create New Clinic"], new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
-        var result = await dialog.Result;
-        if (result is { Canceled: false })
-        {
-            await LoadData();
-        }
-    }
-
-    private static readonly int[] RenewOptions = [1, 3, 6, 12];
-
-    private async Task RenewClinic(ClinicSummaryResponse clinic, int months)
-    {
-        var ok = await DialogService.ShowMessageBoxAsync(L["Renew subscription"],
-            L.Format("Add {0} month(s) to {1}'s subscription? Do this after the payment arrives.", months, clinic.Name),
-            yesText: L["Renew"], cancelText: L["Cancel"]);
-        if (ok != true) return;
-
-        var end = await ApiService.PostAsync<DateTime>($"api/super-admin/clinics/{clinic.Id}/renew", new RenewSubscriptionRequest { Months = months });
-        if (end != default)
-        {
-            Snackbar.Add(L.Format("Renewed until {0}", end.ToString("dd/MM/yyyy")), Severity.Success);
-            await LoadData();
-        }
-        else
-        {
-            Snackbar.Add(L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."], Severity.Error);
-        }
-    }
-
-    private async Task ToggleClinicStatus(string clinicId, bool currentStatus)
-    {
-        var result = await ApiService.PostAsync<ApiResponse>($"api/super-admin/clinics/{clinicId}/toggle-status?active={!currentStatus}", new { });
-        if (result?.Success == true)
-        {
-            Snackbar.Add(currentStatus ? L["Clinic deactivated"] : L["Clinic activated"], Severity.Success);
-            await LoadData();
-        }
-        else
-        {
-            Snackbar.Add(result?.Message ?? L["Failed to toggle status"], Severity.Error);
-        }
-    }
-
-    private string GetPlanStyle(string? plan) => plan switch
-    {
-        "Starter" => "background:var(--info-light);color:var(--info);font-weight:600;",
-        "Professional" => "background:var(--primary-light);color:var(--primary);font-weight:600;",
-        "Enterprise" => "background:var(--warning-light);color:var(--warning);font-weight:600;",
-        _ => "background:var(--bg-tertiary);"
-    };
-
-    private string GetStatusStyle(string? status, bool isActive)
-    {
-        if (!isActive) return "background:var(--bg-tertiary);color:var(--text-tertiary);font-weight:600;";
-        return status switch
-        {
-            "Active" => "background:var(--success-light);color:var(--success);font-weight:600;",
-            "Trial" => "background:var(--warning-light);color:var(--warning);font-weight:600;",
-            "Expired" or "Cancelled" => "background:var(--danger-light);color:var(--danger);font-weight:600;",
-            _ => "background:var(--info-light);color:var(--info);font-weight:600;"
-        };
-    }
-
-    private string GetToggleButtonStyle(bool isActive)
-    {
-        return isActive ? "color:var(--warning);" : "color:var(--success);";
+        _gone.Cancel();
+        _gone.Dispose();
     }
 }

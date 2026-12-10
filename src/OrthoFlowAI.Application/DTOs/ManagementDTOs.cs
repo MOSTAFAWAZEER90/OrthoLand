@@ -62,7 +62,7 @@ public class StaffDto
     public string? LastName { get; set; }
     public string? Email { get; set; }
     public string? Phone { get; set; }
-    /// <summary>"Receptionist" or "Assistant".</summary>
+    /// <summary>"Doctor", "Receptionist" or "Assistant".</summary>
     public string? Role { get; set; }
     public string? Password { get; set; }
 

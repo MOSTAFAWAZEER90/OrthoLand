@@ -1,0 +1,81 @@
+@inject IApiService ApiService
+@inject ISnackbar Snackbar
+
+@* The site owner writes down that a clinic paid: its subscription is extended and its people can work. *@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6" Style="font-weight:700;">@L["Record a payment"]</MudText>
+        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@ClinicName</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Style="font-weight:600;margin-bottom:0.5rem;">@L["Paid for"]</MudText>
+        <div class="pick-row">
+            @foreach (var m in new[] { 1, 3, 6, 12 })
+            {
+                <button type="button" class="pick @(m == _months ? "on" : "")" aria-pressed="@(m == _months ? "true" : "false")" @onclick="() => PickMonths(m)">@SubscriptionView.MonthsText(L, m)</button>
+            }
+        </div>
+
+        <MudNumericField T="decimal?" @bind-Value="_amount" @bind-Value:after="() => { _typed = true; _error = null; }" Label="@L["Amount paid"]" Adornment="Adornment.End" AdornmentText="@L["EGP"]"
+                         Variant="Variant.Outlined" Min="0" HideSpinButtons="true" Style="margin:1.5rem 0 1.25rem;" />
+
+        <MudText Typo="Typo.body2" Style="font-weight:600;margin-bottom:0.5rem;">@L["How did they pay?"]</MudText>
+        <div class="pick-row">
+            @foreach (var (way, icon) in Ways)
+            {
+                <button type="button" class="pick @(way == _way ? "on" : "")" aria-pressed="@(way == _way ? "true" : "false")" @onclick="() => _way = way">
+                    <MudIcon Icon="@icon" Size="Size.Small" /> @BillingView.PaidWith(L, way)
+                </button>
+            }
+        </div>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Style="margin-top:1rem;">@_error</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()" Variant="Variant.Text">@L["Cancel"]</MudButton>
+        <MudButton OnClick="SaveAsync" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" StartIcon="@Icons.Material.Filled.Check">@L["Record the payment"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public string ClinicId { get; set; } = "";
+    [Parameter] public string ClinicName { get; set; } = "";
+    /// <summary>The usual price of a month; fills in the amount.</summary>
+    [Parameter] public decimal? MonthlyPrice { get; set; }
+
+    private static readonly (string Way, string Icon)[] Ways =
+    [
+        ("Cash", Icons.Material.Filled.Payments), ("InstaPay", Icons.Material.Filled.Bolt),
+        ("Wallet", Icons.Material.Filled.PhoneAndroid), ("BankTransfer", Icons.Material.Filled.AccountBalance),
+    ];
+
+    private int _months = 1;
+    private decimal? _amount;
+    private bool _typed, _saving;
+    private string _way = "Cash";
+    private string? _error;
+
+    protected override void OnInitialized() => _amount = MonthlyPrice;
+
+    private void PickMonths(int months)
+    {
+        _months = months;
+        if (!_typed) _amount = MonthlyPrice * months;
+    }
+
+    private async Task SaveAsync()
+    {
+        _error = null;
+        if (_amount is not > 0) { _error = L["Enter the amount that was paid."]; return; }
+        _saving = true;
+        var end = await ApiService.PostAsync<DateTime>($"api/super-admin/clinics/{ClinicId}/renew",
+            new RenewSubscriptionRequest { Months = _months, Amount = _amount, PaidWith = _way });
+        _saving = false;
+        if (end == default) { _error = L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."]; return; }
+        Snackbar.Add(L.Format("Payment recorded. {0} is open until {1}.", ClinicName, end.ToString("dd/MM/yyyy")), Severity.Success);
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

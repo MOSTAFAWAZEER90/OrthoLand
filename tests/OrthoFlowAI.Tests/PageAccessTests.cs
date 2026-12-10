@@ -28,10 +28,12 @@ public class PageAccessTests
     [InlineData("/activity", "ClinicOwner")]
     [InlineData("/subscription", "ClinicOwner")]
     [InlineData("/super-admin", "SuperAdmin")]
+    [InlineData("/super-admin/activity", "SuperAdmin")]
+    [InlineData("/super-admin/clinics/{id}", "SuperAdmin")]
     [InlineData("/file-requests", "ClinicOwner,Doctor")]
     public void Sensitive_pages_keep_their_roles(string page, string roles) => Assert.Equal(roles, Pages()[page]);
 
     [Fact]
     public void The_system_administrator_has_no_page_with_patient_files() =>
-        Assert.Equal(["/settings", "/super-admin"], Pages().Where(p => p.Value?.Split(',').Contains("SuperAdmin") == true).Select(p => p.Key).Order());
+        Assert.Equal(["/settings", "/super-admin", "/super-admin/activity", "/super-admin/clinics/{id}"], Pages().Where(p => p.Value?.Split(',').Contains("SuperAdmin") == true).Select(p => p.Key).Order());
 }

@@ -103,6 +103,27 @@ public class ActivityLogTests
     }
 
     [Fact]
+    public async Task The_clinics_first_code_makes_itself_but_a_new_one_is_logged()
+    {
+        var db = new TestDb();
+        await using (var seed = db.Create())
+        {
+            seed.Clinics.Add(new Clinic { Id = "code-clinic", Name = "A", Email = "a@x.com" });
+            await seed.SaveChangesAsync();
+        }
+        foreach (var (code, logged) in new[] { ("AAAA2222", 0), ("BBBB3333", 1) })
+        {
+            await using (var ctx = As(db, "code-clinic", Owner))
+            {
+                (await ctx.Clinics.SingleAsync(c => c.Id == "code-clinic")).ShareCode = code;
+                await ctx.SaveChangesAsync();
+            }
+            await using var check = db.Create();
+            Assert.Equal(logged, await check.AuditLogs.CountAsync());
+        }
+    }
+
+    [Fact]
     public async Task A_clinic_reads_only_its_own_log_with_names()
     {
         var (db, patientId, apptId) = await SeedAsync();

@@ -1,0 +1,44 @@
+@* The first question to someone new: a clinic with several doctors, or a doctor working alone.
+   Pictures first, so it is clear without reading. Plain links: they work from any page. *@
+<div class="kinds">
+    <a class="kind" href="/register?as=clinic">
+        <svg viewBox="0 0 220 120" aria-hidden="true">
+            <path d="M20 118V40l90-28 90 28v78z" fill="#d9eef2" />
+            <path d="M12 44 110 13l98 31" fill="none" stroke="#0e7490" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+            <g transform="translate(100.5 20) scale(0.8)"><path d="@ToothPath" fill="#0e7490" /></g>
+            @Doctor(30, "#8a5a3c", "#1f2937", 0)
+            @Doctor(84, "#e8b48f", "#3b2417", 1)
+            @Doctor(138, "#c98d63", "#111827", 2)
+        </svg>
+        <b>@L["I have a clinic"]</b>
+        <span>@L["Several doctors, and every doctor gets their own account"]</span>
+    </a>
+    <a class="kind" href="/register?as=solo">
+        <svg viewBox="0 0 220 120" aria-hidden="true">
+            <circle cx="110" cy="66" r="52" fill="#ffe9cf" />
+            <g transform="translate(150 22) scale(1.5)"><path d="@ToothPath" fill="#fff" stroke="#0e7490" stroke-width="1.6" /></g>
+            @Doctor(84, "#d9a27a", "#2b1a12", 0)
+        </svg>
+        <b>@L["I'm a doctor working alone"]</b>
+        <span>@L["Your own practice, with your patients and your front desk"]</span>
+    </a>
+</div>
+
+@code {
+    private static readonly string ToothPath = "M7 2C4 2 2 5 2 8C2 10.11 3 13 4 14C5 15 6 22 8 22C12.54 22 10 15 12 15C14 15 11.46 22 16 22C18 22 19 15 20 14C21 13 22 10.11 22 8C22 5 20 2 17 2C14 2 14 3 12 3C10 3 10 2 7 2Z";
+
+    /// <summary>A dentist from the waist up: scrubs under a white coat, a stethoscope round the neck.</summary>
+    private static RenderFragment Doctor(int x, string skin, string hair, int order) =>
+        @<g transform="@($"translate({x} 38)")">
+            <g class="kind-doc" style="--i:@order">
+                <path d="M2 82V66c0-12 9-20 24-20s24 8 24 20v16z" fill="#fff" stroke="#b9d6dc" stroke-width="1.5" />
+                <path d="M18 47h16l-8 16z" fill="#14a098" />
+                <path d="M20 38h12v9l-6 6-6-6z" fill="@skin" />
+                <circle cx="26" cy="25" r="15" fill="@skin" />
+                <path d="M10 24C9 10 18 6 26 6s18 4 16 18c-3-6-8-9-16-9s-13 3-16 9z" fill="@hair" />
+                <path d="M20 31c3 4 9 4 12 0" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" />
+                <path d="M16 48c0 14 20 14 20 0M26 59v7" fill="none" stroke="#0b2730" stroke-width="2" stroke-linecap="round" />
+                <circle cx="26" cy="69" r="3" fill="#0b2730" />
+            </g>
+        </g>;
+}

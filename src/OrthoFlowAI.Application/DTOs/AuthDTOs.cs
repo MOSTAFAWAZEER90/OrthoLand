@@ -5,6 +5,8 @@ namespace OrthoFlowAI.Application.DTOs;
 
 public class RegisterRequest
 {
+    /// <summary>"Clinic" (several doctors) or "Solo" (one doctor with their own practice).</summary>
+    public string? Kind { get; set; }
     [Required]
     [MaxLength(100)]
     public string FirstName { get; set; } = string.Empty;

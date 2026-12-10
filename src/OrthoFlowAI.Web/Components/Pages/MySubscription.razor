@@ -71,6 +71,9 @@ else
                 case SubscriptionState.Grace:
                     <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">@L.Format("Your subscription ended. The system stays open for {0} more days; renew before then.", _info.GraceDays + (_info.DaysLeft ?? 0))</MudAlert>
                     break;
+                case SubscriptionState.EndingSoon when SubscriptionView.IsLate(_info):
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">@L.Format("Your payment is late. The system stays open for {0} more days; pay before then.", _info.DaysLeft ?? 0)</MudAlert>
+                    break;
                 case SubscriptionState.EndingSoon:
                     <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">@L["Your subscription ends soon. Renew now so your work doesn't stop."]</MudAlert>
                     break;
@@ -160,7 +163,7 @@ else
         @if (_history.Count > 0)
         {
             <MudPaper Class="sub-card sub-wide" Elevation="0">
-                <MudText Typo="Typo.h6" Style="font-weight:700;margin-bottom:0.75rem;">@L["Online payments"]</MudText>
+                <MudText Typo="Typo.h6" Style="font-weight:700;margin-bottom:0.75rem;">@L["Subscription payments"]</MudText>
                 <MudSimpleTable Dense="true" Hover="true" Style="background:transparent;">
                     <thead>
                         <tr>
@@ -297,6 +300,7 @@ else
     {
         SubscriptionState.Ended => L["Ended"],
         SubscriptionState.Grace => L["Ended - grace days"],
+        _ when SubscriptionView.IsLate(_info!) => L["Extra days"],
         _ => L.Of(_info!.Status),
     };
 

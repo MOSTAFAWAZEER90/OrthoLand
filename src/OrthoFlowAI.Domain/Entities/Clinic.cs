@@ -2,6 +2,15 @@ using OrthoFlowAI.Domain.Common;
 
 namespace OrthoFlowAI.Domain.Entities;
 
+public static class ClinicKinds
+{
+    /// <summary>Several doctors under one owner, each with an account.</summary>
+    public const string Clinic = "Clinic";
+
+    /// <summary>One doctor with a practice of their own.</summary>
+    public const string Solo = "Solo";
+}
+
 public class Clinic : BaseEntity
 {
     public string Name { get; set; } = string.Empty;
@@ -20,6 +29,8 @@ public class Clinic : BaseEntity
     public string? SubscriptionStatus { get; set; }
     public string Language { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
+    /// <summary>One of <see cref="ClinicKinds"/>, chosen at sign-up; null for clinics from before the choice.</summary>
+    public string? Kind { get; set; }
     /// <summary>What another clinic types to ask this one for a patient's file.</summary>
     public string? ShareCode { get; set; }
 

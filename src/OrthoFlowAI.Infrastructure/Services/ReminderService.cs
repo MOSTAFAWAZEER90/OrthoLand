@@ -161,12 +161,13 @@ public class ReminderService : IReminderService
             {
                 await OneAsync(appointment.Id, async () =>
                 {
+                    var clinic = await GetClinicAsync(appointment.ClinicId);
                     // Nobody marked it as attended hours after it ended: count it as a no-show.
-                    appointment.Status = AppointmentStatus.NoShow;
+                    // (In a demo clinic there is nobody to mark it, and a clinic where nobody ever comes shows nothing.)
+                    appointment.Status = clinic?.CreatedBy == DemoClinics.Marker ? AppointmentStatus.Completed : AppointmentStatus.NoShow;
                     appointment.UpdatedAt = DateTime.UtcNow;
                     await _context.SaveChangesAsync();
 
-                    var clinic = await GetClinicAsync(appointment.ClinicId);
                     if (appointment.Patient == null || !ClinicCanMessage(clinic)
                         || !(await _clinicMessaging.GetSettingsAsync(appointment.ClinicId)).MissedAppointmentFollowUp)
                         return;

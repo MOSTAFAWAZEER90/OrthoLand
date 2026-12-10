@@ -13,12 +13,16 @@ public static class SubscriptionView
     public static SubscriptionState StateOf(MySubscriptionInfo s)
     {
         if (EndedStatuses.Contains(s.Status)) return SubscriptionState.Ended;
+        // Late, with extra days from the site owner: remind them every day until they pay.
+        if (IsLate(s)) return s.DaysLeft < 0 ? SubscriptionState.Ended : SubscriptionState.EndingSoon;
         if (s.DaysLeft is not { } days) return SubscriptionState.Running;
         if (days < 0) return s.Status == "Active" && days >= -s.GraceDays ? SubscriptionState.Grace : SubscriptionState.Ended;
         return days <= s.WarnDays ? SubscriptionState.EndingSoon : SubscriptionState.Running;
     }
 
     public static bool IsTrial(MySubscriptionInfo s) => s.Status == "Trial";
+
+    public static bool IsLate(MySubscriptionInfo s) => s.Status == "PastDue";
 
     /// <summary>A paid period: "1 month", "3 months", "1 year".</summary>
     public static string MonthsText(Lang l, int months) => months switch

@@ -54,6 +54,8 @@ public class RegisterRequest
 /// <summary>A doctor opening their own practice account (own clinic, free trial).</summary>
 public class DoctorSignUp
 {
+    /// <summary>See <see cref="Domain.Entities.ClinicKinds"/>: a clinic of several doctors, or one doctor alone.</summary>
+    public string? Kind { get; set; }
     public string Email { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
     public string FirstName { get; set; } = string.Empty;

@@ -46,6 +46,8 @@ public class LookupsController(ApplicationDbContext db) : ControllerBase
     public async Task<IActionResult> Doctors([FromQuery] string? q, [FromQuery] string? id)
     {
         var query = db.Doctors.AsNoTracking().Where(d => d.User != null);
+        if (string.IsNullOrWhiteSpace(id))
+            query = query.Where(d => d.IsAcceptingPatients); // someone who left is still named on old visits, but not offered
         if (!string.IsNullOrWhiteSpace(id))
             query = query.Where(d => d.Id == id);
         else if (!string.IsNullOrWhiteSpace(q))

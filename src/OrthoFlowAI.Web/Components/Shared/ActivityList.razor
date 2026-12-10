@@ -20,8 +20,8 @@ else
                 </MudAvatar>
                 <div class="act-body">
                     <div class="act-line">
-                        <b>@(string.IsNullOrEmpty(item.UserName) ? L["Someone"] : item.UserName)</b>
-                        @if (!string.IsNullOrEmpty(item.UserRole))
+                        <b>@(!string.IsNullOrEmpty(item.UserName) ? item.UserName : item.UserRole == nameof(UserRole.Patient) ? L["Patient"] : L["Someone"])</b>
+                        @if (!string.IsNullOrEmpty(item.UserRole) && !string.IsNullOrEmpty(item.UserName))
                         {
                             <span class="act-role">(@L.Of(item.UserRole))</span>
                         }
@@ -31,6 +31,11 @@ else
                         {
                             <span class="act-dot">·</span>
                             <a href="@($"/patients/{item.PatientId}")" class="act-patient">@item.PatientName</a>
+                        }
+                        @if (ShowClinic && !string.IsNullOrEmpty(item.ClinicName))
+                        {
+                            <span class="act-dot">·</span>
+                            <a href="@($"/super-admin/clinics/{item.ClinicId}")" class="act-patient">@item.ClinicName</a>
                         }
                     </div>
                     @if (item.Changes.Count > 0)
@@ -78,11 +83,14 @@ else
     .act-to { font-weight:600; }
     .act-muted { color:var(--text-secondary); }
     .act-time { color:var(--text-secondary); font-size:.8rem; white-space:nowrap; direction:ltr; }
+    @@media (max-width: 600px) { .act-dot { display:none; } }
 </style>
 
 @code {
     [Parameter] public List<ActivityLogEntry> Items { get; set; } = new();
     [Parameter] public bool ShowPatient { get; set; } = true;
+    /// <summary>For the site owner, whose rows come from every clinic.</summary>
+    [Parameter] public bool ShowClinic { get; set; }
 
     private string DayTitle(DateTime day)
     {

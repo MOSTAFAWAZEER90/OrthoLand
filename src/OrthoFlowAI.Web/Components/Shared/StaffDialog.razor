@@ -20,6 +20,7 @@
             <MudTextField @bind-Value="Model.Phone" Label="@L["Phone"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             <div style="display:flex;gap:0.5rem;">
                 <MudSelect T="string" @bind-Value="Model.Role" Label="@L["Role"]" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem T="string" Value="@("Doctor")">@L["Doctor"]</MudSelectItem>
                     <MudSelectItem T="string" Value="@("Receptionist")">@L["Receptionist"]</MudSelectItem>
                     <MudSelectItem T="string" Value="@("Assistant")">@L["Assistant"]</MudSelectItem>
                 </MudSelect>
@@ -27,12 +28,12 @@
                               HelperText="@L["8+ chars, upper, lower, digit, symbol"]" />
             </div>
         }
-        <MudTextField @bind-Value="Model.Position" Label="@L["Position (e.g. Receptionist, Assistant)"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudTextField @bind-Value="Model.Position" Label="@(Model.Role == "Doctor" ? L["Specialty"] : L["Position (e.g. Receptionist, Assistant)"])" Variant="Variant.Outlined" Margin="Margin.Dense" />
         <MudTextField @bind-Value="Model.Department" Label="@L["Department"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
         <MudSelect T="StaffStatus" @bind-Value="Model.Status" Label="@L["Status"]" Variant="Variant.Outlined" Margin="Margin.Dense">
             @foreach (var s in Enum.GetValues<StaffStatus>())
             {
-                <MudSelectItem T="StaffStatus" Value="s">@s</MudSelectItem>
+                <MudSelectItem T="StaffStatus" Value="s">@L.Of(s)</MudSelectItem>
             }
         </MudSelect>
         <MudDatePicker @bind-Date="Model.HireDate" Label="@L["Hire Date"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
@@ -61,6 +62,7 @@
         {
             Model = new StaffModel
             {
+                Role = Staff.Role.ToString(),
                 Position = Staff.Position,
                 Department = Staff.Department,
                 Status = Staff.Status,

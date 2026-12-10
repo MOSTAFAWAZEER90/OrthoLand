@@ -83,7 +83,8 @@
     /// <summary>The system administrator runs clinics; patient files belong to the clinics.</summary>
     private List<NavItem> _adminNavItems = new()
     {
-        new("/super-admin", Icons.Material.Filled.Security, "Super Admin", NavLinkMatch.Prefix),
+        new("/super-admin", Icons.Material.Filled.Dashboard, "Follow-up", NavLinkMatch.All),
+        new("/super-admin/activity", Icons.Material.Filled.History, "What's happening", NavLinkMatch.Prefix),
         new("/settings", Icons.Material.Filled.Settings, "Settings", NavLinkMatch.Prefix),
     };
 
@@ -144,9 +145,10 @@
     private bool IsNavLinkActive(string? href)
     {
         if (href == null) return false;
-        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
-        return uri.AbsolutePath.Equals(href, StringComparison.OrdinalIgnoreCase)
-            || (href != "/" && uri.AbsolutePath.StartsWith(href, StringComparison.OrdinalIgnoreCase));
+        var path = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath;
+        // "/super-admin/activity" has its own item, so "/super-admin" is not the open one there.
+        return path.StartsWith(href, StringComparison.OrdinalIgnoreCase)
+            && !_navItems.Any(i => i.Href is not null && i.Href.Length > href.Length && path.StartsWith(i.Href, StringComparison.OrdinalIgnoreCase));
     }
 
     record NavItem(string Href, string Icon, string Label, NavLinkMatch Match);

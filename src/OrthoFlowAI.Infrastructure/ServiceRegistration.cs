@@ -132,6 +132,7 @@ public static class ServiceRegistration
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IAIService, AIService>();
         services.AddScoped<ActivityLogService>();
+        services.AddScoped<SystemOverviewService>();
         services.AddScoped<DemoClinics>();
         services.AddScoped<ClinicAlerts>();
 

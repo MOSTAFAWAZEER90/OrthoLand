@@ -22,18 +22,19 @@ public class LocalizationTests
 
     private static IEnumerable<(string Key, string File)> KeysInPages()
     {
-        foreach (var file in Directory.EnumerateFiles(ComponentsDir(), "*.razor", SearchOption.AllDirectories))
+        foreach (var file in Directory.EnumerateFiles(ComponentsDir(), "*.*", SearchOption.AllDirectories).Where(f => f.EndsWith(".razor") || f.EndsWith(".cs")))
         {
             var text = File.ReadAllText(file);
             var name = Path.GetFileName(file);
-            foreach (Match m in Regex.Matches(text, @"L\[""((?:[^""\\]|\\.)*)""\]"))
+            foreach (Match m in Regex.Matches(text, @"[Ll]\[""((?:[^""\\]|\\.)*)""\]"))
                 yield return (m.Groups[1].Value, name);
-            foreach (Match m in Regex.Matches(text, @"L\.Format\(""((?:[^""\\]|\\.)*)"""))
+            foreach (Match m in Regex.Matches(text, @"[Ll]\.Format\(""((?:[^""\\]|\\.)*)"""))
                 yield return (m.Groups[1].Value, name);
             // Navigation labels are translated where they are shown (L[navItem.Label]).
             foreach (Match m in Regex.Matches(text, @"new\(""/[^""]*"", Icons\.[\w.]+, ""([^""]+)"""))
                 yield return (m.Groups[1].Value, name);
             // Arabic-first constants shown through L[...].
+            if (!file.EndsWith(".razor")) continue;
             foreach (Match m in Regex.Matches(text, @"const string \w+ = ""([^""]*)"""))
                 yield return (m.Groups[1].Value, name);
         }

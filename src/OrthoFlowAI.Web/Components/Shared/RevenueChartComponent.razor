@@ -10,7 +10,7 @@
 else
 {
     <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="Series" ChartLabels="Labels" ChartOptions="Options"
-              Width="100%" Height="@Height" />
+              Width="100%" Height="@Height" MatchBoundsToSize="true" />
 }
 
 @code {
@@ -27,5 +27,14 @@ else
     // Month names only: twelve labels with the year don't fit under the bars.
     private string[] Labels => Data.Select(d => d.Month.ToString("MMM")).ToArray();
 
-    private static readonly BarChartOptions Options = new() { ChartPalette = ["#0f8a9d"] };
+    private BarChartOptions Options => new() { ChartPalette = ["#0f8a9d"], YAxisTicks = Step(Data.Max(d => (double)d.Value)), YAxisFormat = "N0", XAxisLabelRotation = 45 };
+
+    /// <summary>About five lines at round numbers (1, 2 or 5 and zeros) for a chart this high.</summary>
+    private static int Step(double highest)
+    {
+        if (highest <= 5) return 1;
+        var rough = highest / 5;
+        var zeros = Math.Pow(10, Math.Floor(Math.Log10(rough)));
+        return (int)(new[] { 1, 2, 5, 10 }.First(n => n * zeros >= rough) * zeros);
+    }
 }

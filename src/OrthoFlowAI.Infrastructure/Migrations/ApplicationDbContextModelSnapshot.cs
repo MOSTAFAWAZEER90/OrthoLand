@@ -685,6 +685,11 @@ namespace OrthoFlowAI.Infrastructure.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_deleted");
 
+                    b.Property<string>("Kind")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("kind");
+
                     b.Property<string>("Language")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -1416,6 +1421,7 @@ namespace OrthoFlowAI.Infrastructure.Migrations
                         .HasColumnName("name");
 
                     b.Property<int>("Quantity")
+                        .IsConcurrencyToken()
                         .HasColumnType("int")
                         .HasColumnName("quantity");
 
@@ -1504,6 +1510,7 @@ namespace OrthoFlowAI.Infrastructure.Migrations
                         .HasColumnName("notes");
 
                     b.Property<decimal>("PaidAmount")
+                        .IsConcurrencyToken()
                         .HasColumnType("decimal(18,2)")
                         .HasColumnName("paid_amount");
 
@@ -1758,6 +1765,7 @@ namespace OrthoFlowAI.Infrastructure.Migrations
                         .HasColumnName("address");
 
                     b.Property<decimal>("AmountPaid")
+                        .IsConcurrencyToken()
                         .HasColumnType("decimal(18,2)")
                         .HasColumnName("amount_paid");
 

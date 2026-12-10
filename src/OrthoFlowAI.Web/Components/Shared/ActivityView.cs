@@ -89,6 +89,9 @@ public static class ActivityView
         ["UnitPrice"] = "Unit price",
         ["Salary"] = "Salary",
         ["Position"] = "Position",
+        ["IsActive"] = "Working",
+        ["SubscriptionStatus"] = "Subscription",
+        ["SubscriptionPlan"] = "Plan",
         ["ShareCode"] = "Code for patient file requests",
     };
 
@@ -114,6 +117,19 @@ public static class ActivityView
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Services.ClinicTimeJsonConverter.ClinicZone);
 
     public static DateTime ClinicNow => InCairo(DateTime.UtcNow);
+
+    /// <summary>How long ago (clinic time), in words; null = it never happened.</summary>
+    public static string Ago(Localization.Lang l, DateTime? at)
+    {
+        if (at is not { } when) return l["Never"];
+        var now = ClinicNow;
+        var minutes = (int)(now - when).TotalMinutes;
+        if (minutes < 2) return l["just now"];
+        if (minutes < 60) return l.Format("{0} min ago", minutes);
+        if (when.Date == now.Date) return l.Format("today at {0}", when.ToString("HH:mm"));
+        var days = (now.Date - when.Date).Days;
+        return days == 1 ? l.Format("yesterday at {0}", when.ToString("HH:mm")) : l.Format("{0} days ago", days);
+    }
 
     /// <summary>A stored value (UTC) as text: dates in Egypt time; the caller translates codes and yes/no.</summary>
     public static string? AsDate(string? value) =>

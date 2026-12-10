@@ -10,6 +10,10 @@
                     @Trend
                 </div>
             }
+            @if (!string.IsNullOrEmpty(Note))
+            {
+                <div class="stat-note">@Note</div>
+            }
         </div>
         <div class="stat-icon">
             <MudIcon Icon="@Icon" Size="Size.Large" />
@@ -24,4 +28,6 @@
     [Parameter] public string Color { get; set; } = "primary";
     [Parameter] public string? Trend { get; set; }
     [Parameter] public bool TrendUp { get; set; } = true;
+    /// <summary>A second figure under the label, without an up or down arrow.</summary>
+    [Parameter] public string? Note { get; set; }
 }

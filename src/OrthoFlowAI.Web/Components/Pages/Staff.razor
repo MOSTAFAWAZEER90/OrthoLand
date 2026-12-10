@@ -69,8 +69,11 @@ else
                 @if (_canEdit)
                 {
                 <MudTd DataLabel="@L["Actions"]">
+                    @if (!string.IsNullOrEmpty(context.Id))
+                    {
                     <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => OpenEditDialog(context))" aria-label="@L["Edit"]" />
                     <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => DeleteStaff(context))" aria-label="@L["Remove"]" />
+                    }
                 </MudTd>
                 }
             </RowTemplate>

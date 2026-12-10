@@ -66,6 +66,12 @@ public class DemoClinicsTests
             Assert.Equal(invoice.RemainingAmount, await db.Installments.Where(p => p.InvoiceId == invoice.Id).SumAsync(p => p.Amount - p.PaidAmount));
         }
 
+        // Their last two weeks are in the activity log, by their own people, and never ahead of the clock.
+        var staff = await db.Users.Where(u => u.Role != nameof(UserRole.Patient)).Select(u => u.Id).ToListAsync();
+        var trail = await db.AuditLogs.Where(a => a.ClinicId != null && a.UserId != null).ToListAsync();
+        Assert.Equal(added.Clinics, trail.Select(a => a.ClinicId).Distinct().Count());
+        Assert.All(trail, a => Assert.True(staff.Contains(a.UserId!) && a.CreatedAt <= DateTime.UtcNow));
+
         Assert.Equal(added.Clinics, await demo.RemoveAsync());
         Assert.Equal("Real", (await db.Clinics.IgnoreQueryFilters().SingleAsync()).Name);
         Assert.Equal("Real", (await db.Patients.IgnoreQueryFilters().SingleAsync()).FirstName);
@@ -88,7 +94,15 @@ public class DemoClinicsTests
         (await db.Patients.IgnoreQueryFilters().FirstAsync()).FirstName = "Edited";
         await db.SaveChangesAsync();
 
+        // Clinics added by the version before this one get their activity once, at the next start.
+        db.AuditLogs.RemoveRange(await db.AuditLogs.Where(a => a.Action == "DemoActivityAdded" || a.ClinicId != null).ToListAsync());
+        await db.SaveChangesAsync();
+        Assert.Null(await demo.AddOnceAsync());
+        var trail = await db.AuditLogs.CountAsync();
+        Assert.True(trail > 20);
+
         Assert.Null(await demo.AddOnceAsync()); // the site restarted
+        Assert.Equal(trail, await db.AuditLogs.CountAsync());
         Assert.Equal(1, await db.Patients.IgnoreQueryFilters().CountAsync(p => p.FirstName == "Edited"));
 
         await demo.RemoveAsync();

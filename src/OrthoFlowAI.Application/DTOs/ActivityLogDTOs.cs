@@ -33,6 +33,9 @@ public class ActivityLogEntry
     public string? PatientId { get; set; }
     public string? PatientName { get; set; }
     public string? IpAddress { get; set; }
+    /// <summary>Filled only for the site owner, who follows every clinic.</summary>
+    public string? ClinicId { get; set; }
+    public string? ClinicName { get; set; }
     public List<ActivityChange> Changes { get; set; } = new();
 }
 

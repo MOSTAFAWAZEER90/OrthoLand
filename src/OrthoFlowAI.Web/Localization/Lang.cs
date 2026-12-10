@@ -41,6 +41,8 @@ public sealed class Lang
     public bool IsArabic { get; private set; } = true;
     public string Code => IsArabic ? "ar" : "en";
     public string Direction => IsArabic ? "rtl" : "ltr";
+    /// <summary>Between the words of a short list: "، " or ", ".</summary>
+    public string Comma => IsArabic ? "، " : ", ";
 
     public string this[string? text] => Translate(text, IsArabic);
 
