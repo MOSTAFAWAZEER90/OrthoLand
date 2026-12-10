@@ -37,8 +37,11 @@
 </head>
 
 <body class="mud-typography">
+    @* On screen until the first page is drawn (motion.js takes it away). *@
+    <div id="boot" class="splash" aria-hidden="true"><div class="wire-loader"><i></i><i></i><i></i><i></i><i></i></div></div>
     <Routes @rendermode="InteractiveNoPrerender" />
     <ReconnectModal />
+    <script src="@Assets["js/motion.js"]"></script>
     <script src="_framework/blazor.web.js"></script>
     <script src="_content/MudBlazor/MudBlazor.min.js"></script>
     <script>

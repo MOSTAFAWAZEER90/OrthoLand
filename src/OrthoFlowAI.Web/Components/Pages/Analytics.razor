@@ -28,7 +28,7 @@ else
             </div>
             <div class="stat-info">
                 <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Patients"]</MudText>
-                <MudText Typo="Typo.h5" Style="font-weight:800;">@_stats.TotalPatients</MudText>
+                <MudText Typo="Typo.h5" Style="font-weight:800;"><count-up text="@_stats.TotalPatients"></count-up></MudText>
                 <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L.Format("{0} new this month", _stats.NewPatientsThisMonth)</MudText>
             </div>
         </div>
@@ -38,7 +38,7 @@ else
             </div>
             <div class="stat-info">
                 <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Appointments"]</MudText>
-                <MudText Typo="Typo.h5" Style="font-weight:800;">@_stats.MonthAppointments</MudText>
+                <MudText Typo="Typo.h5" Style="font-weight:800;"><count-up text="@_stats.MonthAppointments"></count-up></MudText>
                 <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L.Format("{0} today", _stats.TodayAppointments)</MudText>
             </div>
         </div>
@@ -48,7 +48,7 @@ else
             </div>
             <div class="stat-info">
                 <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Revenue (month)"]</MudText>
-                <MudText Typo="Typo.h5" Style="font-weight:800;">@_stats.MonthRevenue.ToString("N0") @L["EGP"]</MudText>
+                <MudText Typo="Typo.h5" Style="font-weight:800;"><count-up text="@($"{_stats.MonthRevenue:N0} {L["EGP"]}")"></count-up></MudText>
                 <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L.Format("{0:N0} EGP pending", _stats.PendingPayments)</MudText>
             </div>
         </div>
@@ -58,7 +58,7 @@ else
             </div>
             <div class="stat-info">
                 <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Invoices"]</MudText>
-                <MudText Typo="Typo.h5" Style="font-weight:800;">@_stats.TotalInvoices</MudText>
+                <MudText Typo="Typo.h5" Style="font-weight:800;"><count-up text="@_stats.TotalInvoices"></count-up></MudText>
                 <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L.Format("{0} overdue", _stats.OverdueInvoices)</MudText>
             </div>
         </div>

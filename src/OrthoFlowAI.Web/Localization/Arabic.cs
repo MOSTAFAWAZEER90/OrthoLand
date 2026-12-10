@@ -22,6 +22,10 @@ public static class Arabic
 
     public static readonly Dictionary<string, string> Texts = new(StringComparer.Ordinal)
     {
+        // ── The landing page animation ──
+        ["Month {0} of 18"] = "الشهر {0} من 18",
+        ["Watch again"] = "شوفها تاني",
+
         // ── Deleted patients ──
         ["Deleted patients"] = "المرضى المحذوفين",
         ["Restoring brings back the whole file: visits, photos and invoices. Cancelled appointments stay cancelled."] = "الترجيع بيرجّع الملف كله: الزيارات والصور والفواتير. المواعيد اللي اتلغت بتفضل ملغية.",

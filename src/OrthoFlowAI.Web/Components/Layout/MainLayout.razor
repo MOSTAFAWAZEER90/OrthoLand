@@ -12,7 +12,14 @@
 @* Inside, so tabs, fields and arrows in dialogs follow the Arabic direction too. *@
 <MudDialogProvider MaxWidth="MaxWidth.Medium"
                    CloseButton="true" />
-<MudLayout>
+@if (!_signedIn)
+{
+    @* Every page passes here first, even the public ones: no menu until we know who it is. *@
+    @Body
+}
+else
+{
+<MudLayout data-page-ready="">
     <MudAppBar Elevation="0" Fixed="true" Class="mud-appbar"
                Style="@($"background:var(--bg-secondary);border-bottom:1px solid var(--border-color);height:var(--topbar-height);padding-inline-start:{(_sidebarOpen ? "calc(var(--sidebar-width) + 1rem)" : "1rem")};")">
         <MudIconButton Icon="@Icons.Material.Filled.Menu" Size="Size.Medium"
@@ -31,11 +38,12 @@
     <MudMainContent Style="margin-top:var(--topbar-height);padding:1.5rem;min-height:calc(100vh - var(--topbar-height));background:var(--bg-primary);">
         <SubscriptionBanner />
         @* A new page slides in; a search on the same page does not. *@
-        <div class="fade-in" @key="@(new Uri(Navigation.Uri).AbsolutePath)">
+        <div class="page-in" @key="@(new Uri(Navigation.Uri).AbsolutePath)">
             @Body
         </div>
     </MudMainContent>
 </MudLayout>
+}
 </MudRTLProvider>
 
 <div id="blazor-error-ui" data-nosnippet>
@@ -45,6 +53,13 @@
 </div>
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _signedIn;
+
+    protected override async Task OnParametersSetAsync() =>
+        _signedIn = AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true;
+
     private bool _sidebarOpen = true;
     private bool _isDarkMode = false;
 

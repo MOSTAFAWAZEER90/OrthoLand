@@ -8,99 +8,62 @@
 
 <PageTitle>@L["OrthoFlow AI - AI-Powered Orthodontic Practice Management"]</PageTitle>
 
-<!-- Hero Section -->
-<section class="hero-section" style="position:relative;min-height:100vh;display:flex;align-items:center;background:linear-gradient(135deg,var(--bg-primary) 0%,var(--bg-secondary) 100%);overflow:hidden;">
-    <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at center,rgba(14,116,144,0.05) 0%,transparent 70%);"></div>
-    
-    <div class="container" style="max-width:1200px;margin:0 auto;padding:2rem 1.5rem;position:relative;z-index:1;">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:3rem;align-items:center;min-height:calc(100vh - 4rem);">
-            <!-- Left Content -->
-            <div>
-                <div style="display:inline-block;padding:0.5rem 1rem;background:rgba(14,116,144,0.1);border-radius:9999px;margin-bottom:1.5rem;border:1px solid rgba(14,116,144,0.2);">
-                    <MudText Typo="Typo.caption" Style="color:var(--primary);font-weight:600;">@L["New: AI Treatment Reports & Patient Portal"]</MudText>
-                </div>
-                
-                <h1 style="font-size:clamp(2.5rem,5vw,4rem);font-weight:800;line-height:1.1;margin-bottom:1.5rem;color:var(--text-primary);">
-                    @L["Transform Your Orthodontic Practice with"] <span style="background:linear-gradient(135deg,var(--primary),var(--secondary));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">@L["AI-Powered Intelligence"]</span>
-                </h1>
-                
-                <p style="font-size:1.25rem;color:var(--text-secondary);line-height:1.7;margin-bottom:2rem;max-width:500px;">
-                    @L["The complete SaaS platform for orthodontic clinics. Manage patients, appointments, treatments, payments, and AI-generated reports - all in one beautiful, modern interface."]
-                </p>
-                
-                <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:3rem;">
-                    <MudButton Variant="Variant.Filled" Size="Size.Large" Style="background:var(--accent-gradient);color:white;padding:1rem 2rem;font-weight:600;font-size:1.1rem;border-radius:12px;" 
-                              OnClick="@(() => Navigation.NavigateTo("/register"))">
-                        <MudIcon Icon="@Icons.Material.Filled.RocketLaunch" Size="Size.Medium" Style="margin-inline-end:0.5rem;" />
-                        @L["Start Free Trial"]
-                    </MudButton>
-                    <MudButton Variant="Variant.Outlined" Size="Size.Large" Style="border-color:var(--primary);color:var(--primary);padding:1rem 2rem;font-weight:600;font-size:1.1rem;border-radius:12px;"
-                              OnClick="@(() => Navigation.NavigateTo("/login"))">
-                        <MudIcon Icon="@Icons.Material.Filled.Login" Size="Size.Medium" Style="margin-inline-end:0.5rem;" />
-                        @L["Sign In"]
-                    </MudButton>
-                </div>
-                
-                <!-- Trust Indicators -->
-                <div style="display:flex;gap:2rem;flex-wrap:wrap;">
-                    <div style="display:flex;align-items:center;gap:0.5rem;">
-                        <MudIcon Icon="@Icons.Material.Filled.Shield" Size="Size.Medium" Style="color:var(--success);" />
-                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@L["Each clinic's data is private"]</MudText>
-                    </div>
-                    <div style="display:flex;align-items:center;gap:0.5rem;">
-                        <MudIcon Icon="@Icons.Material.Filled.Cloud" Size="Size.Medium" Style="color:var(--info);" />
-                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@L["Cloud Native"]</MudText>
-                    </div>
-                    <div style="display:flex;align-items:center;gap:0.5rem;">
-                        <MudIcon Icon="@Icons.Material.Filled.Language" Size="Size.Medium" Style="color:var(--warning);" />
-                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@L["Arabic & English"]</MudText>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Right: Dashboard Preview -->
-            <div style="position:relative;">
-                <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);overflow:hidden;">
-                    <div style="background:rgba(14,116,144,0.05);border-bottom:1px solid var(--border-color);padding:1rem 1.5rem;display:flex;align-items:center;gap:0.75rem;">
-                        <div style="width:12px;height:12px;border-radius:50%;background:#ef4444;"></div>
-                        <div style="width:12px;height:12px;border-radius:50%;background:#f59e0b;"></div>
-                        <div style="width:12px;height:12px;border-radius:50%;background:#22c55e;"></div>
-                        <div style="flex:1;text-align:center;font-family:monospace;font-size:0.875rem;color:var(--text-tertiary);">orthoflowai.app</div>
-                    </div>
-                    <div style="padding:1.5rem;">
-                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:1rem;margin-bottom:1.5rem;">
-                            <div style="background:var(--bg-tertiary);border-radius:12px;padding:1rem;text-align:center;">
-                                <MudText Typo="Typo.h4" Style="font-weight:700;color:var(--primary);">247</MudText>
-                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Active Patients"]</MudText>
-                            </div>
-                            <div style="background:var(--bg-tertiary);border-radius:12px;padding:1rem;text-align:center;">
-                                <MudText Typo="Typo.h4" Style="font-weight:700;color:var(--success);">12.4K</MudText>
-                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Monthly Revenue"]</MudText>
-                            </div>
-                            <div style="background:var(--bg-tertiary);border-radius:12px;padding:1rem;text-align:center;">
-                                <MudText Typo="Typo.h4" Style="font-weight:700;color:var(--info);">18</MudText>
-                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Today's Appointments"]</MudText>
-                            </div>
-                            <div style="background:var(--bg-tertiary);border-radius:12px;padding:1rem;text-align:center;">
-                                <MudText Typo="Typo.h4" Style="font-weight:700;color:var(--warning);">94%</MudText>
-                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Treatment Compliance"]</MudText>
-                            </div>
-                        </div>
-                        <div dir="ltr" style="background:var(--bg-tertiary);border-radius:12px;padding:1rem;height:200px;display:flex;align-items:end;justify-content:space-between;gap:0.5rem;">
-                            @for (int i = 0; i < 12; i++) {
-                                var height = 30 + (i * 8) % 100;
-                                <div style="flex:1;background:linear-gradient(to top,var(--primary),var(--secondary));border-radius:4px 4px 0 0;min-height:@(height)px;transition:height 0.3s;"></div>
-                            }
-                        </div>
-                    </div>
-                </div>
+<section class="smile-hero" data-page-ready>
+    <div class="smile-words">
+        <h1>@L["Transform Your Orthodontic Practice with"] @L["AI-Powered Intelligence"]</h1>
+        <div class="smile-side">
+            <p>@L["The complete SaaS platform for orthodontic clinics. Manage patients, appointments, treatments, payments, and AI-generated reports - all in one beautiful, modern interface."]</p>
+            <div class="smile-actions">
+                <MudButton Variant="Variant.Filled" Size="Size.Large" Class="btn-ember" OnClick="@(() => Navigation.NavigateTo("/register"))">@L["Start Free Trial"]</MudButton>
+                <MudButton Variant="Variant.Outlined" Size="Size.Large" Class="btn-quiet" OnClick="@(() => Navigation.NavigateTo("/login"))">@L["Sign In"]</MudButton>
             </div>
         </div>
     </div>
-    
-    <!-- Scroll Indicator -->
-    <div style="position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);animation:bounce 2s infinite;">
-        <MudIcon Icon="@Icons.Material.Filled.KeyboardArrowDown" Size="Size.Large" Style="color:var(--text-tertiary);" />
+    <ortho-smile month="@L["Month {0} of 18"]" again="@L["Watch again"]"></ortho-smile>
+</section>
+
+<!-- A look inside -->
+<section class="peek">
+    <snap-row class="peek-frame">
+        <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);overflow:hidden;">
+            <div style="background:rgba(14,116,144,0.05);border-bottom:1px solid var(--border-color);padding:1rem 1.5rem;display:flex;align-items:center;gap:0.75rem;">
+                <div style="width:12px;height:12px;border-radius:50%;background:#ef4444;"></div>
+                <div style="width:12px;height:12px;border-radius:50%;background:#f59e0b;"></div>
+                <div style="width:12px;height:12px;border-radius:50%;background:#22c55e;"></div>
+                <div style="flex:1;text-align:center;font-family:monospace;font-size:0.875rem;color:var(--text-tertiary);">orthoflowai.app</div>
+            </div>
+            <div style="padding:1.5rem;">
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:1rem;margin-bottom:1.5rem;">
+                    <div style="background:var(--bg-tertiary);border-radius:12px;padding:1rem;text-align:center;">
+                        <MudText Typo="Typo.h4" Style="font-weight:700;color:var(--primary);"><count-up text="247"></count-up></MudText>
+                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Active Patients"]</MudText>
+                    </div>
+                    <div style="background:var(--bg-tertiary);border-radius:12px;padding:1rem;text-align:center;">
+                        <MudText Typo="Typo.h4" Style="font-weight:700;color:var(--success);"><count-up text="12.4K"></count-up></MudText>
+                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Monthly Revenue"]</MudText>
+                    </div>
+                    <div style="background:var(--bg-tertiary);border-radius:12px;padding:1rem;text-align:center;">
+                        <MudText Typo="Typo.h4" Style="font-weight:700;color:var(--info);"><count-up text="18"></count-up></MudText>
+                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Today's Appointments"]</MudText>
+                    </div>
+                    <div style="background:var(--bg-tertiary);border-radius:12px;padding:1rem;text-align:center;">
+                        <MudText Typo="Typo.h4" Style="font-weight:700;color:var(--warning);"><count-up text="94%"></count-up></MudText>
+                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Treatment Compliance"]</MudText>
+                    </div>
+                </div>
+                <div dir="ltr" style="background:var(--bg-tertiary);border-radius:12px;padding:1rem;height:200px;display:flex;align-items:end;justify-content:space-between;gap:0.5rem;">
+                    @for (int i = 0; i < 12; i++) {
+                        var height = 30 + (i * 8) % 100;
+                        <div class="grow-bar" style="flex:1;background:linear-gradient(to top,var(--primary),var(--secondary));border-radius:4px 4px 0 0;min-height:@(height)px;--i:@i;"></div>
+                    }
+                </div>
+            </div>
+        </div>
+    </snap-row>
+    <div class="peek-trust">
+        <span><MudIcon Icon="@Icons.Material.Filled.Shield" Style="color:var(--success);" />@L["Each clinic's data is private"]</span>
+        <span><MudIcon Icon="@Icons.Material.Filled.Cloud" Style="color:var(--info);" />@L["Cloud Native"]</span>
+        <span><MudIcon Icon="@Icons.Material.Filled.Language" Style="color:var(--warning);" />@L["Arabic & English"]</span>
     </div>
 </section>
 
@@ -117,12 +80,12 @@
             </p>
         </div>
         
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(350px,100%),1fr));gap:1.5rem;">
+        <snap-row style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(350px,100%),1fr));gap:1.5rem;">
             @foreach (var feature in Features)
             {
                 <FeatureCard Feature="feature" />
             }
-        </div>
+        </snap-row>
     </div>
 </section>
 
@@ -139,12 +102,12 @@
             </p>
         </div>
         
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:1.5rem;align-items:start;">
+        <snap-row style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:1.5rem;align-items:start;">
             @foreach (var plan in PricingPlans)
             {
                 <PricingCard Plan="plan" />
             }
-        </div>
+        </snap-row>
     </div>
 </section>
 

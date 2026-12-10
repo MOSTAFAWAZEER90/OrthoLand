@@ -1,7 +1,7 @@
 <MudCard Class="@($"stat-card {Color}")">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;">
         <div>
-            <div class="stat-value">@Value</div>
+            <div class="stat-value"><count-up text="@Value"></count-up></div>
             <div class="stat-label">@Label</div>
             @if (!string.IsNullOrEmpty(Trend))
             {

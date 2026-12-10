@@ -50,6 +50,14 @@
     --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
     --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
     --transition-slow: 350ms cubic-bezier(0.4, 0, 0.2, 1);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ink: #0b2730;
+    --ember: #ffa640;
+    --tooth-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 2C4 2 2 5 2 8C2 10.11 3 13 4 14C5 15 6 22 8 22C12.54 22 10 15 12 15C14 15 11.46 22 16 22C18 22 19 15 20 14C21 13 22 10.11 22 8C22 5 20 2 17 2C14 2 14 3 12 3C10 3 10 2 7 2Z'/%3E%3C/svg%3E");
+}
+
+@supports (animation-timing-function: linear(0, 1)) {
+    :root { --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1); }
 }
 
 .dark-mode {
@@ -776,14 +784,23 @@ input, select, textarea {
 /* ── Movement: short, the same everywhere, and off for people who ask their device for less ── */
 
 .content-card { transition: box-shadow var(--transition-base); }
-.mud-grid > .mud-grid-item { animation: fadeIn 0.35s ease-out backwards; }
-.mud-grid > .mud-grid-item:nth-child(2) { animation-delay: 40ms; }
-.mud-grid > .mud-grid-item:nth-child(3) { animation-delay: 80ms; }
-.mud-grid > .mud-grid-item:nth-child(4) { animation-delay: 120ms; }
-.mud-grid > .mud-grid-item:nth-child(n+5) { animation-delay: 160ms; }
-.mud-dialog .mud-grid > .mud-grid-item { animation: none; }
+.page-in { animation: pageIn 0.3s ease-out; }
+.mud-grid > .mud-grid-item { animation: alignIn 0.95s var(--spring) backwards; }
+.mud-grid > .mud-grid-item:nth-child(even) { --tilt: 4deg; }
+.mud-grid > .mud-grid-item:nth-child(2) { animation-delay: 100ms; }
+.mud-grid > .mud-grid-item:nth-child(3) { animation-delay: 200ms; }
+.mud-grid > .mud-grid-item:nth-child(4) { animation-delay: 300ms; }
+.mud-grid > .mud-grid-item:nth-child(n+5) { animation-delay: 380ms; }
+.mud-table-body .mud-table-row { animation: rowIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.mud-table-body .mud-table-row:nth-child(2) { animation-delay: 35ms; }
+.mud-table-body .mud-table-row:nth-child(3) { animation-delay: 70ms; }
+.mud-table-body .mud-table-row:nth-child(4) { animation-delay: 105ms; }
+.mud-table-body .mud-table-row:nth-child(5) { animation-delay: 140ms; }
+.mud-table-body .mud-table-row:nth-child(6) { animation-delay: 175ms; }
+.mud-table-body .mud-table-row:nth-child(n+7) { animation-delay: 210ms; }
+.mud-dialog .mud-grid > .mud-grid-item, .mud-dialog .mud-table-row { animation: none; }
 /* Positioned, so the close button sits on the dialog and not in the corner of the screen. */
-.mud-dialog { position: relative; animation: dialogIn 0.2s ease-out; }
+.mud-dialog { position: relative; animation: dialogIn 0.5s var(--spring); }
 .mud-button-root { transition: transform var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast); }
 .mud-button-filled:active, .mud-button-outlined:active { transform: scale(0.97); }
 .mud-nav-link .mud-nav-link-icon { transition: transform var(--transition-fast); }
@@ -792,11 +809,217 @@ input, select, textarea {
 .mud-input-slot:focus-visible, .mud-main-content h1:focus-visible { outline: none; }
 
 @keyframes dialogIn {
-    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    from { opacity: 0; transform: translateY(28px) scale(0.94); }
     to { opacity: 1; transform: none; }
 }
 
+/* Crooked to straight, like the teeth on the first page: cards click into line. */
+@keyframes alignIn {
+    from { opacity: 0; transform: translateY(40px) rotate(var(--tilt, -4deg)); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes pageIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rowIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes growBar { from { transform: scaleY(0); } to { transform: none; } }
+
+/* The page you are on has the wire beside it. */
+.mud-nav-link { position: relative; }
+.mud-nav-link.active::before {
+    content: '';
+    position: absolute;
+    inset-block: 18%;
+    inset-inline-start: 0;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--ember);
+    animation: growBar 0.5s var(--spring);
+}
+
+.stat-card .stat-icon { transition: transform 0.6s var(--spring); }
+.stat-card:hover .stat-icon { transform: rotate(-10deg) scale(1.1); }
+count-up { font-variant-numeric: tabular-nums; }
+.mud-chart-bar { transform-box: fill-box; transform-origin: bottom; animation: growBar 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+/* ── Waiting: five teeth on a wire ── */
+.splash { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--ink); }
+.splash .wire-loader { --tooth: #f1f9fa; font-size: 2.25rem; }
+#boot { position: fixed; inset: 0; z-index: 9999; transition: opacity 0.4s ease; }
+#boot.gone { opacity: 0; pointer-events: none; }
+
+.wire-loader { position: relative; display: flex; gap: 0.12em; font-size: 1.75rem; direction: ltr; }
+
+.wire-loader i {
+    width: 1em;
+    height: 1em;
+    background: var(--tooth, var(--accent-primary));
+    -webkit-mask: var(--tooth-shape) center / contain no-repeat;
+    mask: var(--tooth-shape) center / contain no-repeat;
+    animation: pullStraight 1.5s cubic-bezier(0.5, 0, 0.2, 1) infinite;
+}
+
+.wire-loader i:nth-child(2) { --tilt: 20deg; --drop: -0.14em; animation-delay: 0.09s; }
+.wire-loader i:nth-child(3) { --tilt: -12deg; --drop: 0.1em; animation-delay: 0.18s; }
+.wire-loader i:nth-child(4) { --tilt: 24deg; --drop: 0.16em; animation-delay: 0.27s; }
+.wire-loader i:nth-child(5) { --tilt: -20deg; --drop: -0.1em; animation-delay: 0.36s; }
+
+.wire-loader::after {
+    content: '';
+    position: absolute;
+    top: 34%;
+    inset-inline: -0.6em;
+    height: 0.09em;
+    border-radius: 1em;
+    background: linear-gradient(90deg, #9fb6bd 0 38%, var(--ember) 50%, #9fb6bd 62% 100%) 100% 0 / 300% 100%;
+    animation: heatRuns 1.5s linear infinite;
+}
+
+@keyframes pullStraight {
+    0%, 100% { transform: translateY(var(--drop, 0.12em)) rotate(var(--tilt, -18deg)); }
+    45%, 70% { transform: none; }
+}
+
+@keyframes heatRuns { to { background-position: 0 0; } }
+
+/* ── First page: the teeth and the hot wire ── */
+.smile-hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-top: clamp(4.5rem, 10vh, 7rem);
+    overflow: hidden;
+    color: #fff;
+    background: radial-gradient(120% 80% at 50% 100%, #14505f 0%, var(--ink) 62%);
+}
+
+.smile-words {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 1.5rem 4rem;
+    align-items: end;
+    width: min(1200px, 100%);
+    margin: 0 auto;
+    padding-inline: 1.5rem;
+}
+
+.smile-hero h1 { font-size: clamp(2.1rem, 4.4vw, 3.75rem); font-weight: 800; line-height: 1.25; color: #fff; text-wrap: balance; }
+.smile-hero h1:focus, .auth-header h1:focus { outline: none; }
+.smile-side p { max-width: 46ch; font-size: 1.0625rem; line-height: 1.8; color: rgba(225, 242, 245, 0.82); }
+.smile-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.25rem; }
+
+ortho-smile { position: relative; display: block; }
+.smile-glow { position: absolute; inset: -15% -10% -10%; opacity: 0; pointer-events: none; background: radial-gradient(50% 42% at 50% 58%, rgba(255, 166, 64, 0.34), transparent); will-change: opacity; }
+ortho-smile canvas { position: relative; display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.smile-hero ortho-smile { flex: 1 1 auto; min-height: clamp(300px, 46vh, 560px); margin-top: 1rem; }
+.smile-hero ortho-smile canvas { position: absolute; inset: 0 0 3.5rem; height: calc(100% - 3.5rem); cursor: grab; -webkit-mask: linear-gradient(transparent, #000 34%); mask: linear-gradient(transparent, #000 34%); }
+
+.smile-scale {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: min(1200px, 100%);
+    height: 3.5rem;
+    margin: 0 auto;
+    padding-inline: 1.5rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.smile-month { min-width: 7.5em; }
+.smile-rail { flex: 1; height: 3px; overflow: hidden; border-radius: 3px; background: rgba(255, 255, 255, 0.16); }
+.smile-rail b { display: block; height: 100%; transform: scaleX(0); transform-origin: left; background: linear-gradient(90deg, var(--ember), #5ee2ce); }
+html[dir=rtl] .smile-rail b { transform-origin: right; background: linear-gradient(270deg, var(--ember), #5ee2ce); }
+
+.smile-scale button {
+    padding: 0.4rem 0.9rem;
+    font: inherit;
+    color: #fff;
+    background: none;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background var(--transition-fast);
+}
+
+.smile-scale button:hover { background: rgba(255, 255, 255, 0.12); }
+
+.mud-button-filled.btn-ember {
+    padding: 0.75rem 1.75rem;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: #2b1400 !important;
+    background: var(--ember) !important;
+    border-radius: var(--radius-md);
+    box-shadow: 0 0 0 0 rgba(255, 166, 64, 0.5);
+}
+
+.mud-button-filled.btn-ember:hover { background: #ffbd73 !important; box-shadow: 0 0 34px 4px rgba(255, 166, 64, 0.45); }
+.mud-button-outlined.btn-quiet { padding: 0.75rem 1.75rem; font-size: 1.0625rem; font-weight: 700; color: #fff !important; border-color: rgba(255, 255, 255, 0.45) !important; border-radius: var(--radius-md); }
+.mud-button-outlined.btn-quiet:hover { background: rgba(255, 255, 255, 0.1) !important; border-color: #fff !important; }
+
+.peek { padding: 5rem 1.5rem 1rem; background: var(--bg-primary); }
+.peek-frame { display: block; max-width: 920px; margin: 0 auto; }
+.peek-trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem 2rem; margin-top: 2.5rem; color: var(--text-secondary); }
+.peek-trust span { display: inline-flex; align-items: center; gap: 0.5rem; }
+
+/* Groups that click into line the first time they are seen (only when motion.js is there to show them). */
+.motion snap-row:not(.in) > * { opacity: 0; }
+.motion snap-row.in > * { animation: snapStraight 1s var(--spring) backwards; }
+.motion snap-row.in > :nth-child(3n+2) { --tilt: 6deg; animation-delay: 90ms; }
+.motion snap-row.in > :nth-child(3n) { --tilt: -4deg; animation-delay: 180ms; }
+.motion snap-row .grow-bar { transform-origin: bottom; }
+.motion snap-row.in .grow-bar { animation: growBar 0.9s var(--spring) backwards; animation-delay: calc(0.35s + var(--i) * 55ms); }
+
+@keyframes snapStraight {
+    from { opacity: 0; transform: translateY(56px) rotate(var(--tilt, -7deg)); }
+    to { opacity: 1; transform: none; }
+}
+
+/* ── Sign-in pages ── */
+.auth-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: radial-gradient(120% 80% at 50% 100%, #14505f 0%, var(--ink) 62%);
+}
+
+.auth-container { width: 100%; padding: 3.5rem 1.5rem 1.5rem; }
+
+.auth-card {
+    overflow: clip; /* not "hidden": the browser could still scroll it sideways to a field */
+    background: var(--bg-card);
+    border-radius: var(--radius-xl);
+    box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.6);
+    animation: dialogIn 0.7s var(--spring);
+}
+
+.auth-header { padding: 1.25rem 1.5rem 1.5rem; text-align: center; color: #fff; background: linear-gradient(#0f3844, #16596a); }
+.auth-header ortho-smile { overflow: clip; height: 150px; margin: 0 -1.5rem 0.25rem; }
+.auth-header h1 { font-size: 1.625rem; font-weight: 800; color: #fff; }
+.auth-header p { margin-top: 0.25rem; font-size: 0.9375rem; color: rgba(225, 242, 245, 0.85); overflow-wrap: anywhere; }
+.auth-body { padding: 2rem 2.25rem 1.75rem; }
+.auth-footer { margin-top: 1.25rem; text-align: center; }
+
+.auth-submit {
+    padding: 0.75rem !important;
+    font-size: 1rem !important;
+    font-weight: 700 !important;
+    color: #fff !important;
+    text-transform: none !important;
+    background: var(--accent-gradient) !important;
+    border-radius: var(--radius-md) !important;
+}
+
+.lang-corner:has(+ .smile-hero, + .auth-page) .mud-button-root { color: #fff !important; }
+
 @media (prefers-reduced-motion: reduce) {
+    .wire-loader i, .wire-loader::after { animation: none !important; }
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
         animation-delay: 0s !important;
@@ -808,7 +1031,13 @@ input, select, textarea {
 /* Phones: the picture goes above the number, so a long amount is never cut. */
 @media (max-width: 600px) {
     .stat-card { padding: 1rem !important; }
-    .hero-section { padding-top: 2.5rem; } /* room for the language button */
+    .smile-words { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    .smile-hero ortho-smile { min-height: 300px; }
+    .smile-scale { gap: 0.75rem; font-size: 0.875rem; }
+    .smile-month { min-width: 6.5em; }
+    .auth-container { padding: 3.5rem 1rem 1rem; }
+    .auth-body { padding: 1.5rem 1.25rem; }
+    .auth-header ortho-smile { height: 120px; }
     .stat-card > div { flex-direction: column-reverse; gap: 0.75rem; }
     .stat-card .stat-icon { width: 40px; height: 40px; }
     /* Table rows become cards: the label on one side, everything else together on the other. */

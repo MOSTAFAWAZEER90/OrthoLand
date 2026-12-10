@@ -178,7 +178,7 @@ else
                 <MudCard Class="content-card" Style="padding:1.25rem;text-align:center;">
                     <MudIcon Icon="@Icons.Material.Filled.EventAvailable" Size="Size.Large" Style="color:var(--success);" />
                     <MudText Typo="Typo.h5" Style="font-weight:700;margin-top:0.5rem;">
-                        @(_dashboard?.UpcomingAppointments.ToString() ?? "0")
+                        <count-up text="@(_dashboard?.UpcomingAppointments.ToString() ?? "0")"></count-up>
                     </MudText>
                     <MudText Typo="Typo.caption" Style="color:var(--text-secondary);">@L["Upcoming"]</MudText>
                 </MudCard>
@@ -187,7 +187,7 @@ else
                 <MudCard Class="content-card" Style="padding:1.25rem;text-align:center;">
                     <MudIcon Icon="@Icons.Material.Filled.EventBusy" Size="Size.Large" Style="color:var(--warning);" />
                     <MudText Typo="Typo.h5" Style="font-weight:700;margin-top:0.5rem;">
-                        @(_dashboard?.MissedAppointments.ToString() ?? "0")
+                        <count-up text="@(_dashboard?.MissedAppointments.ToString() ?? "0")"></count-up>
                     </MudText>
                     <MudText Typo="Typo.caption" Style="color:var(--text-secondary);">@L["Missed this month"]</MudText>
                 </MudCard>
@@ -196,7 +196,7 @@ else
                 <MudCard Class="content-card" Style="padding:1.25rem;text-align:center;">
                     <MudIcon Icon="@Icons.Material.Filled.TrendingUp" Size="Size.Large" Style="color:var(--accent-primary);" />
                     <MudText Typo="Typo.h5" Style="font-weight:700;margin-top:0.5rem;">
-                        @(_dashboard?.TreatmentCompletionRate.ToString("P0") ?? "0%")
+                        <count-up text="@(_dashboard?.TreatmentCompletionRate.ToString("P0") ?? "0%")"></count-up>
                     </MudText>
                     <MudText Typo="Typo.caption" Style="color:var(--text-secondary);">@L["Completion Rate"]</MudText>
                 </MudCard>
@@ -205,7 +205,7 @@ else
                 <MudCard Class="content-card" Style="padding:1.25rem;text-align:center;">
                     <MudIcon Icon="@Icons.Material.Filled.SentimentSatisfied" Size="Size.Large" Style="color:var(--info);" />
                     <MudText Typo="Typo.h5" Style="font-weight:700;margin-top:0.5rem;">
-                        @(_dashboard?.PatientSatisfaction?.ToString("F1") ?? "—")
+                        <count-up text="@(_dashboard?.PatientSatisfaction?.ToString("F1") ?? "—")"></count-up>
                     </MudText>
                     <MudText Typo="Typo.caption" Style="color:var(--text-secondary);">@L["Satisfaction"]</MudText>
                 </MudCard>

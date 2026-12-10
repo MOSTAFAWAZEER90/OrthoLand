@@ -9,159 +9,49 @@
 
 @* A doctor opens their own practice: a private clinic only they (and the staff and
    patients they add) can enter, with a free trial. *@
-<div class="login-page">
-    <div class="login-bg">
-        <div class="login-shape login-shape-1"></div>
-        <div class="login-shape login-shape-2"></div>
-        <div class="login-shape login-shape-3"></div>
-    </div>
-
-    <div class="login-container fade-in">
-        <div class="login-card">
-            <div class="login-header">
-                <div class="login-logo">
-                    <MudIcon Icon="@Brand.Tooth" Size="Size.Large" Style="color:white;" />
-                </div>
-                <MudText Typo="Typo.h5" Style="font-weight:800;color:var(--text-primary);">@L["Create your practice account"]</MudText>
-                <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-top:0.5rem;">
-                    @L.Format("Free for {0} days. Your patients' files are private to your practice.", TrialDays)
-                </MudText>
-            </div>
-
-            <EditForm Model="_model" OnValidSubmit="HandleSignUp" FormName="SignUpForm">
-                <DataAnnotationsValidator />
-                <div class="signup-grid">
-                    <MudTextField @bind-Value="_model.FirstName" For="@(() => _model.FirstName)" Label="@L["First name"]" Variant="Variant.Outlined" Required="true" />
-                    <MudTextField @bind-Value="_model.LastName" For="@(() => _model.LastName)" Label="@L["Last name"]" Variant="Variant.Outlined" Required="true" />
-                    <MudTextField @bind-Value="_model.ClinicName" Label="@L["Clinic name"]" Placeholder="@L["Optional"]" Variant="Variant.Outlined" Class="signup-wide" />
-                    <MudTextField @bind-Value="_model.Phone" Label="@L["Phone"]" Variant="Variant.Outlined" InputType="InputType.Telephone" />
-                    <MudTextField @bind-Value="_model.City" Label="@L["City"]" Variant="Variant.Outlined" />
-                    <MudTextField @bind-Value="_model.Email" For="@(() => _model.Email)" Label="@L["Email address"]" Variant="Variant.Outlined" InputType="InputType.Email" Required="true" Class="signup-wide" />
-                    <MudTextField @bind-Value="_model.Password" For="@(() => _model.Password)" Label="@L["Password"]" Variant="Variant.Outlined"
-                                  InputType="@(_showPassword ? InputType.Text : InputType.Password)" Required="true"
-                                  Adornment="Adornment.End" AdornmentIcon="@(_showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
-                                  OnAdornmentClick="@(() => _showPassword = !_showPassword)" AdornmentAriaLabel="@L["Show password"]" />
-                    <MudTextField @bind-Value="_model.ConfirmPassword" For="@(() => _model.ConfirmPassword)" Label="@L["Confirm password"]" Variant="Variant.Outlined"
-                                  InputType="@(_showPassword ? InputType.Text : InputType.Password)" Required="true" />
-                </div>
-                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);display:block;margin:0.5rem 0 1rem;">
-                    @L["At least 8 characters with upper and lower case letters, a number and a symbol."]
-                </MudText>
-
-                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" FullWidth="true" Size="Size.Large" Disabled="_isLoading"
-                           Style="background:var(--accent-gradient);color:white;font-weight:700;border-radius:var(--radius-md);text-transform:none;padding:0.75rem;font-size:1rem;">
-                    @if (_isLoading)
-                    {
-                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Style="color:white;" />
-                    }
-                    else
-                    {
-                        @L["Create account"]
-                    }
-                </MudButton>
-            </EditForm>
-
-            <div style="text-align:center;margin-top:1.5rem;">
-                <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">
-                    @L["Already have an account?"] <MudLink Href="/login" Style="font-weight:600;">@L["Sign In"]</MudLink>
-                </MudText>
-            </div>
+<AuthCard Title="@L["Create your practice account"]" Wide="true" Shake="_failures"
+          Subtitle="@L.Format("Free for {0} days. Your patients' files are private to your practice.", TrialDays)">
+    <ChildContent>
+    <EditForm Model="_model" OnValidSubmit="HandleSignUp" FormName="SignUpForm">
+        <DataAnnotationsValidator />
+        <div class="signup-grid">
+            <MudTextField @bind-Value="_model.FirstName" For="@(() => _model.FirstName)" Label="@L["First name"]" Variant="Variant.Outlined" Required="true" />
+            <MudTextField @bind-Value="_model.LastName" For="@(() => _model.LastName)" Label="@L["Last name"]" Variant="Variant.Outlined" Required="true" />
+            <MudTextField @bind-Value="_model.ClinicName" Label="@L["Clinic name"]" Placeholder="@L["Optional"]" Variant="Variant.Outlined" Class="signup-wide" />
+            <MudTextField @bind-Value="_model.Phone" Label="@L["Phone"]" Variant="Variant.Outlined" InputType="InputType.Telephone" />
+            <MudTextField @bind-Value="_model.City" Label="@L["City"]" Variant="Variant.Outlined" />
+            <MudTextField @bind-Value="_model.Email" For="@(() => _model.Email)" Label="@L["Email address"]" Variant="Variant.Outlined" InputType="InputType.Email" Required="true" Class="signup-wide" />
+            <MudTextField @bind-Value="_model.Password" For="@(() => _model.Password)" Label="@L["Password"]" Variant="Variant.Outlined"
+                          InputType="@(_showPassword ? InputType.Text : InputType.Password)" Required="true"
+                          Adornment="Adornment.End" AdornmentIcon="@(_showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                          OnAdornmentClick="@(() => _showPassword = !_showPassword)" AdornmentAriaLabel="@L["Show password"]" />
+            <MudTextField @bind-Value="_model.ConfirmPassword" For="@(() => _model.ConfirmPassword)" Label="@L["Confirm password"]" Variant="Variant.Outlined"
+                          InputType="@(_showPassword ? InputType.Text : InputType.Password)" Required="true" />
         </div>
-    </div>
-</div>
+        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);display:block;margin:0.5rem 0 1rem;">
+            @L["At least 8 characters with upper and lower case letters, a number and a symbol."]
+        </MudText>
 
-<style>
-    .login-page {
-        min-height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        position: relative;
-        overflow: hidden;
-        background: var(--bg-primary);
-    }
+        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" FullWidth="true" Size="Size.Large" Disabled="_isLoading"
+                   Class="auth-submit">
+            @if (_isLoading)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Style="color:white;" />
+            }
+            else
+            {
+                @L["Create account"]
+            }
+        </MudButton>
+    </EditForm>
+    </ChildContent>
+    <Footer>
+        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">
+            @L["Already have an account?"] <MudLink Href="/login" Style="font-weight:600;">@L["Sign In"]</MudLink>
+        </MudText>
+    </Footer>
+</AuthCard>
 
-    .login-bg {
-        position: absolute;
-        inset: 0;
-        z-index: 0;
-    }
-
-    .login-shape {
-        position: absolute;
-        border-radius: 50%;
-        filter: blur(80px);
-        opacity: 0.4;
-    }
-
-    .dark-mode .login-shape {
-        opacity: 0.15;
-    }
-
-    .login-shape-1 {
-        width: 500px;
-        height: 500px;
-        background: #0e7490;
-        top: -150px;
-        right: -100px;
-    }
-
-    .login-shape-2 {
-        width: 400px;
-        height: 400px;
-        background: #0f8a9d;
-        bottom: -100px;
-        left: -100px;
-    }
-
-    .login-shape-3 {
-        width: 300px;
-        height: 300px;
-        background: #14a098;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-    }
-
-    .login-container {
-        position: relative;
-        z-index: 1;
-        width: 100%;
-        max-width: 520px;
-        padding: 1.5rem;
-    }
-
-    .login-card {
-        background: var(--bg-glass);
-        backdrop-filter: blur(24px);
-        -webkit-backdrop-filter: blur(24px);
-        border: 1px solid var(--bg-glass-border);
-        border-radius: var(--radius-xl);
-        padding: 2.5rem;
-        box-shadow: var(--shadow-xl);
-    }
-
-    .login-header {
-        text-align: center;
-        margin-bottom: 2rem;
-    }
-
-    .login-logo {
-        width: 56px;
-        height: 56px;
-        border-radius: 14px;
-        background: var(--accent-gradient);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 1rem;
-        box-shadow: 0 4px 12px rgba(14, 116, 144, 0.3);
-    }
-
-    .login-field .mud-input-root {
-        border-radius: var(--radius-md) !important;
-    }
-</style>
 <style>
     .signup-grid {
         display: grid;
@@ -171,7 +61,6 @@
     .signup-wide { grid-column: 1 / -1; }
     @@media (max-width: 520px) {
         .signup-grid { grid-template-columns: 1fr; }
-        .login-card { padding: 1.5rem; }
     }
 </style>
 
@@ -180,6 +69,7 @@
     private readonly RegisterRequest _model = new();
     private bool _isLoading;
     private bool _showPassword;
+    private int _failures;
 
     private async Task HandleSignUp()
     {
@@ -189,6 +79,7 @@
             var error = await AuthService.SignUpAsync(_model);
             if (error is not null)
             {
+                _failures++;
                 // Several reasons (weak password …) come one per line: translate each.
                 Snackbar.Add(string.Join(" ", error.Split('\n').Select(r => L[r])), Severity.Error);
                 return;
