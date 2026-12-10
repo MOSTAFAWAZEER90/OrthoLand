@@ -190,7 +190,7 @@ else
 }
 
 <style>
-    .sub-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; margin-top: 1rem; }
+    .sub-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; margin-top: 1rem; }
     .sub-wide { grid-column: 1 / -1; }
     .sub-card { padding: 1.5rem; border-radius: var(--radius-lg) !important; border: 1px solid var(--border-color); background: var(--bg-secondary) !important; }
     .sub-chips { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
@@ -199,7 +199,7 @@ else
     .sub-days-label { color: var(--text-secondary); font-weight: 600; }
     .sub-dates { display: flex; gap: 2rem; flex-wrap: wrap; }
     .sub-dates span { display: block; font-size: 0.8rem; color: var(--text-tertiary); }
-    .pay-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+    .pay-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
     .pay-option { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.75rem; border-radius: var(--radius-md, 10px);
                   border: 2px solid var(--border-color); background: transparent; color: var(--text-primary); cursor: pointer; text-align: start; font: inherit; }
     .pay-option:hover { border-color: var(--primary); }
@@ -211,7 +211,7 @@ else
     .sub-usage { margin-bottom: 1rem; }
     .sub-usage-row { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 0.35rem; }
     @@media (max-width: 800px) {
-        .sub-grid { grid-template-columns: 1fr; }
+        .sub-grid { grid-template-columns: minmax(0, 1fr); }
         .sub-card { padding: 1rem; }
         .sub-days-number { font-size: 2.5rem; }
     }

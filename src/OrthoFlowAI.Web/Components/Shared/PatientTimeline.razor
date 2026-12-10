@@ -17,7 +17,7 @@
 
         @if (_loading)
         {
-            <LoadingSpinner Message="Loading timeline..." />
+            <LoadingSpinner />
         }
         else if (_timelineItems.Count == 0)
         {
@@ -40,7 +40,7 @@
                                     <MudChip T="string" Size="Size.Small" Style="@GetChipStyle(item.Type)" Class="mud-chip-clickable">@GetTypeLabel(item.Type)</MudChip>
                                     <MudText Typo="Typo.subtitle1" Style="font-weight:700;">@item.Title</MudText>
                                 </div>
-                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);white-space:nowrap;">@item.Date.ToString("MMM dd, yyyy HH:mm")</MudText>
+                                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);white-space:nowrap;">@item.Date.ToString(item.Type == "visit" ? "d MMM yyyy" : "d MMM yyyy HH:mm")</MudText>
                             </div>
 
                             @if (item is TreatmentVisitItem visit)
@@ -58,9 +58,9 @@
                                     {
                                         <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">@L["Rubber Bands"]</MudChip>
                                     }
-                                    @if (!string.IsNullOrEmpty(visit.PainLevel))
+                                    @if (!string.IsNullOrEmpty(visit.PainLevel) && visit.PainLevel != nameof(PainLevel.None))
                                     {
-                                        <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined">@L["Pain Level"]: @visit.PainLevel</MudChip>
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined">@L["Pain Level"]: @L.Of(visit.PainLevel)</MudChip>
                                     }
                                 </div>
 
@@ -81,7 +81,7 @@
                                 @if (visit.NextAppointmentDate.HasValue)
                                 {
                                     <MudText Typo="Typo.caption" Style="color:var(--info);font-weight:600;margin-top:0.5rem;display:block;">
-                                        @L["Next Appointment:"] @visit.NextAppointmentDate.Value.ToString("MMM dd, yyyy")
+                                        @L["Next Appointment:"] @visit.NextAppointmentDate.Value.ToString("d MMM yyyy")
                                     </MudText>
                                 }
                             }
@@ -98,17 +98,13 @@
                                 }
                             }
 
-                            <div style="display:flex;gap:0.5rem;margin-top:1rem;padding-top:0.75rem;border-top:1px solid var(--border-light);">
-                                <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="@(() => ViewDetails(item))" Style="color:var(--text-secondary);">
-                                    @L["View Details"]
+                            @if (item is TreatmentVisitItem editable)
+                            {
+                                <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.Edit"
+                                           OnClick="@(() => EditVisit(editable))" Style="color:var(--accent-primary);margin-top:0.5rem;">
+                                    @L["Edit"]
                                 </MudButton>
-                                @if (item.Type == "visit")
-                                {
-                                    <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="@(() => EditVisit((TreatmentVisitItem)item))" Style="color:var(--accent-primary);">
-                                        @L["Edit"]
-                                    </MudButton>
-                                }
-                            </div>
+                            }
                         </div>
                     </div>
                 }
@@ -137,6 +133,7 @@
 
         try
         {
+            _timelineItems = new();
             var visitResult = await ApiService.GetAsync<ApiResponse<List<TreatmentVisitResponse>>>($"api/treatment-visits?patientId={PatientId}");
             if (visitResult?.Success == true && visitResult.Data != null)
             {
@@ -144,9 +141,10 @@
                 {
                     _timelineItems.Add(new TreatmentVisitItem
                     {
+                        Id = visit.Id,
                         Type = "visit",
                         Date = visit.VisitDate,
-                        Title = L.Format("Treatment Visit - {0:MMM dd, yyyy}", visit.VisitDate),
+                        Title = L["Treatment Visit"],
                         WireChanged = visit.WireChanged,
                         BracketReplaced = visit.BracketReplaced,
                         RubberBandsUsed = visit.RubberBandsUsed,
@@ -158,7 +156,7 @@
                 }
             }
 
-            var apptResult = await ApiService.GetAsync<ApiResponse<PagedResult<AppointmentResponse>>>($"api/appointments?patientId={PatientId}&pageSize=100");
+            var apptResult = await ApiService.GetAsync<ApiResponse<PagedResult<AppointmentResponse>>>($"api/appointments?patientId={PatientId}&pageNumber=1&pageSize=100");
             if (apptResult?.Success == true && apptResult.Data?.Items != null)
             {
                 foreach (var appt in apptResult.Data.Items)
@@ -167,7 +165,7 @@
                     {
                         Type = "appointment",
                         Date = appt.AppointmentDate,
-                        Title = $"{appt.Type} - {appt.AppointmentDate:MMM dd, yyyy HH:mm}",
+                        Title = L.Of(appt.Type),
                         Status = appt.Status.ToString(),
                         AppointmentType = appt.Type.ToString(),
                         Duration = appt.Duration,
@@ -197,7 +195,7 @@
         };
         var dialog = await DialogService.ShowAsync<TreatmentVisitDialog>(L["Add Treatment Visit"], parameters);
         var result = await dialog.Result;
-        if (!result.Canceled)
+        if (result is { Canceled: false })
         {
             await LoadTimeline();
         }
@@ -225,21 +223,16 @@
         };
         var dialog = await DialogService.ShowAsync<TreatmentVisitDialog>(L["Edit Treatment Visit"], parameters);
         var result = await dialog.Result;
-        if (!result.Canceled)
+        if (result is { Canceled: false })
         {
             await LoadTimeline();
         }
     }
 
-    private void ViewDetails(TimelineItem item)
-    {
-        Snackbar.Add(L.Format("View details for: {0}", item.Title), Severity.Info);
-    }
-
     private string GetItemColor(string type) => type switch
     {
-        "visit" => "#6366f1",
-        "appointment" => "#06b6d4",
+        "visit" => "#0e7490",
+        "appointment" => "#14b8a6",
         _ => "#6b7280"
     };
 

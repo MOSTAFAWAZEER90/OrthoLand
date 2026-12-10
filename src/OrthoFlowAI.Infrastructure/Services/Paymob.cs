@@ -19,7 +19,8 @@ public sealed record PaymobResult(
     bool Pending,
     long AmountCents,
     string? Currency,
-    string? PaidWith);
+    string? PaidWith,
+    bool IsReversal = false); // a refund/void of an earlier payment, never a new payment
 
 public sealed record PaymobCheckout(string CheckoutUrl, string? IntentionId, string? OrderId);
 
@@ -124,15 +125,15 @@ public class PaymobClient
     /// <summary>Paymob's server-to-server "transaction processed" callback (JSON body, hmac in the query).</summary>
     public PaymobResult? ReadCallback(string body, string? hmac)
     {
-        JsonNode? obj;
-        try { obj = JsonNode.Parse(body)?["obj"]; }
+        JsonObject? obj;
+        try { obj = (JsonNode.Parse(body) as JsonObject)?["obj"] as JsonObject; }
         catch (JsonException) { return null; }
         if (obj is null) return null;
 
         string? Get(string path)
         {
             JsonNode? node = obj;
-            foreach (var part in path.Split('.')) node = node?[part];
+            foreach (var part in path.Split('.')) node = (node as JsonObject)?[part];
             return node switch
             {
                 null => null,
@@ -152,8 +153,11 @@ public class PaymobClient
             Get("id") ?? "", Get("order.id"), Get("order.merchant_order_id") ?? Get("special_reference"),
             Get("success") == "true", Get("pending") == "true",
             long.TryParse(Get("amount_cents"), out var cents) ? cents : 0,
-            Get("currency"), Get("source_data.type"));
+            Get("currency"), Get("source_data.type"), IsReversal(Get));
     }
+
+    private static bool IsReversal(Func<string, string?> get) =>
+        get("is_refunded") == "true" || get("is_voided") == "true" || get("has_parent_transaction") == "true";
 
     /// <summary>The customer's browser coming back from Paymob (query string, hmac included).</summary>
     public PaymobResult? ReadReturn(IReadOnlyDictionary<string, string?> query)
@@ -169,7 +173,7 @@ public class PaymobClient
             Get("id") ?? "", Get("order"), query.GetValueOrDefault("merchant_order_id") ?? query.GetValueOrDefault("special_reference"),
             Get("success") == "true", Get("pending") == "true",
             long.TryParse(Get("amount_cents"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var cents) ? cents : 0,
-            Get("currency"), Get("source_data.type"));
+            Get("currency"), Get("source_data.type"), IsReversal(Get));
     }
 
     private static string OrNa(string? value) => string.IsNullOrWhiteSpace(value) ? "NA" : value.Trim();

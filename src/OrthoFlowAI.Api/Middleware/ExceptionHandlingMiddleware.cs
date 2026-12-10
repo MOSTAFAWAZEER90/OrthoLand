@@ -40,19 +40,20 @@ public class ExceptionHandlingMiddleware
 
         var (statusCode, message, errors) = exception switch
         {
-            ArgumentException argEx =>
-                (StatusCodes.Status400BadRequest, argEx.Message, new List<string> { argEx.Message }),
+            ArgumentException =>
+                (StatusCodes.Status400BadRequest, "Something went wrong. Try again.", new List<string>()),
 
-            KeyNotFoundException keyEx =>
-                (StatusCodes.Status404NotFound, "Resource not found", new List<string> { keyEx.Message }),
+            KeyNotFoundException =>
+                (StatusCodes.Status404NotFound, "Resource not found", new List<string>()),
 
             // Thrown when a signed-in user touches another clinic's data: 403, not 401,
             // so the UI does not treat it as an expired session.
             UnauthorizedAccessException =>
                 (StatusCodes.Status403Forbidden, "Forbidden", new List<string> { "You are not authorized to perform this action" }),
 
-            InvalidOperationException opEx =>
-                (StatusCodes.Status409Conflict, opEx.Message, new List<string> { opEx.Message }),
+            // Framework messages name tables, types and settings: they stay in the log.
+            InvalidOperationException =>
+                (StatusCodes.Status409Conflict, "Something went wrong. Try again.", new List<string>()),
 
             TimeoutException =>
                 (StatusCodes.Status408RequestTimeout, "Request timeout", new List<string> { "The request timed out. Please try again." }),
@@ -60,7 +61,7 @@ public class ExceptionHandlingMiddleware
             NotImplementedException =>
                 (StatusCodes.Status501NotImplemented, "Not implemented", new List<string> { "This feature is not yet implemented" }),
 
-            HttpRequestException httpEx =>
+            HttpRequestException =>
                 (StatusCodes.Status502BadGateway, "External service error", new List<string> { "An error occurred while communicating with an external service" }),
 
             TaskCanceledException =>

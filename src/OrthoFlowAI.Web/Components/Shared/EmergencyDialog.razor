@@ -30,7 +30,7 @@
     <DialogActions>
         <MudButton OnClick="Cancel" Variant="Variant.Outlined" Style="margin-inline-end:0.5rem;">@L["Cancel"]</MudButton>
         <MudButton OnClick="Submit" Style="background:var(--danger);color:white;" Disabled="_submitting">
-            @if (_submitting) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { @("Submit Emergency") }
+            @if (_submitting) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { @L["Submit Emergency"] }
         </MudButton>
     </DialogActions>
 </MudDialog>
@@ -67,7 +67,7 @@
             }
             else
             {
-                Snackbar.Add(L["Failed to submit emergency request"], Severity.Error);
+                Snackbar.Add(L[ApiService.LastErrorMessage ?? "Failed to submit emergency request"], Severity.Error);
             }
         }
         catch (Exception ex)

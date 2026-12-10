@@ -65,4 +65,16 @@ public class PatientAccessFilterTests
         var result = Assert.IsType<ObjectResult>(Run("Patient", "Notifications", "Create", "POST").Result);
         Assert.Equal(StatusCodes.Status403Forbidden, result.StatusCode);
     }
+
+    /// <summary>Any controller added later is closed to the system administrator until it is allowed by name.</summary>
+    [Fact]
+    public void The_system_administrator_opens_clinic_management_only()
+    {
+        var open = typeof(PatientAccessFilter).Assembly.GetTypes()
+            .Where(t => typeof(ControllerBase).IsAssignableFrom(t) && !t.IsAbstract)
+            .Select(t => t.Name.Replace("Controller", ""))
+            .Where(name => Run("SuperAdmin", name).Result is null)
+            .Order();
+        Assert.Equal(["Auth", "Clinics", "Notifications", "Payments", "Subscriptions", "SuperAdminClinics"], open);
+    }
 }

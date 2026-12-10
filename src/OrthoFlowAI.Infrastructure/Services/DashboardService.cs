@@ -1,3 +1,4 @@
+using OrthoFlowAI.Application.Messaging;
 using Microsoft.EntityFrameworkCore;
 using OrthoFlowAI.Domain.Common;
 using OrthoFlowAI.Domain.Enums;
@@ -18,8 +19,12 @@ public class DashboardService : IDashboardService
         string clinicId, DateTime? startDate = null, DateTime? endDate = null)
     {
         var now = DateTime.UtcNow;
-        var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-        var weekStart = now.AddDays(-(int)now.DayOfWeek);
+        // "Today", "this week" and "this month" are the clinic's (Cairo) days, not UTC ones.
+        var today = ClinicClock.Today;
+        var monthStart = ClinicClock.ToUtc(new DateTime(today.Year, today.Month, 1));
+        var nextMonth = ClinicClock.ToUtc(new DateTime(today.Year, today.Month, 1).AddMonths(1));
+        var weekStart = ClinicClock.ToUtc(today.AddDays(-(int)today.DayOfWeek));
+        var weekEnd = ClinicClock.ToUtc(today.AddDays(7 - (int)today.DayOfWeek));
         var stats = new DashboardStats();
 
         var allPatients = await _unitOfWork.Patients.FindAsync(p => p.ClinicId == clinicId);
@@ -30,8 +35,8 @@ public class DashboardService : IDashboardService
         var allDoctors = await _unitOfWork.Doctors.FindAsync(d => d.ClinicId == clinicId);
         stats.TotalDoctors = allDoctors.Count;
 
-        var todayStart = now.Date;
-        var todayEnd = todayStart.AddDays(1);
+        var todayStart = ClinicClock.ToUtc(today);
+        var todayEnd = ClinicClock.ToUtc(today.AddDays(1));
         var todayAppointments = await _unitOfWork.Appointments.FindAsync(a =>
             a.ClinicId == clinicId &&
             a.AppointmentDate >= todayStart &&
@@ -42,7 +47,7 @@ public class DashboardService : IDashboardService
         var weekAppointments = await _unitOfWork.Appointments.FindAsync(a =>
             a.ClinicId == clinicId &&
             a.AppointmentDate >= weekStart &&
-            a.AppointmentDate < weekStart.AddDays(7) &&
+            a.AppointmentDate < weekEnd &&
             a.Status != AppointmentStatus.Cancelled);
         stats.WeekAppointments = weekAppointments.Count;
 
@@ -50,7 +55,17 @@ public class DashboardService : IDashboardService
             a.ClinicId == clinicId &&
             a.AppointmentDate >= monthStart &&
             a.Status != AppointmentStatus.Cancelled);
-        stats.MonthAppointments = monthAppointments.Count;
+        stats.MonthAppointments = monthAppointments.Count(a => a.AppointmentDate < nextMonth);
+        stats.MissedAppointments = monthAppointments.Count(a =>
+            a.AppointmentDate < nextMonth && a.Status == AppointmentStatus.NoShow);
+        stats.UpcomingAppointments = await _unitOfWork.Appointments.Query().CountAsync(a =>
+            a.ClinicId == clinicId && a.AppointmentDate >= now &&
+            (a.Status == AppointmentStatus.Scheduled || a.Status == AppointmentStatus.Confirmed || a.Status == AppointmentStatus.Rescheduled));
+
+        stats.CompletedTreatments = allPatients.Count(p => p.Status == PatientStatus.Completed);
+        stats.TreatmentCompletionRate = allPatients.Count == 0 ? 0 : stats.CompletedTreatments / (double)allPatients.Count;
+        var ratings = await _unitOfWork.Feedbacks.FindAsync(f => f.ClinicId == clinicId && f.Rating > 0);
+        stats.PatientSatisfaction = ratings.Count == 0 ? null : ratings.Average(f => f.Rating);
 
         var payments = await _unitOfWork.Payments.FindAsync(p => p.ClinicId == clinicId);
         var start = startDate ?? new DateTime(now.Year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -81,13 +96,14 @@ public class DashboardService : IDashboardService
 
     public async Task<ApiResponse<RevenueChart>> GetRevenueChartAsync(string clinicId, int months = 12)
     {
-        var now = DateTime.UtcNow;
+        var today = ClinicClock.Today;
         var chart = new RevenueChart();
 
         for (var i = months - 1; i >= 0; i--)
         {
-            var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-i);
-            var monthEnd = monthStart.AddMonths(1);
+            var month = new DateTime(today.Year, today.Month, 1).AddMonths(-i);
+            var monthStart = ClinicClock.ToUtc(month);
+            var monthEnd = ClinicClock.ToUtc(month.AddMonths(1));
 
             var payments = await _unitOfWork.Payments.FindAsync(p =>
                 p.ClinicId == clinicId &&
@@ -96,7 +112,8 @@ public class DashboardService : IDashboardService
 
             chart.DataPoints.Add(new ChartPoint
             {
-                Label = monthStart.ToString("MMM yyyy"),
+                Month = DateOnly.FromDateTime(month),
+                Label = month.ToString("MMM yyyy", System.Globalization.CultureInfo.InvariantCulture),
                 Value = payments.Sum(p => p.Amount)
             });
         }
@@ -106,13 +123,14 @@ public class DashboardService : IDashboardService
 
     public async Task<ApiResponse<AppointmentChart>> GetAppointmentChartAsync(string clinicId, int months = 12)
     {
-        var now = DateTime.UtcNow;
+        var today = ClinicClock.Today;
         var chart = new AppointmentChart();
 
         for (var i = months - 1; i >= 0; i--)
         {
-            var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-i);
-            var monthEnd = monthStart.AddMonths(1);
+            var month = new DateTime(today.Year, today.Month, 1).AddMonths(-i);
+            var monthStart = ClinicClock.ToUtc(month);
+            var monthEnd = ClinicClock.ToUtc(month.AddMonths(1));
 
             var appointments = await _unitOfWork.Appointments.FindAsync(a =>
                 a.ClinicId == clinicId &&
@@ -122,7 +140,8 @@ public class DashboardService : IDashboardService
 
             chart.DataPoints.Add(new ChartPoint
             {
-                Label = monthStart.ToString("MMM yyyy"),
+                Month = DateOnly.FromDateTime(month),
+                Label = month.ToString("MMM yyyy", System.Globalization.CultureInfo.InvariantCulture),
                 Value = appointments.Count
             });
         }
@@ -132,21 +151,44 @@ public class DashboardService : IDashboardService
 
     public async Task<ApiResponse<List<TopDoctor>>> GetTopDoctorsAsync(string clinicId, int count = 5)
     {
-        var doctors = await _unitOfWork.Doctors.FindAsync(d => d.ClinicId == clinicId);
-        var appointments = await _unitOfWork.Appointments.FindAsync(a => a.ClinicId == clinicId);
-        var payments = await _unitOfWork.Payments.FindAsync(p => p.ClinicId == clinicId);
+        var doctors = await _unitOfWork.Doctors.Query()
+            .Where(d => d.ClinicId == clinicId && d.User != null)
+            .Select(d => new { d.Id, d.User!.FirstName, d.User.LastName })
+            .ToListAsync();
+        var patients = (await _unitOfWork.Patients.Query()
+            .Where(p => p.ClinicId == clinicId && p.AssignedDoctorId != null)
+            .GroupBy(p => p.AssignedDoctorId!)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToListAsync()).ToDictionary(x => x.Key, x => x.Count);
+        var visits = (await _unitOfWork.Appointments.Query()
+            .Where(a => a.ClinicId == clinicId && a.Status == AppointmentStatus.Completed)
+            .GroupBy(a => a.DoctorId)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToListAsync()).ToDictionary(x => x.Key, x => x.Count);
+        // An invoice without a doctor counts for the patient's own doctor.
+        var payments = await _unitOfWork.Payments.Query()
+            .Where(p => p.ClinicId == clinicId)
+            .Select(p => new { p.Amount, DoctorId = p.Invoice.DoctorId ?? p.Patient.AssignedDoctorId })
+            .ToListAsync();
+        var ratings = (await _unitOfWork.Feedbacks.Query()
+            .Where(f => f.ClinicId == clinicId && f.DoctorId != null && f.Rating > 0)
+            .Select(f => new { DoctorId = f.DoctorId!, f.Rating })
+            .ToListAsync()).ToLookup(f => f.DoctorId, f => f.Rating);
 
         var topDoctors = doctors
             .Select(d => new TopDoctor
             {
                 DoctorId = d.Id,
-                DoctorName = $"{d.User?.FirstName} {d.User?.LastName}",
-                AppointmentCount = appointments.Count(a => a.DoctorId == d.Id && a.Status == AppointmentStatus.Completed),
-                Revenue = payments
-                    .Where(p => p.Invoice?.DoctorId == d.Id)
-                    .Sum(p => p.Amount)
+                DoctorName = $"{d.FirstName} {d.LastName}".Trim(),
+                PatientCount = patients.GetValueOrDefault(d.Id),
+                AppointmentCount = visits.GetValueOrDefault(d.Id),
+                Revenue = payments.Where(p => p.DoctorId == d.Id).Sum(p => p.Amount),
+                Rating = ratings[d.Id].Any() ? ratings[d.Id].Average() : null
             })
+            // A doctor only sees their own patients, so colleagues would show up as empty rows.
+            .Where(d => d.PatientCount > 0 || d.AppointmentCount > 0 || d.Revenue > 0)
             .OrderByDescending(d => d.AppointmentCount)
+            .ThenByDescending(d => d.PatientCount)
             .Take(count)
             .ToList();
 

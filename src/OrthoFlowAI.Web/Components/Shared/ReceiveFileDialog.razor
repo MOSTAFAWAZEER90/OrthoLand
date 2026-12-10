@@ -1,0 +1,50 @@
+@inject IApiService ApiService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<MudDialog>
+    <TitleContent>
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+            <MudIcon Icon="@Icons.Material.Filled.Download" Color="Color.Primary" />
+            <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Receive the file"] - @Request.PatientName</MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <MudRadioGroup T="bool" @bind-Value="_existing">
+            <MudRadio Value="false" Color="Color.Primary">@L["Open a new patient file"]</MudRadio>
+            <MudRadio Value="true" Color="Color.Primary">@L["Add it to a patient I already have"]</MudRadio>
+        </MudRadioGroup>
+        @if (_existing)
+        {
+            <LookupPicker Kind="patients" Label="@L["Patient"]" Required="true" @bind-Value="_patientId" />
+            <MudText Typo="Typo.caption" Style="color:var(--text-secondary);">@L["What you wrote stays as it is; only empty fields are filled."]</MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Cancel())" Variant="Variant.Outlined" Style="margin-inline-end:0.5rem;">@L["Cancel"]</MudButton>
+        <MudButton OnClick="Receive" Variant="Variant.Filled" Color="Color.Success" Style="color:white;" Disabled="@(_saving || (_existing && string.IsNullOrEmpty(_patientId)))">@L["Receive the file"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = null!;
+    [Parameter] public PatientFileRequestRow Request { get; set; } = new();
+    private bool _existing, _saving;
+    private string? _patientId;
+
+    private async Task Receive()
+    {
+        _saving = true;
+        var result = await ApiService.PostAsync<ApiResponse<string>>($"api/patient-file-requests/{Request.Id}/receive",
+            new ReceivePatientFileRequest { ExistingPatientId = _existing ? _patientId : null });
+        _saving = false;
+        if (result?.Success != true)
+        {
+            Snackbar.Add(L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."], Severity.Error);
+            return;
+        }
+        Snackbar.Add(L["The patient's file is now in your clinic."], Severity.Success);
+        MudDialog.Close(DialogResult.Ok(true));
+        Navigation.NavigateTo($"/patients/{result.Data}");
+    }
+}

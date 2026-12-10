@@ -9,18 +9,23 @@
 }
 else
 {
-    <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="Series" XAxisLabels="Labels"
+    <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="Series" ChartLabels="Labels" ChartOptions="Options"
               Width="100%" Height="@Height" />
 }
 
 @code {
     [Parameter] public List<ChartPoint> Data { get; set; } = new();
     [Parameter] public string Height { get; set; } = "280px";
+    /// <summary>What the bars count, shown in the legend (already translated).</summary>
+    [Parameter] public string SeriesName { get; set; } = "";
 
     private List<ChartSeries<double>> Series => new()
     {
-        new ChartSeries<double> { Name = "Value", Data = Data.Select(d => (double)d.Value).ToArray() }
+        new ChartSeries<double> { Name = SeriesName, Data = Data.Select(d => (double)d.Value).ToArray() }
     };
 
-    private string[] Labels => Data.Select(d => d.Label).ToArray();
+    // Month names only: twelve labels with the year don't fit under the bars.
+    private string[] Labels => Data.Select(d => d.Month.ToString("MMM")).ToArray();
+
+    private static readonly BarChartOptions Options = new() { ChartPalette = ["#0f8a9d"] };
 }

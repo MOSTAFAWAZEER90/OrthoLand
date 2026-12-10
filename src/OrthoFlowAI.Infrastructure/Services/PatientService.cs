@@ -53,7 +53,7 @@ public class PatientService : IPatientService
     {
         patient.CreatedAt = DateTime.UtcNow;
         patient.Status = PatientStatus.Active;
-        patient.AmountRemaining = patient.TotalTreatmentCost - patient.AmountPaid;
+        patient.AmountRemaining = Math.Max(0, patient.TotalTreatmentCost - patient.AmountPaid);
 
         await _unitOfWork.Patients.AddAsync(patient);
         await _unitOfWork.CommitAsync();
@@ -91,7 +91,7 @@ public class PatientService : IPatientService
         existing.Tags = patient.Tags;
         existing.TotalTreatmentCost = patient.TotalTreatmentCost;
         existing.AmountPaid = patient.AmountPaid;
-        existing.AmountRemaining = patient.TotalTreatmentCost - patient.AmountPaid;
+        existing.AmountRemaining = Math.Max(0, patient.TotalTreatmentCost - patient.AmountPaid);
         existing.Notes = patient.Notes;
 
         _unitOfWork.Patients.Update(existing);
@@ -110,6 +110,15 @@ public class PatientService : IPatientService
 
         patient.IsDeleted = true;
         _unitOfWork.Patients.Update(patient);
+
+        // Nobody is coming: free the slots and stop the reminders.
+        var upcoming = await _unitOfWork.Appointments.FindAsync(a => a.PatientId == id && a.AppointmentDate > DateTime.UtcNow
+            && (a.Status == AppointmentStatus.Scheduled || a.Status == AppointmentStatus.Confirmed || a.Status == AppointmentStatus.Rescheduled));
+        foreach (var appointment in upcoming)
+        {
+            appointment.Status = AppointmentStatus.Cancelled;
+            _unitOfWork.Appointments.Update(appointment);
+        }
         await _unitOfWork.CommitAsync();
 
         return ApiResponse.SuccessResponse("Patient deleted successfully.");
@@ -149,7 +158,7 @@ public class PatientService : IPatientService
         var totalCost = patient.TotalTreatmentCost;
 
         patient.AmountPaid = totalPaid;
-        patient.AmountRemaining = totalCost - totalPaid;
+        patient.AmountRemaining = Math.Max(0, totalCost - totalPaid);
 
         _unitOfWork.Patients.Update(patient);
         await _unitOfWork.CommitAsync();
@@ -164,9 +173,9 @@ public class PatientService : IPatientService
 
         if (!string.IsNullOrWhiteSpace(search))
         {
+            search = search.Trim();
             filter = CombineFilters(filter, p =>
-                p.FirstName.Contains(search) ||
-                p.LastName.Contains(search) ||
+                (p.FirstName + " " + p.LastName).Contains(search) ||
                 (p.Email != null && p.Email.Contains(search)) ||
                 (p.Phone != null && p.Phone.Contains(search)));
         }

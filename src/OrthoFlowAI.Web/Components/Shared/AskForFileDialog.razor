@@ -1,0 +1,50 @@
+@inject IApiService ApiService
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+            <MudIcon Icon="@Icons.Material.Filled.MoveToInbox" Color="Color.Primary" />
+            <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Ask for a patient's file"]</MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <MudForm @ref="_form">
+            <MudTextField @bind-Value="_model.ClinicCode" Label="@L["The other clinic's code"]" Required="true" RequiredError="@L["Type the other clinic's code."]"
+                          HelperText="@L["The other doctor finds it on this same page in their account"]" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="20" />
+            <MudTextField @bind-Value="_model.PatientName" Label="@L["Patient's name"]" Required="true" RequiredError="@L["Type the patient's name."]"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" />
+            <MudTextField @bind-Value="_model.PatientPhone" Label="@L["Patient's mobile"]" Required="true" RequiredError="@L["Type the patient's mobile number."]"
+                          HelperText="@L["The number written in the patient's file at the other clinic"]" InputType="InputType.Telephone" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="50" />
+            <MudTextField @bind-Value="_model.Reason" Label="@L["Reason (optional)"]" Lines="2" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="500" />
+            <MudCheckBox T="bool" @bind-Value="_model.PatientAgreed" Color="Color.Primary" Label="@L["The patient agreed that I ask for their file"]" />
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Cancel())" Variant="Variant.Outlined" Style="margin-inline-end:0.5rem;">@L["Cancel"]</MudButton>
+        <MudButton OnClick="Send" Variant="Variant.Filled" Color="Color.Primary" Style="color:white;" StartIcon="@Icons.Material.Filled.Send" Disabled="@(_saving || !_model.PatientAgreed)">@L["Send the request"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = null!;
+    private readonly CreatePatientFileRequest _model = new();
+    private MudForm _form = null!;
+    private bool _saving;
+
+    private async Task Send()
+    {
+        await _form.ValidateAsync();
+        if (!_form.IsValid) return;
+        _saving = true;
+        var result = await ApiService.PostAsync<ApiResponse<object>>("api/patient-file-requests", _model);
+        _saving = false;
+        if (result?.Success != true)
+        {
+            Snackbar.Add(L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."], Severity.Error);
+            return;
+        }
+        Snackbar.Add(L["Request sent. You will get a notification when the other doctor answers."], Severity.Success);
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

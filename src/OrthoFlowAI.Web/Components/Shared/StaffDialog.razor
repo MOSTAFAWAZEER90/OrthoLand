@@ -16,7 +16,7 @@
                 <MudTextField @bind-Value="Model.FirstName" Label="@L["First Name"]" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
                 <MudTextField @bind-Value="Model.LastName" Label="@L["Last Name"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </div>
-            <MudTextField @bind-Value="Model.Email" Label="Email (login)" Required="true" InputType="InputType.Email" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudTextField @bind-Value="Model.Email" Label="@L["Email (login)"]" Required="true" InputType="InputType.Email" Variant="Variant.Outlined" Margin="Margin.Dense" />
             <MudTextField @bind-Value="Model.Phone" Label="@L["Phone"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             <div style="display:flex;gap:0.5rem;">
                 <MudSelect T="string" @bind-Value="Model.Role" Label="@L["Role"]" Variant="Variant.Outlined" Margin="Margin.Dense">
@@ -27,7 +27,7 @@
                               HelperText="@L["8+ chars, upper, lower, digit, symbol"]" />
             </div>
         }
-        <MudTextField @bind-Value="Model.Position" Label="Position (e.g. Receptionist, Assistant)" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudTextField @bind-Value="Model.Position" Label="@L["Position (e.g. Receptionist, Assistant)"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
         <MudTextField @bind-Value="Model.Department" Label="@L["Department"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
         <MudSelect T="StaffStatus" @bind-Value="Model.Status" Label="@L["Status"]" Variant="Variant.Outlined" Margin="Margin.Dense">
             @foreach (var s in Enum.GetValues<StaffStatus>())
@@ -113,7 +113,7 @@
             }
             else
             {
-                Snackbar.Add(ApiService.LastErrorMessage ?? L["Failed to save staff"], Severity.Error);
+                Snackbar.Add(L[ApiService.LastErrorMessage ?? "Failed to save staff"], Severity.Error);
             }
         }
         catch (Exception ex)

@@ -43,8 +43,7 @@ public class DocumentService : IDocumentService
             {
                 query = query.Where(d => d.FileName.Contains(filter.SearchTerm) ||
                                         d.Description!.Contains(filter.SearchTerm) ||
-                                        d.Patient.FirstName.Contains(filter.SearchTerm) ||
-                                        d.Patient.LastName.Contains(filter.SearchTerm));
+                                        (d.Patient.FirstName + " " + d.Patient.LastName).Contains(filter.SearchTerm));
             }
 
             if (!string.IsNullOrEmpty(filter.PatientId))
@@ -86,7 +85,7 @@ public class DocumentService : IDocumentService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting documents");
-            return ApiResponse<PagedResult<DocumentResponse>>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<PagedResult<DocumentResponse>>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -110,7 +109,7 @@ public class DocumentService : IDocumentService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting document {Id}", id);
-            return ApiResponse<DocumentResponse>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<DocumentResponse>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -152,7 +151,7 @@ public class DocumentService : IDocumentService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating document");
-            return ApiResponse<DocumentResponse>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<DocumentResponse>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -187,7 +186,7 @@ public class DocumentService : IDocumentService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error updating document {Id}", id);
-            return ApiResponse<DocumentResponse>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<DocumentResponse>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -216,7 +215,7 @@ public class DocumentService : IDocumentService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error deleting document {Id}", id);
-            return ApiResponse.FailResponse($"Error: {ex.Message}");
+            return ApiResponse.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -260,7 +259,7 @@ public class DocumentService : IDocumentService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error signing document {Id}", id);
-            return ApiResponse<DocumentResponse>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<DocumentResponse>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -306,7 +305,7 @@ public class DocumentService : IDocumentService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error bulk signing documents");
-            return ApiResponse<List<DocumentResponse>>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<List<DocumentResponse>>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -334,7 +333,7 @@ public class DocumentService : IDocumentService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error generating PDF for document {Id}", id);
-            return ApiResponse<byte[]>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<byte[]>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -347,6 +346,7 @@ public class DocumentService : IDocumentService
                 return ApiResponse<List<DocumentResponse>>.FailResponse("Clinic context not found");
 
             var documents = await _context.Documents
+                .Include(d => d.Patient)
                 .Where(d => d.PatientId == patientId && d.ClinicId == clinicId && !d.IsDeleted)
                 .OrderByDescending(d => d.CreatedAt)
                 .Select(d => MapToResponse(d))
@@ -357,7 +357,7 @@ public class DocumentService : IDocumentService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting patient documents for {PatientId}", patientId);
-            return ApiResponse<List<DocumentResponse>>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<List<DocumentResponse>>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -379,11 +379,11 @@ public class DocumentService : IDocumentService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting document count");
-            return ApiResponse<int>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<int>.FailResponse("Something went wrong. Try again.");
         }
     }
 
-    private DocumentResponse MapToResponse(Document d) => new()
+    private static DocumentResponse MapToResponse(Document d) => new()
     {
         Id = d.Id,
         PatientId = d.PatientId,

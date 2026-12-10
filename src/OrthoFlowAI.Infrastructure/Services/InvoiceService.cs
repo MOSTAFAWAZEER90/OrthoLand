@@ -57,20 +57,8 @@ public class InvoiceService : IInvoiceService
 
     public async Task<ApiResponse<Invoice>> CreateAsync(Invoice invoice)
     {
-        var lastInvoice = await _unitOfWork.Invoices.Query()
-            .OrderByDescending(i => i.CreatedAt)
-            .FirstOrDefaultAsync();
-
-        var nextNumber = 1;
-        if (lastInvoice?.InvoiceNumber != null)
-        {
-            var parts = lastInvoice.InvoiceNumber.Split('-');
-            if (parts.Length > 1 && int.TryParse(parts[^1], out var lastNum))
-            {
-                nextNumber = lastNum + 1;
-            }
-        }
-
+        var clinicId = string.IsNullOrEmpty(invoice.ClinicId) ? _unitOfWork.GetCurrentClinicId() : invoice.ClinicId;
+        var nextNumber = await NextNumberAsync(clinicId);
         invoice.InvoiceNumber = $"INV-{nextNumber:D6}";
         invoice.CreatedAt = DateTime.UtcNow;
         invoice.Status = InvoiceStatus.Draft;
@@ -78,9 +66,38 @@ public class InvoiceService : IInvoiceService
         invoice.RemainingAmount = invoice.TotalAmount - invoice.PaidAmount - invoice.Discount + invoice.Tax;
 
         await _unitOfWork.Invoices.AddAsync(invoice);
-        await _unitOfWork.CommitAsync();
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await _unitOfWork.CommitAsync();
+                break;
+            }
+            catch (DbUpdateException) when (attempt < 4)
+            {
+                // Someone at the clinic saved an invoice at the same moment and took the number.
+                var free = await NextNumberAsync(clinicId);
+                if (free == nextNumber) throw; // not about the number
+                nextNumber = free;
+                invoice.InvoiceNumber = $"INV-{nextNumber:D6}";
+            }
+        }
 
         return ApiResponse<Invoice>.SuccessResponse(invoice, "Invoice created successfully.");
+    }
+
+    /// <summary>
+    /// Each clinic counts its own invoices. Deleted ones and those a doctor can't see count too
+    /// (so without the query filters): their numbers are taken.
+    /// </summary>
+    private async Task<int> NextNumberAsync(string clinicId)
+    {
+        var numbers = await _unitOfWork.Invoices.Query().IgnoreQueryFilters()
+            .Where(i => i.ClinicId == clinicId && i.InvoiceNumber.StartsWith("INV-"))
+            .Select(i => i.InvoiceNumber)
+            .ToListAsync();
+        // "INV-000012" counts; older shapes such as "INV-2026-003" don't.
+        return numbers.Select(x => int.TryParse(x.AsSpan(4), out var number) && number > 0 ? number : 0).DefaultIfEmpty(0).Max() + 1;
     }
 
     public async Task<ApiResponse<Invoice>> UpdateAsync(Invoice invoice)
@@ -91,6 +108,12 @@ public class InvoiceService : IInvoiceService
             return ApiResponse<Invoice>.FailResponse("Invoice not found.");
         }
 
+        var net = invoice.TotalAmount - invoice.Discount + invoice.Tax;
+        if (net < existing.PaidAmount)
+        {
+            return ApiResponse<Invoice>.FailResponse("The total can't be less than what was already paid.");
+        }
+
         existing.PatientId = invoice.PatientId;
         existing.DoctorId = invoice.DoctorId;
         existing.TotalAmount = invoice.TotalAmount;
@@ -99,7 +122,8 @@ public class InvoiceService : IInvoiceService
         existing.DueDate = invoice.DueDate;
         existing.Notes = invoice.Notes;
         existing.ItemsJson = invoice.ItemsJson;
-        existing.RemainingAmount = invoice.TotalAmount - existing.PaidAmount - invoice.Discount + invoice.Tax;
+        existing.RemainingAmount = net - existing.PaidAmount;
+        SetPaymentStatus(existing);
 
         _unitOfWork.Invoices.Update(existing);
         await _unitOfWork.CommitAsync();
@@ -113,6 +137,12 @@ public class InvoiceService : IInvoiceService
         if (invoice is null)
         {
             return ApiResponse.FailResponse("Invoice not found.");
+        }
+
+        // Deleting it would hide money the clinic received.
+        if (invoice.PaidAmount > 0)
+        {
+            return ApiResponse.FailResponse("An invoice with payments can't be deleted.");
         }
 
         invoice.IsDeleted = true;
@@ -163,7 +193,29 @@ public class InvoiceService : IInvoiceService
         invoice.PaidAmount += payment.Amount;
         invoice.RemainingAmount = invoice.TotalAmount - invoice.PaidAmount - invoice.Discount + invoice.Tax;
 
-        if (invoice.PaidAmount >= invoice.TotalAmount - invoice.Discount + invoice.Tax)
+        SetPaymentStatus(invoice);
+        _unitOfWork.Invoices.Update(invoice);
+
+        // The patient's file and the patient list show the balance: keep it in step.
+        var patient = await _unitOfWork.Patients.GetByIdAsync(invoice.PatientId);
+        if (patient != null)
+        {
+            patient.AmountPaid += payment.Amount;
+            patient.AmountRemaining = Math.Max(0, patient.TotalTreatmentCost - patient.AmountPaid);
+            _unitOfWork.Patients.Update(patient);
+        }
+        await _unitOfWork.CommitAsync();
+
+        return ApiResponse<Payment>.SuccessResponse(payment, "Payment recorded successfully.");
+    }
+
+    /// <summary>Paid, partly paid or unpaid follows from the amounts, never from what a form sends.</summary>
+    private static void SetPaymentStatus(Invoice invoice)
+    {
+        if (invoice.Status == InvoiceStatus.Cancelled) return;
+
+        var net = invoice.TotalAmount - invoice.Discount + invoice.Tax;
+        if (invoice.PaidAmount > 0 && invoice.PaidAmount >= net)
         {
             invoice.PaymentStatus = PaymentStatus.Paid;
             invoice.Status = InvoiceStatus.Paid;
@@ -173,11 +225,11 @@ public class InvoiceService : IInvoiceService
             invoice.PaymentStatus = PaymentStatus.Partial;
             invoice.Status = InvoiceStatus.Partial;
         }
-
-        _unitOfWork.Invoices.Update(invoice);
-        await _unitOfWork.CommitAsync();
-
-        return ApiResponse<Payment>.SuccessResponse(payment, "Payment recorded successfully.");
+        else if (invoice.PaymentStatus is PaymentStatus.Paid or PaymentStatus.Partial)
+        {
+            invoice.PaymentStatus = PaymentStatus.Pending;
+            invoice.Status = InvoiceStatus.Sent;
+        }
     }
 
     public async Task<ApiResponse<List<Payment>>> GetPaymentsAsync(string invoiceId)

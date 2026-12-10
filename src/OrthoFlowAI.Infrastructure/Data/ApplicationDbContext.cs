@@ -77,6 +77,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<PainReport> PainReports => Set<PainReport>();
     public DbSet<PatientAiReview> PatientAiReviews => Set<PatientAiReview>();
+    public DbSet<PatientFileRequest> PatientFileRequests => Set<PatientFileRequest>();
     public DbSet<SubscriptionPayment> SubscriptionPayments => Set<SubscriptionPayment>();
     public DbSet<EmergencyRequest> EmergencyRequests => Set<EmergencyRequest>();
     public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
@@ -156,6 +157,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
             e.Property(c => c.SubscriptionStatus).HasColumnName("subscription_status").HasMaxLength(50);
             e.Property(c => c.Language).HasColumnName("language").HasMaxLength(10);
             e.Property(c => c.IsActive).HasColumnName("is_active");
+            e.Property(c => c.ShareCode).HasColumnName("share_code").HasMaxLength(20);
+            e.HasIndex(c => c.ShareCode).IsUnique();
             e.Property(c => c.CreatedAt).HasColumnName("created_at");
             e.Property(c => c.UpdatedAt).HasColumnName("updated_at");
             e.Property(c => c.IsDeleted).HasColumnName("is_deleted");
@@ -513,7 +516,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
             e.Property(i => i.UpdatedBy).HasColumnName("updated_by");
 
             e.HasIndex(i => i.ClinicId);
-            e.HasIndex(i => i.InvoiceNumber).IsUnique();
+            // Per clinic: every clinic starts at INV-000001.
+            e.HasIndex(i => new { i.ClinicId, i.InvoiceNumber }).IsUnique();
             e.HasIndex(i => i.PatientId);
             e.HasIndex(i => i.DoctorId);
             e.HasIndex(i => i.Status);
@@ -1052,6 +1056,37 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
+        builder.Entity<PatientFileRequest>(e =>
+        {
+            e.ToTable("patient_file_requests");
+            e.HasKey(r => r.Id);
+            e.Property(r => r.Id).HasColumnName("id");
+            e.Property(r => r.RequesterClinicId).HasColumnName("requester_clinic_id").HasMaxLength(450).IsRequired();
+            e.Property(r => r.RequesterUserId).HasColumnName("requester_user_id").HasMaxLength(450).IsRequired();
+            e.Property(r => r.RequesterName).HasColumnName("requester_name").HasMaxLength(250);
+            e.Property(r => r.SourceClinicId).HasColumnName("source_clinic_id").HasMaxLength(450).IsRequired();
+            e.Property(r => r.PatientName).HasColumnName("patient_name").HasMaxLength(200);
+            e.Property(r => r.PatientPhone).HasColumnName("patient_phone").HasMaxLength(50);
+            e.Property(r => r.Reason).HasColumnName("reason").HasMaxLength(500);
+            // A concurrency token: an approval taken back and a "receive" can arrive together; only one wins.
+            e.Property(r => r.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+            e.Property(r => r.ExpiresAt).HasColumnName("expires_at");
+            e.Property(r => r.DecidedByUserId).HasColumnName("decided_by_user_id").HasMaxLength(450);
+            e.Property(r => r.DecidedAt).HasColumnName("decided_at");
+            e.Property(r => r.DeclineReason).HasColumnName("decline_reason").HasMaxLength(500);
+            e.Property(r => r.SourcePatientId).HasColumnName("source_patient_id").HasMaxLength(450);
+            e.Property(r => r.ReceivedAt).HasColumnName("received_at");
+            e.Property(r => r.ImportedPatientId).HasColumnName("imported_patient_id").HasMaxLength(450);
+            e.Property(r => r.CreatedAt).HasColumnName("created_at");
+            e.Property(r => r.UpdatedAt).HasColumnName("updated_at");
+            e.Property(r => r.IsDeleted).HasColumnName("is_deleted");
+            e.Property(r => r.CreatedBy).HasColumnName("created_by");
+            e.Property(r => r.UpdatedBy).HasColumnName("updated_by");
+
+            e.HasIndex(r => new { r.SourceClinicId, r.CreatedAt });
+            e.HasIndex(r => new { r.RequesterClinicId, r.CreatedAt });
+        });
+
         builder.Entity<SubscriptionPayment>(e =>
         {
             e.ToTable("subscription_payments");
@@ -1227,11 +1262,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
             }
         }
 
+        if (pending.Count == 0) return;
+
+        // Looked up once: asking the change tracker again for every reference made big saves very slow.
+        var loadedRows = ChangeTracker.Entries<TenantEntity>().Select(e => e.Entity).ToLookup(e => e.Id);
         foreach (var (entity, principal, id) in pending)
         {
-            var loaded = ChangeTracker.Entries<TenantEntity>()
-                .FirstOrDefault(e => e.Entity.Id == id && principal.IsInstanceOfType(e.Entity));
-            var owner = loaded?.Entity.ClinicId
+            var loaded = loadedRows[id].FirstOrDefault(principal.IsInstanceOfType);
+            var owner = loaded?.ClinicId
                         ?? await (Task<string?>)ClinicIdOfMethod.MakeGenericMethod(principal).Invoke(this, new object[] { id, ct })!;
 
             // A missing row is left to the database's foreign key.

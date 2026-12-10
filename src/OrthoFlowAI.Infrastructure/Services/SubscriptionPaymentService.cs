@@ -115,7 +115,8 @@ public class SubscriptionPaymentService
 
     /// <summary>
     /// Applies a verified Paymob result. Safe to call twice (callback and return both arrive): the months are
-    /// added only when the payment moves from Pending to Paid. Returns the payment, or null if it isn't ours.
+    /// added only when the payment becomes Paid. A declined card can be retried on the same Paymob page, so a
+    /// success still counts after a failure. Returns the payment, or null if it isn't ours.
     /// </summary>
     public async Task<SubscriptionPayment?> ApplyAsync(PaymobResult result, CancellationToken ct = default)
     {
@@ -125,7 +126,13 @@ public class SubscriptionPaymentService
             _logger.LogWarning("Paymob result for an unknown payment (order {OrderId}, ref {Ref})", result.OrderId, result.MerchantReference);
             return null;
         }
-        if (payment.Status != SubscriptionPaymentStatus.Pending) return payment; // already handled
+        if (result.IsReversal)
+        {
+            _logger.LogWarning("Paymob refunded or voided payment {PaymentId}; the subscription was not changed", payment.Id);
+            return payment;
+        }
+        if (payment.Status == SubscriptionPaymentStatus.Paid) return payment;                        // already handled
+        if (payment.Status == SubscriptionPaymentStatus.Failed && !result.Success) return payment;   // declined again
         if (result.Pending && !result.Success) return payment;                   // still waiting (e.g. a kiosk payment)
 
         payment.ProviderTransactionId = result.TransactionId;
@@ -153,6 +160,7 @@ public class SubscriptionPaymentService
                 payment.AmountCents / 100m, ct);
             payment.Status = SubscriptionPaymentStatus.Paid;
             payment.PaidAt = now;
+            payment.FailureReason = null;
         }
 
         try

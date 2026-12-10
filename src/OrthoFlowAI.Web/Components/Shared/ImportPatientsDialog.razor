@@ -1,0 +1,165 @@
+@* Moving a clinic's patients in from Excel: template, choose the file, review every row, save. *@
+@inject IApiService ApiService
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+
+<MudDialog>
+    <TitleContent>
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+            <MudIcon Icon="@Icons.Material.Filled.UploadFile" Color="Color.Primary" />
+            <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Upload patients from Excel"]</MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        @if (_preview is null)
+        {
+            <div class="import-steps">
+                <div class="import-step">
+                    <span class="import-number">1</span>
+                    <MudIcon Icon="@Icons.Material.Filled.TableChart" />
+                    <MudText Typo="Typo.subtitle1" Style="font-weight:700;">@L["Get the template"]</MudText>
+                    <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@L["Already have an Excel file? Use it as it is, if it has a name column."]</MudText>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Download" OnClick="Template">@L["Download the template"]</MudButton>
+                </div>
+                <div class="import-step">
+                    <span class="import-number">2</span>
+                    <MudIcon Icon="@Icons.Material.Filled.DriveFolderUpload" />
+                    <MudText Typo="Typo.subtitle1" Style="font-weight:700;">@L["Choose your file"]</MudText>
+                    <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@L["Nothing is saved now. You review the patients first."]</MudText>
+                    <label class="file-button @(_busy ? "busy" : "")">
+                        <MudIcon Icon="@Icons.Material.Filled.FileOpen" Size="Size.Small" />
+                        <span>@(_busy ? L["Reading the file..."] : L["Choose a file"])</span>
+                        <InputFile OnChange="Choose" accept=".xlsx,.csv" disabled="@_busy" />
+                    </label>
+                </div>
+            </div>
+            @if (_busy) { <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-4" /> }
+            @if (_error is not null) { <MudAlert Severity="Severity.Error" Class="mt-4">@L[_error]</MudAlert> }
+        }
+        else
+        {
+            <div class="import-summary">
+                <span class="badge badge-success">@L.Format("Ready: {0}", _rows.Count(r => r.Row.Problems.Count == 0 && !r.Row.Duplicate))</span>
+                @if (_rows.Any(r => r.Row.Duplicate)) { <span class="badge badge-warning">@L.Format("Repeated: {0}", _rows.Count(r => r.Row.Duplicate))</span> }
+                @if (_rows.Any(r => r.Row.Problems.Count > 0)) { <span class="badge badge-danger">@L.Format("Need fixing: {0}", _rows.Count(r => r.Row.Problems.Count > 0))</span> }
+                <MudSpacer />
+                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Replay" OnClick="@(() => _preview = null)" Disabled="_busy">@L["Choose another file"]</MudButton>
+            </div>
+            @if (_preview.IgnoredColumns.Count > 0)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">@L.Format("These columns will not be saved: {0}", string.Join(L.IsArabic ? "، " : ", ", _preview.IgnoredColumns))</MudAlert>
+            }
+            @if (_rows.Any(r => r.Row.Problems.Count > 0))
+            {
+                <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-bottom:0.5rem;">@L["Rows in red are not saved. Fix them in your file and upload it again; patients already saved will show as repeated."]</MudText>
+            }
+            @if (ChooseDoctor)
+            {
+                <div style="max-width:440px;"><LookupPicker Kind="doctors" Label="@L["Doctor of these patients (optional)"]" @bind-Value="_doctorId" /></div>
+            }
+            <MudTable Items="_rows" Dense="true" Hover="true" Breakpoint="Breakpoint.Sm" RowClassFunc="@((r, _) => r.Row.Problems.Count > 0 ? "row-bad" : r.Row.Duplicate ? "row-warn" : "")" Class="mt-2">
+                <HeaderContent>
+                    <MudTh></MudTh>
+                    <MudTh>@L["Patient"]</MudTh>
+                    <MudTh>@L["Phone"]</MudTh>
+                    <MudTh>@L["Date of birth"]</MudTh>
+                    <MudTh>@L["Treatment"]</MudTh>
+                    <MudTh>@L["Total"]</MudTh>
+                    <MudTh>@L["Paid"]</MudTh>
+                    <MudTh>@L["Notes"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd><MudCheckBox T="bool" @bind-Value="context.Include" Disabled="@(context.Row.Problems.Count > 0)" Color="Color.Primary" Dense="true" /></MudTd>
+                    <MudTd DataLabel="@L["Patient"]"><b>@context.Row.FirstName @context.Row.LastName</b><div class="row-line">@L.Format("Line {0}", context.Row.Line)</div></MudTd>
+                    <MudTd DataLabel="@L["Phone"]"><span dir="ltr">@(context.Row.Phone ?? "—")</span></MudTd>
+                    <MudTd DataLabel="@L["Date of birth"]">@(context.Row.DateOfBirth?.ToString("d MMM yyyy") ?? "—")</MudTd>
+                    <MudTd DataLabel="@L["Treatment"]">@(context.Row.TreatmentType is { } t ? L.Of(t) : "—")</MudTd>
+                    <MudTd DataLabel="@L["Total"]">@context.Row.TotalTreatmentCost.ToString("N0")</MudTd>
+                    <MudTd DataLabel="@L["Paid"]">@context.Row.AmountPaid.ToString("N0")</MudTd>
+                    <MudTd DataLabel="@L["Notes"]">
+                        @foreach (var p in context.Row.Problems) { <div class="row-problem">@L[p]</div> }
+                        @foreach (var w in context.Row.Warnings) { <div class="row-warning">@L[w]</div> }
+                    </MudTd>
+                </RowTemplate>
+                <PagerContent>
+                    <MudTablePager PageSizeOptions="new[] { 10, 50, 100 }" RowsPerPageString="@L["Rows per page:"]" InfoFormat="@L["{first_item}-{last_item} of {all_items}"]" />
+                </PagerContent>
+            </MudTable>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Cancel())" Variant="Variant.Outlined" Style="margin-inline-end:0.5rem;" Disabled="_busy">@L["Cancel"]</MudButton>
+        @if (_preview is not null)
+        {
+            <MudButton OnClick="Save" Variant="Variant.Filled" Color="Color.Success" Style="color:white;" StartIcon="@Icons.Material.Filled.Check"
+                       Disabled="@(_busy || !_rows.Any(r => r.Include))">@L.Format("Save {0} patients", _rows.Count(r => r.Include))</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = null!;
+    /// <summary>Doctors upload their own patients, so only others choose a doctor.</summary>
+    [Parameter] public bool ChooseDoctor { get; set; }
+
+    private sealed class Choice { public required PatientImportRow Row { get; init; } public bool Include { get; set; } }
+
+    private const long MaxBytes = 5 * 1024 * 1024;
+    private PatientImportPreview? _preview;
+    private List<Choice> _rows = new();
+    private string? _doctorId, _error;
+    private bool _busy;
+
+    private async Task Template()
+    {
+        await using var stream = await ApiService.GetStreamAsync($"api/patient-import/template?arabic={(L.IsArabic ? "true" : "false")}");
+        if (stream is null)
+        {
+            Snackbar.Add(L["Something went wrong. Try again."], Severity.Error);
+            return;
+        }
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer);
+        await JS.InvokeVoidAsync("orthoflowDownload", "patients.xlsx",
+            Convert.ToBase64String(buffer.ToArray()), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    }
+
+    private async Task Choose(InputFileChangeEventArgs e)
+    {
+        _error = null;
+        if (e.File.Size > MaxBytes)
+        {
+            _error = "The file is too big.";
+            return;
+        }
+        _busy = true;
+        StateHasChanged();
+        try
+        {
+            using var buffer = new MemoryStream();
+            await e.File.OpenReadStream(MaxBytes).CopyToAsync(buffer);
+            var result = await ApiService.PostMultipartAsync<ApiResponse<PatientImportPreview>>("api/patient-import/preview", "file", buffer.ToArray(), e.File.Name, "application/octet-stream");
+            _preview = result?.Data;
+            if (_preview is null) _error = ApiService.LastErrorMessage ?? "Something went wrong. Try again.";
+            // Rows that look repeated are left out unless the user ticks them.
+            else _rows = _preview.Rows.Select(r => new Choice { Row = r, Include = r.Problems.Count == 0 && !r.Duplicate }).ToList();
+        }
+        catch (IOException) { _error = "Something went wrong. Try again."; }
+        finally { _busy = false; }
+    }
+
+    private async Task Save()
+    {
+        _busy = true;
+        var result = await ApiService.PostAsync<ApiResponse<PatientImportResult>>("api/patient-import",
+            new PatientImportRequest { Rows = _rows.Where(r => r.Include).Select(r => r.Row).ToList(), AssignedDoctorId = _doctorId });
+        _busy = false;
+        if (result?.Data is not { Saved: > 0 } saved)
+        {
+            Snackbar.Add(L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."], Severity.Error);
+            return;
+        }
+        Snackbar.Add(L.Format("{0} patients were added", saved.Saved), Severity.Success);
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

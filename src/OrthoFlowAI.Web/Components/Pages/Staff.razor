@@ -1,7 +1,9 @@
 @page "/staff"
+@attribute [Authorize(Roles = "ClinicOwner,Doctor,Receptionist,Assistant")]
 @inject IApiService ApiService
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
+@inject OrthoFlowAI.Web.Services.IAuthService AuthService
 
 <PageTitle>@L["Staff - OrthoFlowAI"]</PageTitle>
 
@@ -12,14 +14,17 @@
             @L["Manage your clinical team"]
         </MudText>
     </div>
+    @if (_canEdit)
+    {
     <MudButton StartIcon="@Icons.Material.Filled.PersonAdd" Variant="Variant.Filled" OnClick="OpenCreateDialog" Style="color:white;">
         @L["Add Staff"]
     </MudButton>
+    }
 </div>
 
 @if (_loading)
 {
-    <LoadingSpinner Message="Loading staff..." />
+    <LoadingSpinner />
 }
 else if (_staff.Count == 0)
 {
@@ -41,7 +46,9 @@ else
                 <MudTh Style="font-weight:600;">@L["Department"]</MudTh>
                 <MudTh Style="font-weight:600;">@L["Status"]</MudTh>
                 <MudTh Style="font-weight:600;">@L["Hire Date"]</MudTh>
+                @if (_canEdit) {
                 <MudTh Style="font-weight:600;">@L["Actions"]</MudTh>
+                }
             </HeaderContent>
             <RowTemplate>
                 <MudTd DataLabel="@L["Name"]">
@@ -53,16 +60,19 @@ else
                     </div>
                 </MudTd>
                 <MudTd DataLabel="@L["Role"]">@L.Of(context.Role)</MudTd>
-                <MudTd DataLabel="@L["Position"]">@(context.Position ?? "—")</MudTd>
+                <MudTd DataLabel="@L["Position"]">@(string.IsNullOrWhiteSpace(context.Position) ? "—" : L[context.Position])</MudTd>
                 <MudTd DataLabel="@L["Department"]">@(context.Department ?? "—")</MudTd>
                 <MudTd DataLabel="@L["Status"]">
                     <MudChip T="string" Style="@GetStatusStyle(context.Status)">@L.Of(context.Status)</MudChip>
                 </MudTd>
-                <MudTd DataLabel="@L["Hire Date"]">@(context.HireDate?.ToString("MMM dd, yyyy") ?? "—")</MudTd>
+                <MudTd DataLabel="@L["Hire Date"]">@(context.HireDate?.ToString("d MMM yyyy") ?? "—")</MudTd>
+                @if (_canEdit)
+                {
                 <MudTd DataLabel="@L["Actions"]">
-                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => OpenEditDialog(context))" Title="@L["Edit"]" />
-                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => DeleteStaff(context))" Title="@L["Remove"]" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => OpenEditDialog(context))" aria-label="@L["Edit"]" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => DeleteStaff(context))" aria-label="@L["Remove"]" />
                 </MudTd>
+                }
             </RowTemplate>
             <NoRecordsContent>
                 <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);text-align:center;padding:2rem;">@L["No staff found."]</MudText>
@@ -75,8 +85,12 @@ else
     private List<StaffResponse> _staff = new();
     private bool _loading = true;
 
+    /// <summary>Only the owner changes this page (same rule as the API); the team reads it.</summary>
+    private bool _canEdit;
+
     protected override async Task OnInitializedAsync()
     {
+        _canEdit = (await AuthService.GetCurrentUserAsync())?.Role == UserRole.ClinicOwner;
         await LoadStaff();
     }
 
@@ -106,7 +120,7 @@ else
         var parameters = new DialogParameters<StaffDialog> { { x => x.IsEdit, false } };
         var dialog = await DialogService.ShowAsync<StaffDialog>(L["Add Staff"], parameters);
         var result = await dialog.Result;
-        if (!result.Canceled) await LoadStaff();
+        if (result is { Canceled: false }) await LoadStaff();
     }
 
     private async Task OpenEditDialog(StaffResponse s)
@@ -118,7 +132,7 @@ else
         };
         var dialog = await DialogService.ShowAsync<StaffDialog>(L["Edit Staff"], parameters);
         var result = await dialog.Result;
-        if (!result.Canceled) await LoadStaff();
+        if (result is { Canceled: false }) await LoadStaff();
     }
 
     private async Task DeleteStaff(StaffResponse s)

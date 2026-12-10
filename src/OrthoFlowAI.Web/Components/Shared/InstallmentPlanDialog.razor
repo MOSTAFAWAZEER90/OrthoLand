@@ -63,7 +63,7 @@
 
     private InstallmentPlanResponse? _plan;
     private readonly CreateInstallmentPlanRequest _request = new();
-    private DateTime? _firstDue = DateTime.Today.AddMonths(1);
+    private DateTime? _firstDue = ClinicClock.Today.AddMonths(1);
     private bool _loading = true;
     private bool _saving;
     private bool _changed;

@@ -1,4 +1,5 @@
 @page "/analytics"
+@attribute [Authorize(Roles = "ClinicOwner,Doctor,Receptionist,Assistant")]
 @using OrthoFlowAI.Infrastructure.Services
 @inject IApiService ApiService
 @inject ISnackbar Snackbar
@@ -16,11 +17,11 @@
 
 @if (_loading)
 {
-    <LoadingSpinner Message="Crunching the numbers..." />
+    <LoadingSpinner />
 }
 else
 {
-    <div class="dash-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:1.5rem;">
+    <div class="dash-grid" style="display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:1.5rem;">
         <div class="stat-card">
             <div style="width:42px;height:42px;border-radius:10px;background:var(--accent-gradient);display:flex;align-items:center;justify-content:center;">
                 <MudIcon Icon="@Icons.Material.Filled.Groups" Size="Size.Small" Style="color:white;" />
@@ -43,21 +44,21 @@ else
         </div>
         <div class="stat-card">
             <div style="width:42px;height:42px;border-radius:10px;background:var(--success-light);display:flex;align-items:center;justify-content:center;">
-                <MudIcon Icon="@Icons.Material.Filled.AttachMoney" Size="Size.Small" Style="color:var(--success);" />
+                <MudIcon Icon="@Icons.Material.Filled.Payments" Size="Size.Small" Style="color:var(--success);" />
             </div>
             <div class="stat-info">
                 <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Revenue (month)"]</MudText>
-                <MudText Typo="Typo.h5" Style="font-weight:800;">@_stats.MonthRevenue.ToString("C0")</MudText>
+                <MudText Typo="Typo.h5" Style="font-weight:800;">@_stats.MonthRevenue.ToString("N0") @L["EGP"]</MudText>
                 <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L.Format("{0:N0} EGP pending", _stats.PendingPayments)</MudText>
             </div>
         </div>
         <div class="stat-card">
             <div style="width:42px;height:42px;border-radius:10px;background:var(--warning-light);display:flex;align-items:center;justify-content:center;">
-                <MudIcon Icon="@Icons.Material.Filled.Inventory2" Size="Size.Small" Style="color:var(--warning);" />
+                <MudIcon Icon="@Icons.Material.Filled.Receipt" Size="Size.Small" Style="color:var(--warning);" />
             </div>
             <div class="stat-info">
-                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Inventory"]</MudText>
-                <MudText Typo="Typo.h5" Style="font-weight:800;">@L.Format("{0} invoices", _stats.TotalInvoices)</MudText>
+                <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Invoices"]</MudText>
+                <MudText Typo="Typo.h5" Style="font-weight:800;">@_stats.TotalInvoices</MudText>
                 <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L.Format("{0} overdue", _stats.OverdueInvoices)</MudText>
             </div>
         </div>
@@ -67,13 +68,13 @@ else
         <MudCard Class="content-card">
             <MudCardContent>
                 <MudText Typo="Typo.h6" Style="font-weight:700;margin-bottom:1rem;">@L["Revenue Trend"]</MudText>
-                <RevenueChartComponent Data="RevenueData" Height="280px" />
+                <RevenueChartComponent SeriesName="@L["Revenue"]" Data="RevenueData" Height="280px" />
             </MudCardContent>
         </MudCard>
         <MudCard Class="content-card">
             <MudCardContent>
                 <MudText Typo="Typo.h6" Style="font-weight:700;margin-bottom:1rem;">@L["Appointments"]</MudText>
-                <RevenueChartComponent Data="AppointmentData" Height="280px" />
+                <RevenueChartComponent SeriesName="@L["Appointments"]" Data="AppointmentData" Height="280px" />
             </MudCardContent>
         </MudCard>
     </div>
@@ -99,9 +100,9 @@ else
                         @foreach (var d in _topDoctors)
                         {
                             <tr>
-                                <td><MudText Typo="Typo.body2" Style="font-weight:600;">@d.DoctorName</MudText></td>
+                                <td><MudText Typo="Typo.body2" Style="font-weight:600;">@L.Doctor(d.DoctorName)</MudText></td>
                                 <td>@d.AppointmentCount</td>
-                                <td>@d.Revenue.ToString("C0")</td>
+                                <td>@d.Revenue.ToString("N0") @L["EGP"]</td>
                             </tr>
                         }
                     </tbody>

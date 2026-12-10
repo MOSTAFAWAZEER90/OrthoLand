@@ -1,4 +1,5 @@
 @page "/inventory"
+@attribute [Authorize(Roles = "ClinicOwner,Doctor,Receptionist,Assistant")]
 @inject IApiService ApiService
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
@@ -26,15 +27,15 @@
                           Style="max-width:280px;min-width:200px;" Immediate="true" DebounceInterval="300"
                           OnDebounceIntervalElapsed="LoadItems" />
 
-            <MudSelect T="InventoryCategory?" @bind-Value="_categoryFilter" Label="@L["Category"]"
+            <MudSelect T="InventoryCategory?" @bind-Value="_categoryFilter" @bind-Value:after="LoadItems" Label="@L["Category"]"
                        Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" Style="min-width:150px;">
                 @foreach (var cat in Enum.GetValues<InventoryCategory>())
                 {
-                    <MudSelectItem T="InventoryCategory?" Value="cat">@cat</MudSelectItem>
+                    <MudSelectItem T="InventoryCategory?" Value="cat">@L.Of(cat)</MudSelectItem>
                 }
             </MudSelect>
 
-            <MudSwitch T="bool" @bind-Value="_lowStockOnly" Label="@L["Low stock only"]" Color="Color.Error" />
+            <MudSwitch T="bool" @bind-Value="_lowStockOnly" @bind-Value:after="LoadItems" Label="@L["Low stock only"]" Color="Color.Error" />
         </div>
     </div>
 
@@ -67,11 +68,11 @@
             </MudTd>
             <MudTd DataLabel="@L["Actions"]">
                 <MudIconButton Icon="@Icons.Material.Filled.AddCircleOutline" Size="Size.Small"
-                               Color="Color.Primary" OnClick="@(() => OpenRestock(context))" Title="@L["Restock"]" />
+                               Color="Color.Primary" OnClick="@(() => OpenRestock(context))" aria-label="@L["Restock"]" />
                 <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
-                               OnClick="@(() => OpenEditDialog(context))" Title="@L["Edit"]" />
+                               OnClick="@(() => OpenEditDialog(context))" aria-label="@L["Edit"]" />
                 <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
-                               OnClick="@(() => DeleteItem(context))" Title="@L["Delete"]" />
+                               OnClick="@(() => DeleteItem(context))" aria-label="@L["Delete"]" />
             </MudTd>
         </RowTemplate>
         <NoRecordsContent>
@@ -125,7 +126,7 @@
         };
         var dialog = await DialogService.ShowAsync<InventoryDialog>(L["Add Inventory Item"], parameters);
         var result = await dialog.Result;
-        if (!result.Canceled) await LoadItems();
+        if (result is { Canceled: false }) await LoadItems();
     }
 
     private async Task OpenEditDialog(InventoryItem item)
@@ -137,7 +138,7 @@
         };
         var dialog = await DialogService.ShowAsync<InventoryDialog>(L["Edit Inventory Item"], parameters);
         var result = await dialog.Result;
-        if (!result.Canceled) await LoadItems();
+        if (result is { Canceled: false }) await LoadItems();
     }
 
     private async Task OpenRestock(InventoryItem item)
@@ -148,7 +149,7 @@
         };
         var dialog = await DialogService.ShowAsync<RestockDialog>(L["Restock Item"], parameters);
         var result = await dialog.Result;
-        if (!result.Canceled) await LoadItems();
+        if (result is { Canceled: false }) await LoadItems();
     }
 
     private async Task DeleteItem(InventoryItem item)

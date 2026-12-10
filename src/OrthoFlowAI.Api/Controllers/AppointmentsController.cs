@@ -156,32 +156,8 @@ public class AppointmentsController : ControllerBase
     {
         _logger.LogInformation("Updating appointment: {AppointmentId}", id);
 
-        var existing = await _appointmentService.GetByIdAsync(id);
-        if (!existing.Success || existing.Data == null)
-        {
-            return NotFound(existing);
-        }
-
-        var appointment = existing.Data;
-
-        if (request.PatientId != null) appointment.PatientId = request.PatientId;
-        if (request.DoctorId != null) appointment.DoctorId = request.DoctorId;
-        if (request.BranchId != null) appointment.BranchId = request.BranchId;
-        if (request.AppointmentDate.HasValue) appointment.AppointmentDate = request.AppointmentDate.Value;
-        if (request.EndTime.HasValue) appointment.EndTime = request.EndTime;
-        if (request.Status.HasValue) appointment.Status = request.Status.Value;
-        if (request.Type.HasValue) appointment.Type = request.Type.Value;
-        if (request.Notes != null) appointment.Notes = request.Notes;
-        if (request.Duration.HasValue) appointment.Duration = request.Duration.Value;
-        if (request.Color != null) appointment.Color = request.Color;
-        if (request.IsRecurring.HasValue) appointment.IsRecurring = request.IsRecurring.Value;
-        if (request.RecurrencePattern != null) appointment.RecurrencePattern = request.RecurrencePattern;
-        if (request.RecurrenceEndDate.HasValue) appointment.RecurrenceEndDate = request.RecurrenceEndDate;
-
-        appointment.UpdatedAt = DateTime.UtcNow;
-        appointment.UpdatedBy = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        var result = await _appointmentService.UpdateAsync(appointment);
+        // The service needs the saved appointment as it is, to see what really changes.
+        var result = await _appointmentService.UpdateAsync(id, request, User.FindFirstValue(ClaimTypes.NameIdentifier));
 
         if (!result.Success)
         {

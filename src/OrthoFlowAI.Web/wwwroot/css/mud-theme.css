@@ -1,10 +1,10 @@
 .mud-theme-custom {
-    --mud-palette-primary: #6366f1;
-    --mud-palette-primary-light: #818cf8;
-    --mud-palette-primary-dark: #4f46e5;
-    --mud-palette-secondary: #8b5cf6;
-    --mud-palette-secondary-light: #a78bfa;
-    --mud-palette-secondary-dark: #7c3aed;
+    --mud-palette-primary: #0e7490;
+    --mud-palette-primary-light: #4cc9dc;
+    --mud-palette-primary-dark: #155e75;
+    --mud-palette-secondary: #0f8a9d;
+    --mud-palette-secondary-light: #5cd6c8;
+    --mud-palette-secondary-dark: #0e7c8b;
     --mud-palette-success: #10b981;
     --mud-palette-info: #3b82f6;
     --mud-palette-warning: #f59e0b;
@@ -12,7 +12,7 @@
     --mud-palette-background: #fafafa;
     --mud-palette-surface: #ffffff;
     --mud-palette-appbar: #ffffff;
-    --mud-palette-drawer: #1a1a2e;
+    --mud-palette-drawer: #10282f;
     --mud-palette-text-primary: #111827;
     --mud-palette-text-secondary: #6b7280;
     --mud-palette-divider: #e5e7eb;
@@ -25,10 +25,10 @@
 
 .dark-mode .mud-theme-custom,
 .dark-mode .mud-layout {
-    --mud-palette-background: #0f0f1a;
-    --mud-palette-surface: #1a1a2e;
-    --mud-palette-appbar: #1a1a2e;
-    --mud-palette-drawer: #0a0a16;
+    --mud-palette-background: #0a171b;
+    --mud-palette-surface: #10282f;
+    --mud-palette-appbar: #10282f;
+    --mud-palette-drawer: #071215;
     --mud-palette-text-primary: #f1f5f9;
     --mud-palette-text-secondary: #94a3b8;
     --mud-palette-divider: rgba(255, 255, 255, 0.08);
@@ -91,7 +91,7 @@
 
 .mud-button-outlined:hover {
     border-color: var(--accent-primary) !important;
-    background: rgba(99, 102, 241, 0.05) !important;
+    background: rgba(14, 116, 144, 0.05) !important;
 }
 
 .mud-input-control .mud-input-field .mud-input {

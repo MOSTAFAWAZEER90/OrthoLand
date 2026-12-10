@@ -36,7 +36,7 @@
                 </MudSelect>
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudNumericField @bind-Value="Model.Duration" Label="Duration (minutes)" Min="5" Max="480"
+                <MudNumericField @bind-Value="Model.Duration" Label="@L["Duration (minutes)"]" Min="5" Max="480"
                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12">
@@ -66,8 +66,18 @@
     [Parameter] public string? AppointmentId { get; set; }
 
     private bool _saving;
-    private DateTime? _appointmentDate = DateTime.Today;
+    private DateTime? _appointmentDate = ClinicClock.Today;
     private TimeSpan? _appointmentTime = new(9, 0, 0);
+
+    protected override void OnInitialized()
+    {
+        if (!IsEdit) return;
+        _appointmentDate = Model.AppointmentDate.Date;
+        _appointmentTime = Model.AppointmentDate.TimeOfDay;
+        _originalDate = Model.AppointmentDate;
+    }
+
+    private DateTime _originalDate;
 
     private void Cancel() => MudDialog.Cancel();
 
@@ -96,7 +106,10 @@
             {
                 var updateModel = new UpdateAppointmentRequest
                 {
-                    AppointmentDate = Model.AppointmentDate,
+                    PatientId = Model.PatientId,
+                    DoctorId = Model.DoctorId,
+                    // Only a new time is sent: editing the notes of a past appointment is fine.
+                    AppointmentDate = Model.AppointmentDate == _originalDate ? null : Model.AppointmentDate,
                     Type = Model.Type,
                     Duration = Model.Duration,
                     Notes = Model.Notes
@@ -109,7 +122,7 @@
                 }
                 else
                 {
-                    Snackbar.Add(L["Failed to update appointment"], Severity.Error);
+                    Snackbar.Add(L[ApiService.LastErrorMessage ?? "Failed to update appointment"], Severity.Error);
                 }
             }
             else
@@ -122,7 +135,7 @@
                 }
                 else
                 {
-                    Snackbar.Add(ApiService.LastErrorMessage ?? L["Failed to create appointment"], Severity.Error);
+                    Snackbar.Add(L[ApiService.LastErrorMessage ?? "Failed to create appointment"], Severity.Error);
                 }
             }
         }

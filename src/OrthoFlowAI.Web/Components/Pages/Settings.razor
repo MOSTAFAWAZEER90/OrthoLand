@@ -1,6 +1,8 @@
 @page "/settings"
+@attribute [Authorize(Roles = "SuperAdmin,ClinicOwner,Doctor,Receptionist,Assistant")]
 @inject ISnackbar Snackbar
 @inject IApiService ApiService
+@inject OrthoFlowAI.Web.Services.IAuthService AuthService
 
 <PageTitle>@L["Settings - OrthoFlowAI"]</PageTitle>
 
@@ -18,6 +20,8 @@
         <MudCard Class="content-card" Style="position:sticky;top:calc(var(--topbar-height) + 1.5rem);">
             <div style="padding:0.75rem;">
                 <MudNavMenu>
+                    @if (_canEdit)
+                    {
                     <MudNavLink Icon="@Icons.Material.Filled.Business"
                                  ActiveClass="@(ActiveSection == 0 ? "active" : null)" OnClick="@(() => ActiveSection = 0)">
                         @L["Clinic Profile"]
@@ -38,6 +42,7 @@
                                  ActiveClass="@(ActiveSection == 5 ? "active" : null)" OnClick="@(() => ActiveSection = 5)">
                         WhatsApp
                     </MudNavLink>
+                    }
                     <MudNavLink Icon="@Icons.Material.Filled.Security"
                                  ActiveClass="@(ActiveSection == 4 ? "active" : null)" OnClick="@(() => ActiveSection = 4)">
                         @L["Security"]
@@ -333,8 +338,8 @@
     private string _clinicWebsite = "";
     private string _clinicAddress = "";
 
-    private string _selectedBrandColor = "#6366f1";
-    private List<string> _brandColors = new() { "#6366f1", "#8b5cf6", "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#ec4899", "#06b6d4" };
+    private string _selectedBrandColor = "#0e7490";
+    private List<string> _brandColors = new() { "#0e7490", "#0f8a9d", "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#ec4899", "#06b6d4" };
 
     // Per-clinic messaging (api/clinic-messaging; clinic owner only).
     private ClinicMessagingSettingsResponse? _messaging;
@@ -368,8 +373,18 @@
         new("Friday", false, new TimeSpan(9, 0, 0), new TimeSpan(13, 0, 0)),
     };
 
+    /// <summary>Clinic details are the owner's; everyone else only changes their own password here.</summary>
+    private bool _canEdit;
+
     protected override async Task OnInitializedAsync()
     {
+        _canEdit = (await AuthService.GetCurrentUserAsync())?.Role == UserRole.ClinicOwner;
+        if (!_canEdit)
+        {
+            ActiveSection = 4;
+            return;
+        }
+
         await LoadMessagingAsync();
         var result = await ApiService.GetAsync<ApiResponse<ClinicResponse>>("api/clinics/current");
         var c = result?.Data;
@@ -470,7 +485,7 @@
             ApplyMessaging(result.Data);
             Snackbar.Add(L["تم حفظ إعدادات الرسايل"], Severity.Success);
         }
-        else Snackbar.Add(ApiService.LastErrorMessage ?? L["الحفظ فشل"], Severity.Error);
+        else Snackbar.Add(L[ApiService.LastErrorMessage ?? "الحفظ فشل"], Severity.Error);
     }
 
     private Task SaveWhatsApp() => SaveWhatsAppAsync(removeToken: false);
@@ -504,7 +519,7 @@
             ApplyMessaging(result.Data);
             Snackbar.Add(removeToken ? L["تم فصل رقم الواتساب"] : L["تم حفظ إعدادات الواتساب"], Severity.Success);
         }
-        else Snackbar.Add(ApiService.LastErrorMessage ?? L["الحفظ فشل"], Severity.Error);
+        else Snackbar.Add(L[ApiService.LastErrorMessage ?? "الحفظ فشل"], Severity.Error);
     }
 
     private async Task TestWhatsApp()
@@ -525,7 +540,7 @@
         }
         else
         {
-            Snackbar.Add(L["التجربة فشلت: "] + (ApiService.LastErrorMessage ?? L["خطأ غير معروف"]), Severity.Error);
+            Snackbar.Add(L["التجربة فشلت: "] + (L[ApiService.LastErrorMessage ?? "خطأ غير معروف"]), Severity.Error);
             await LoadMessagingAsync();
         }
     }
@@ -552,6 +567,9 @@
         });
         if (result?.Success == true)
         {
+            // The change ended every session; this one carries on with the new password.
+            if (await AuthService.GetCurrentUserAsync() is { } me)
+                await AuthService.LoginAsync(new LoginRequest { Email = me.Email, Password = _newPassword });
             Snackbar.Add(L["تم تغيير الباسورد"], Severity.Success);
             _currentPassword = _newPassword = _confirmPassword = "";
         }

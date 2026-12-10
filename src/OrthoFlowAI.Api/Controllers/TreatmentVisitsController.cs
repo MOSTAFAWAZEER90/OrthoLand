@@ -11,7 +11,7 @@ using OrthoFlowAI.Domain.Interfaces;
 namespace OrthoFlowAI.Api.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/treatment-visits")] // the site calls this path; "[controller]" answered at api/TreatmentVisits, so visits never loaded or saved
 [Authorize]
 public class TreatmentVisitsController : ControllerBase
 {
@@ -38,7 +38,8 @@ public class TreatmentVisitsController : ControllerBase
 
         _logger.LogInformation("Getting treatment visits for patient: {PatientId}", patientId);
 
-        var visits = await _unitOfWork.TreatmentVisits.FindAsync(v => v.PatientId == patientId && !v.IsDeleted);
+        var visits = await _unitOfWork.TreatmentVisits.FindAsync(v => v.PatientId == patientId && !v.IsDeleted,
+            v => v.Patient, v => v.Doctor.User);
         var items = visits.OrderByDescending(v => v.VisitDate).Select(MapToResponse).ToList();
 
         return Ok(ApiResponse<List<TreatmentVisitResponse>>.SuccessResponse(items, "Treatment visits retrieved"));
@@ -77,10 +78,10 @@ public class TreatmentVisitsController : ControllerBase
             return BadRequest(ApiResponse.FailResponse("Patient not found"));
         }
 
-        var doctorId = request.DoctorId;
-        if (string.IsNullOrEmpty(doctorId))
+        var doctorId = await VisitDoctorAsync(request.DoctorId, patient);
+        if (doctorId is null)
         {
-            doctorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+            return BadRequest(ApiResponse.FailResponse("Add a doctor to the clinic first."));
         }
 
         var visit = new TreatmentVisit
@@ -174,13 +175,25 @@ public class TreatmentVisitsController : ControllerBase
         return Ok(ApiResponse.SuccessResponse("Treatment visit deleted"));
     }
 
+    /// <summary>The chosen doctor, else the signed-in one, else the patient's own, else the clinic's first.</summary>
+    private async Task<string?> VisitDoctorAsync(string? chosen, Patient patient)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var doctors = await _unitOfWork.Doctors.Query().OrderBy(d => d.CreatedAt)
+            .Select(d => new { d.Id, d.UserId }).ToListAsync();
+        return (doctors.FirstOrDefault(d => d.Id == chosen)
+                ?? doctors.FirstOrDefault(d => d.UserId == userId)
+                ?? doctors.FirstOrDefault(d => d.Id == patient.AssignedDoctorId)
+                ?? doctors.FirstOrDefault())?.Id;
+    }
+
     private static TreatmentVisitResponse MapToResponse(TreatmentVisit v) => new()
     {
         Id = v.Id,
         PatientId = v.PatientId,
-        PatientName = v.Patient?.FirstName + " " + v.Patient?.LastName ?? "",
+        PatientName = $"{v.Patient?.FirstName} {v.Patient?.LastName}".Trim(),
         DoctorId = v.DoctorId,
-        DoctorName = v.Doctor?.User?.FirstName + " " + v.Doctor?.User?.LastName ?? "",
+        DoctorName = $"{v.Doctor?.User?.FirstName} {v.Doctor?.User?.LastName}".Trim(),
         AppointmentId = v.AppointmentId,
         VisitDate = v.VisitDate,
         WireChanged = v.WireChanged,

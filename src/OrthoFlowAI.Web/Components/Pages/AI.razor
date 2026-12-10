@@ -1,4 +1,5 @@
 @page "/ai"
+@attribute [Authorize(Roles = "ClinicOwner,Doctor")]
 @inject IApiService ApiService
 @inject ISnackbar Snackbar
 
@@ -74,7 +75,7 @@
                                 @foreach (var msg in _chatMessages)
                                 {
                                     <div style="margin-bottom:1rem;display:flex;@(msg.IsUser ? "justify-content:flex-end;" : "justify-content:flex-start;")">
-                                        <div style="max-width:80%;padding:0.75rem 1rem;border-radius:var(--radius-md);@(msg.IsUser ? "background:var(--accent-primary);color:white;" : "background:var(--bg-card);border:1px solid var(--border-color);")">
+                                        <div style="max-width:80%;padding:0.75rem 1rem;border-radius:var(--radius-md);@(msg.IsUser ? "background:var(--accent-primary-dark);color:white;" : "background:var(--bg-card);border:1px solid var(--border-color);")">
                                             <MudText Typo="Typo.body2" Style="@(msg.IsUser ? "color:white;" : "")">@msg.Message</MudText>
                                         </div>
                                     </div>
@@ -118,7 +119,7 @@
                 {
                     <MudGrid>
                         <MudItem xs="12">
-                            <MudTextField @bind-Value="_analysisPatientProfile" Label="Patient Profile (diagnosis, age, treatment history...)" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="4" />
+                            <MudTextField @bind-Value="_analysisPatientProfile" Label="@L["Patient Profile (diagnosis, age, treatment history...)"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="4" />
                         </MudItem>
                         <MudItem xs="12">
                             <MudButton Variant="Variant.Filled" Style="color:white;" OnClick="GenerateAnalysis" Disabled="_analysisLoading">
@@ -194,10 +195,6 @@
                         <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);margin-top:0.5rem;max-width:400px;margin-left:auto;margin-right:auto;">
                             @GetToolDescription()
                         </MudText>
-                        <MudButton Variant="Variant.Filled" Style="margin-top:1.5rem;color:white;"
-                                   StartIcon="@Icons.Material.Filled.PlayArrow">
-                            @L["Get Started"]
-                        </MudButton>
                     </div>
                 }
             </div>

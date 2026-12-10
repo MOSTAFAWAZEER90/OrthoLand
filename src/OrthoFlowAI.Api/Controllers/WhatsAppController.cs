@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -87,7 +87,7 @@ public class WhatsAppController : ControllerBase
         var clinic = await _db.Clinics.AsNoTracking().FirstOrDefaultAsync(c => c.Id == appt.ClinicId);
         var doctor = appt.Doctor?.User is { } u ? $"{u.FirstName} {u.LastName}" : null;
         var msg = PatientMessages.AppointmentReminder(appt.Patient.FirstName, clinic?.Name ?? "", doctor,
-            appt.AppointmentDate, clinic?.Language);
+            appt.AppointmentDate, clinic?.Language, type: appt.Type);
         return (appt.Patient, msg);
     }
 

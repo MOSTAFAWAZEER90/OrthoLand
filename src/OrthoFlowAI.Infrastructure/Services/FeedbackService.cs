@@ -79,7 +79,7 @@ public class FeedbackService : IFeedbackService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating feedback");
-            return ApiResponse<FeedbackResponse>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<FeedbackResponse>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -94,7 +94,7 @@ public class FeedbackService : IFeedbackService
             var query = _context.Feedbacks
                 .Include(f => f.Patient)
                 .Include(f => f.Doctor)
-                    .ThenInclude(d => d.User)
+                    .ThenInclude(d => d!.User)
                 .Where(f => f.ClinicId == clinicId && !f.IsDeleted)
                 .AsQueryable();
 
@@ -143,7 +143,7 @@ public class FeedbackService : IFeedbackService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting feedbacks");
-            return ApiResponse<PagedResult<FeedbackResponse>>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<PagedResult<FeedbackResponse>>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -155,7 +155,7 @@ public class FeedbackService : IFeedbackService
             var feedback = await _context.Feedbacks
                 .Include(f => f.Patient)
                 .Include(f => f.Doctor)
-                    .ThenInclude(d => d.User)
+                    .ThenInclude(d => d!.User)
                 .FirstOrDefaultAsync(f => f.Id == id && f.ClinicId == clinicId && !f.IsDeleted);
 
             if (feedback == null)
@@ -166,7 +166,7 @@ public class FeedbackService : IFeedbackService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting feedback {Id}", id);
-            return ApiResponse<FeedbackResponse>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<FeedbackResponse>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -216,7 +216,7 @@ public class FeedbackService : IFeedbackService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting feedback analytics");
-            return ApiResponse<FeedbackAnalyticsResponse>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<FeedbackAnalyticsResponse>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -246,15 +246,15 @@ public class FeedbackService : IFeedbackService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error deleting feedback {Id}", id);
-            return ApiResponse.FailResponse($"Error: {ex.Message}");
+            return ApiResponse.FailResponse("Something went wrong. Try again.");
         }
     }
 
-    private FeedbackResponse MapToResponse(Feedback f) => new()
+    private static FeedbackResponse MapToResponse(Feedback f) => new()
     {
         Id = f.Id,
-        PatientId = f.PatientId,
-        PatientName = f.Patient != null ? $"{f.Patient.FirstName} {f.Patient.LastName}" : "",
+        PatientId = f.IsAnonymous ? "" : f.PatientId, // anonymous means anonymous, for the clinic too
+        PatientName = f.IsAnonymous ? "" : f.Patient != null ? $"{f.Patient.FirstName} {f.Patient.LastName}" : "",
         DoctorId = f.DoctorId,
         DoctorName = f.Doctor?.User != null ? $"{f.Doctor.User.FirstName} {f.Doctor.User.LastName}" : "",
         AppointmentId = f.AppointmentId,

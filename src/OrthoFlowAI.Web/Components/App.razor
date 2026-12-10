@@ -19,6 +19,8 @@
         };
         (function () {
             const en = window.orthoflowLang.get() === 'en';
+            // The server reads this one to write month and day names in the same language.
+            document.cookie = 'orthoflow-lang=' + (en ? 'en' : 'ar') + ';path=/;max-age=31536000;samesite=lax';
             document.documentElement.lang = en ? 'en' : 'ar';
             document.documentElement.dir = en ? 'ltr' : 'rtl';
         })();

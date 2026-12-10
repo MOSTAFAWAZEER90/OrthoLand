@@ -131,6 +131,8 @@ public static class ServiceRegistration
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IAIService, AIService>();
         services.AddScoped<ActivityLogService>();
+        services.AddScoped<DemoClinics>();
+        services.AddScoped<ClinicAlerts>();
 
         // Online subscription payments (Paymob). Off until the Paymob keys and prices are set.
         services.Configure<PaymobSettings>(configuration.GetSection(PaymobSettings.SectionName));

@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using OrthoFlowAI.Domain.Common;
 using OrthoFlowAI.Infrastructure.Data;
+using OrthoFlowAI.Infrastructure.Identity;
 
 namespace OrthoFlowAI.Api.Middleware;
 
@@ -26,6 +28,16 @@ public class TenantMiddleware
             var clinicId = context.User.FindFirstValue("ClinicId")
                            ?? context.User.FindFirstValue("clinic_id")
                            ?? context.User.FindFirstValue("TenantId");
+
+            // A login that was stopped ends now, not when its token runs out.
+            var accountId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!string.IsNullOrEmpty(accountId) && !await AccountStatus.WorksAsync(
+                    context.RequestServices.GetRequiredService<ApplicationDbContext>(), accountId, clinicId, context.RequestAborted))
+            {
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                await context.Response.WriteAsJsonAsync(ApiResponse.FailResponse("Your session has ended. Please sign in again."));
+                return;
+            }
 
             if (!string.IsNullOrEmpty(clinicId))
             {

@@ -7,6 +7,7 @@ using OrthoFlowAI.Application.DTOs;
 using OrthoFlowAI.Domain.Common;
 using OrthoFlowAI.Domain.Entities;
 using OrthoFlowAI.Domain.Enums;
+using OrthoFlowAI.Domain.Interfaces;
 using OrthoFlowAI.Infrastructure.Services;
 
 namespace OrthoFlowAI.Api.Controllers;
@@ -17,14 +18,17 @@ namespace OrthoFlowAI.Api.Controllers;
 public class NotificationsController : ControllerBase
 {
     private readonly INotificationService _notificationService;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly IHubContext<NotificationHub> _hubContext;
     private readonly ILogger<NotificationsController> _logger;
 
     public NotificationsController(
         INotificationService notificationService,
         IHubContext<NotificationHub> hubContext,
-        ILogger<NotificationsController> logger)
+        ILogger<NotificationsController> logger,
+        IUnitOfWork unitOfWork)
     {
+        _unitOfWork = unitOfWork;
         _notificationService = notificationService;
         _hubContext = hubContext;
         _logger = logger;
@@ -87,6 +91,13 @@ public class NotificationsController : ControllerBase
         _logger.LogInformation("Creating notification for user {UserId}: {Title}", request.UserId, request.Title);
 
         var clinicId = HttpContext.Items["ClinicId"]?.ToString() ?? string.Empty;
+
+        // Only to someone of the sender's own clinic.
+        if (string.IsNullOrEmpty(clinicId)
+            || !(await _unitOfWork.ApplicationUsers.FindAsync(u => u.Id == request.UserId && u.ClinicId == clinicId)).Any())
+        {
+            return BadRequest(ApiResponse.FailResponse("User not found."));
+        }
 
         var notification = new Notification
         {

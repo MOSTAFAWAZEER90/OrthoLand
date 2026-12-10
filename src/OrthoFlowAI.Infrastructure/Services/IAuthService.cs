@@ -10,6 +10,10 @@ public interface IAuthService
     Task<ApiResponse<AuthResult>> LoginAsync(LoginRequest request);
     Task<ApiResponse<AuthResult>> RefreshTokenAsync(string refreshToken);
     Task<ApiResponse> LogoutAsync(string userId);
+    /// <summary>Stops a login for good: no new sign-in, and every open session ends now.</summary>
+    Task DeactivateUserAsync(string userId);
+    /// <summary>Starts a stopped login again, or stops it. Only for logins of the caller's own clinic.</summary>
+    Task SetUserActiveAsync(string userId, bool active);
     /// <summary>Emails a one-hour, one-time link to resetPageUrl (the site's /reset-password page).</summary>
     Task<ApiResponse> ForgotPasswordAsync(string email, string resetPageUrl);
     Task<ApiResponse> ResetPasswordAsync(ResetPasswordRequest request);

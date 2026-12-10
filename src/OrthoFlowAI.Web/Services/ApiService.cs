@@ -342,24 +342,23 @@ public class ApiService : IApiService
 
     public async Task<T?> PostMultipartAsync<T>(string endpoint, string fieldName, byte[] fileBytes, string fileName, string contentType, Dictionary<string, string>? formFields = null, CancellationToken ct = default)
     {
+        LastErrorMessage = null;
         try
         {
-            var client = await CreateAuthorizedClientAsync();
-            using var content = new MultipartFormDataContent();
-
-            var fileContent = new ByteArrayContent(fileBytes);
-            fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
-            content.Add(fileContent, fieldName, fileName);
-
-            if (formFields != null)
+            // Built anew for each attempt: after a 401 the request is sent again with a fresh token.
+            MultipartFormDataContent Content()
             {
-                foreach (var kv in formFields)
-                {
+                var content = new MultipartFormDataContent();
+                var fileContent = new ByteArrayContent(fileBytes);
+                fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
+                    string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType);
+                content.Add(fileContent, fieldName, fileName);
+                foreach (var kv in formFields ?? new())
                     content.Add(new StringContent(kv.Value ?? string.Empty), kv.Key);
-                }
+                return content;
             }
 
-            var response = await client.PostAsync(endpoint, content, ct);
+            var response = await SendAsync(c => c.PostAsync(endpoint, Content(), ct));
 
             if (response.IsSuccessStatusCode)
             {
@@ -369,6 +368,7 @@ public class ApiService : IApiService
 
             var errorContent = await response.Content.ReadAsStringAsync(ct);
             _logger.LogWarning("API POST multipart {Endpoint} returned {StatusCode}: {Error}", endpoint, response.StatusCode, errorContent);
+            LastErrorMessage = ExtractMessage(errorContent);
             return default;
         }
         catch (Exception ex)

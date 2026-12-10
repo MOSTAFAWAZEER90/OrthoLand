@@ -20,6 +20,8 @@ public class Clinic : BaseEntity
     public string? SubscriptionStatus { get; set; }
     public string Language { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
+    /// <summary>What another clinic types to ask this one for a patient's file.</summary>
+    public string? ShareCode { get; set; }
 
     public ICollection<ApplicationUser> Doctors { get; set; } = new List<ApplicationUser>();
     public ICollection<Patient> Patients { get; set; } = new List<Patient>();

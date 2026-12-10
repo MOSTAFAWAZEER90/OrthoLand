@@ -242,6 +242,47 @@ public class SubscriptionPaymentTests
     }
 
     [Fact]
+    public async Task Card_declined_then_accepted_on_the_same_page_renews_once()
+    {
+        var end = DateTime.UtcNow.AddDays(10);
+        var db = await SeedAsync(end);
+        var id = await StartAsync(db);
+        foreach (var success in new[] { false, true, false, true })
+        {
+            await using var ctx = db.Create();
+            await Service(ctx).ApplyAsync(Result(id, success));
+        }
+
+        await using var read = db.Create();
+        var payment = await read.SubscriptionPayments.IgnoreQueryFilters().SingleAsync();
+        Assert.Equal(SubscriptionPaymentStatus.Paid, payment.Status);
+        Assert.Null(payment.FailureReason);
+        Assert.Equal(end.AddMonths(1), (await read.Subscriptions.IgnoreQueryFilters().SingleAsync()).EndDate);
+    }
+
+    [Fact]
+    public async Task Refund_is_never_taken_as_a_payment()
+    {
+        var end = DateTime.UtcNow.AddDays(10);
+        var db = await SeedAsync(end);
+        var id = await StartAsync(db);
+        await using (var ctx = db.Create())
+            await Service(ctx).ApplyAsync(Result(id, success: false));
+        await using (var ctx = db.Create())
+            await Service(ctx).ApplyAsync(Result(id) with { IsReversal = true });
+
+        await using var read = db.Create();
+        Assert.Equal(end, (await read.Subscriptions.IgnoreQueryFilters().SingleAsync()).EndDate);
+    }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("5")]
+    [InlineData("{\"obj\":[1]}")]
+    [InlineData("{\"obj\":{\"order\":5}}")]
+    public void Odd_callback_bodies_are_rejected_quietly(string body) => Assert.Null(Client().ReadCallback(body, "00"));
+
+    [Fact]
     public async Task Still_pending_waits_and_unknown_payment_is_ignored()
     {
         var db = await SeedAsync();

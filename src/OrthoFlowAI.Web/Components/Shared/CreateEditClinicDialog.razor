@@ -16,7 +16,7 @@
                 <MudTextField @bind-Value="_clinic.Name" Label="@L["Clinic Name *"]" Variant="Variant.Outlined" Required="true" FullWidth="true" />
             </MudItem>
             <MudItem xs="12" md="6">
-                <MudTextField @bind-Value="_clinic.Email" Label="@L["Email"]" Variant="Variant.Outlined" Type="InputType.Email" FullWidth="true" />
+                <MudTextField @bind-Value="_clinic.Email" Label="@L["Email"]" Variant="Variant.Outlined" InputType="InputType.Email" FullWidth="true" />
             </MudItem>
         </MudGrid>
 
@@ -125,8 +125,8 @@
                 City = Clinic.City ?? "",
                 SubscriptionPlan = Clinic.SubscriptionPlan ?? "Starter",
                 SubscriptionStatus = Clinic.SubscriptionStatus ?? "Trial",
-                PrimaryColor = "#6366f1",
-                SecondaryColor = "#06b6d4",
+                PrimaryColor = "#0e7490",
+                SecondaryColor = "#14b8a6",
                 IsActive = Clinic.IsActive,
                 Language = "English"
             };
@@ -137,8 +137,8 @@
             {
                 SubscriptionPlan = "Starter",
                 SubscriptionStatus = "Trial",
-                PrimaryColor = "#6366f1",
-                SecondaryColor = "#06b6d4",
+                PrimaryColor = "#0e7490",
+                SecondaryColor = "#14b8a6",
                 Country = "Saudi Arabia",
                 IsActive = true,
                 Language = "English"

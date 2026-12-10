@@ -14,7 +14,7 @@
         <MudTextField @bind-Value="Model.Address" Label="@L["Address"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
         <MudTextField @bind-Value="Model.Phone" Label="@L["Phone"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
         <MudTextField @bind-Value="Model.Email" Label="@L["Email"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
-        <MudTextField @bind-Value="Model.OperatingHours" Label="Operating Hours (e.g. Mon-Fri 9-5)" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudTextField @bind-Value="Model.OperatingHours" Label="@L["Operating Hours (e.g. Sat-Thu 12-9)"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
         <MudSwitch T="bool" @bind-Value="Model.IsMainBranch" Label="@L["Main branch"]" Color="Color.Primary" />
     </DialogContent>
     <DialogActions>

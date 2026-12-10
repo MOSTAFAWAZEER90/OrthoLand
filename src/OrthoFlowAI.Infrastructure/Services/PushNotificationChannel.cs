@@ -85,7 +85,7 @@ public class PushNotificationChannel : INotificationChannel
                         Title = subject,
                         Body = body,
                         Icon = "ic_notification",
-                        Color = "#6366f1"
+                        Color = "#0e7490"
                     }
                 },
                 Apns = new ApnsConfig

@@ -1,6 +1,7 @@
 using Microsoft.JSInterop;
 using MudBlazor;
 using OrthoFlowAI.Domain.Common;
+using OrthoFlowAI.Web.Localization;
 
 namespace OrthoFlowAI.Web.Services;
 
@@ -15,14 +16,14 @@ public class WhatsAppMessageDto
 }
 
 /// <summary>Invoice PDF download and WhatsApp actions shared by the Invoices and Appointments pages.</summary>
-public class PatientActions(IApiService api, IJSRuntime js, ISnackbar snackbar)
+public class PatientActions(IApiService api, IJSRuntime js, ISnackbar snackbar, Lang l)
 {
     public async Task DownloadInvoicePdfAsync(string invoiceId, string invoiceNumber)
     {
         await using var stream = await api.GetStreamAsync($"api/invoices/{invoiceId}/pdf");
         if (stream is null)
         {
-            snackbar.Add("تعذّر تحميل الفاتورة", Severity.Error);
+            snackbar.Add(l["Could not download the invoice"], Severity.Error);
             return;
         }
         using var ms = new MemoryStream();
@@ -42,7 +43,7 @@ public class PatientActions(IApiService api, IJSRuntime js, ISnackbar snackbar)
         var data = preview?.Data;
         if (preview?.Success != true || data is null)
         {
-            snackbar.Add(preview?.Message ?? "مفيش رسالة واتساب للعنصر ده", Severity.Warning);
+            snackbar.Add(l["There is no WhatsApp message for this item"], Severity.Warning);
             return;
         }
 
@@ -51,15 +52,15 @@ public class PatientActions(IApiService api, IJSRuntime js, ISnackbar snackbar)
             var sent = await api.PostAsync<ApiResponse>($"api/whatsapp/{resource}/{id}/send");
             if (sent?.Success == true)
             {
-                snackbar.Add($"اتبعتت رسالة واتساب لـ {data.PatientName}", Severity.Success);
+                snackbar.Add(l.Format("WhatsApp message sent to {0}", data.PatientName), Severity.Success);
                 return;
             }
-            snackbar.Add(sent?.Message ?? "الإرسال التلقائي فشل، هيتفتح واتساب", Severity.Warning);
+            snackbar.Add(l["Automatic sending failed; opening WhatsApp"], Severity.Warning);
         }
 
         if (string.IsNullOrEmpty(data.ClickToChatUrl))
         {
-            snackbar.Add("رقم موبايل المريض مش صحيح", Severity.Error);
+            snackbar.Add(l["The patient's mobile number is not valid"], Severity.Error);
             return;
         }
         await js.InvokeVoidAsync("orthoflowOpen", data.ClickToChatUrl);

@@ -14,6 +14,9 @@ public class NotificationResponse
     public DateTime? ReadAt { get; set; }
     public NotificationChannel Channel { get; set; }
     public string? MetadataJson { get; set; }
+    /// <summary>What it is about ("Patient" + id), so a click can open it.</summary>
+    public string? RelatedEntityType { get; set; }
+    public string? RelatedEntityId { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 

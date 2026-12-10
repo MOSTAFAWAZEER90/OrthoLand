@@ -1,15 +1,17 @@
 @inherits LayoutComponentBase
 @inject IJSRuntime JS
+@inject NavigationManager Navigation
 @inject AuthStateProvider AuthStateProvider
 @attribute [Authorize]
 
 <MudThemeProvider Theme="_theme" @bind-IsDarkMode="_isDarkMode" />
 <MudPopoverProvider />
-<MudDialogProvider MaxWidth="MaxWidth.Medium"
-                   CloseButton="true" />
 <MudSnackbarProvider />
 
 <MudRTLProvider RightToLeft="@L.IsArabic">
+@* Inside, so tabs, fields and arrows in dialogs follow the Arabic direction too. *@
+<MudDialogProvider MaxWidth="MaxWidth.Medium"
+                   CloseButton="true" />
 <MudLayout>
     <MudAppBar Elevation="0" Fixed="true" Class="mud-appbar"
                Style="@($"background:var(--bg-secondary);border-bottom:1px solid var(--border-color);height:var(--topbar-height);padding-inline-start:{(_sidebarOpen ? "calc(var(--sidebar-width) + 1rem)" : "1rem")};")">
@@ -26,9 +28,10 @@
         <SidebarNav IsCollapsed="!_sidebarOpen" />
     </MudDrawer>
 
-    <MudMainContent Style="margin-top:var(--topbar-height);padding:1.5rem;min-height:calc(100vh - var(--topbar-height));background:var(--bg-primary);overflow-y:auto;">
+    <MudMainContent Style="margin-top:var(--topbar-height);padding:1.5rem;min-height:calc(100vh - var(--topbar-height));background:var(--bg-primary);">
         <SubscriptionBanner />
-        <div class="fade-in">
+        @* A new page slides in; a search on the same page does not. *@
+        <div class="fade-in" @key="@(new Uri(Navigation.Uri).AbsolutePath)">
             @Body
         </div>
     </MudMainContent>
@@ -47,10 +50,12 @@
 
     private MudTheme _theme = new()
     {
+        // Same width as --drawer-width; the default (240px) leaves the page under the edge of the sidebar.
+        LayoutProperties = new() { DrawerWidthLeft = "260px", DrawerWidthRight = "260px" },
         PaletteLight = new PaletteLight()
         {
-            Primary = "#6366f1",
-            Secondary = "#8b5cf6",
+            Primary = "#0e7490",
+            Secondary = "#0f8a9d",
             Success = "#10b981",
             Info = "#3b82f6",
             Warning = "#f59e0b",
@@ -58,25 +63,27 @@
             Background = "#fafafa",
             Surface = "#ffffff",
             AppbarBackground = "#ffffff",
-            DrawerBackground = "#1a1a2e",
+            DrawerBackground = "#10282f",
             TextPrimary = "#111827",
             TextSecondary = "#6b7280",
             Divider = "#e5e7eb"
         },
         PaletteDark = new PaletteDark()
         {
-            Primary = "#818cf8",
-            Secondary = "#a78bfa",
+            Primary = "#4cc9dc",
+            Secondary = "#5cd6c8",
             Success = "#34d399",
             Info = "#60a5fa",
             Warning = "#fbbf24",
             Error = "#f87171",
-            Background = "#0f0f1a",
-            Surface = "#1a1a2e",
-            AppbarBackground = "#1a1a2e",
-            DrawerBackground = "#0a0a16",
+            Background = "#0a171b",
+            Surface = "#10282f",
+            AppbarBackground = "#10282f",
+            DrawerBackground = "#071215",
             TextPrimary = "#f1f5f9",
             TextSecondary = "#94a3b8",
+            TableStriped = "rgba(255,255,255,0.03)",
+            TableHover = "rgba(255,255,255,0.06)",
             Divider = "rgba(255,255,255,0.08)"
         },
         Typography = new Typography()

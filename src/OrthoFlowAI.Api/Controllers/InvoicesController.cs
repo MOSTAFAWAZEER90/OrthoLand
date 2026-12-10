@@ -36,8 +36,7 @@ public class InvoicesController : ControllerBase
     /// the payments made and the instalment schedule.
     /// </summary>
     [HttpGet("{id}/pdf")]
-    [Produces("application/pdf")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, "application/pdf")]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DownloadPdf(string id)
     {
@@ -202,11 +201,10 @@ public class InvoicesController : ControllerBase
 
         var invoice = existing.Data;
         if (request.TotalAmount.HasValue) invoice.TotalAmount = request.TotalAmount.Value;
-        if (request.PaidAmount.HasValue) invoice.PaidAmount = request.PaidAmount.Value;
+        // What was paid only changes by recording a payment, so there is always a trace of it.
         if (request.Discount.HasValue) invoice.Discount = request.Discount.Value;
         if (request.Tax.HasValue) invoice.Tax = request.Tax.Value;
         if (request.Status.HasValue) invoice.Status = request.Status.Value;
-        if (request.PaymentStatus.HasValue) invoice.PaymentStatus = request.PaymentStatus.Value;
         if (request.DueDate.HasValue) invoice.DueDate = request.DueDate;
         if (request.Notes != null) invoice.Notes = request.Notes;
         if (request.ItemsJson != null) invoice.ItemsJson = request.ItemsJson;

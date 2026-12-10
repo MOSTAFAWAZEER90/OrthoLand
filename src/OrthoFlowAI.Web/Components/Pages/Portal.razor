@@ -1,5 +1,5 @@
 @page "/portal"
-@attribute [Authorize]
+@attribute [Authorize(Roles = "Patient")]
 @inject IApiService ApiService
 @inject IAuthService AuthService
 @inject ISnackbar Snackbar
@@ -9,7 +9,7 @@
 
 @if (_loading)
 {
-    <LoadingSpinner Message="Loading your treatment portal..." />
+    <LoadingSpinner />
 }
 else if (_summary == null)
 {
@@ -26,7 +26,7 @@ else
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
         <div style="display:flex;align-items:center;gap:1rem;">
             <MudAvatar Style="width:56px;height:56px;font-size:1.4rem;background:var(--accent-gradient);color:white;font-weight:700;">
-                @($"{_summary.FirstName[0]}{_summary.LastName[0]}")
+                @($"{_summary.FirstName.FirstOrDefault()}{_summary.LastName.FirstOrDefault()}".Trim('\0'))
             </MudAvatar>
             <div>
                 <MudText Typo="Typo.h4" Style="font-weight:800;">@($"{_summary.FirstName} {_summary.LastName}")</MudText>
@@ -38,6 +38,20 @@ else
             @L["Emergency"]
         </MudButton>
     </div>
+
+    @* The one thing every patient opens the site for. *@
+    @if (NextAppointment is { } next)
+    {
+        <div class="next-visit">
+            <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" Class="next-visit-icon" />
+            <div>
+                <div class="next-visit-label">@L["Your next appointment"]</div>
+                <div class="next-visit-day">@NextDay(next.AppointmentDate)</div>
+                <div class="next-visit-date">@next.AppointmentDate.ToString(L.IsArabic ? "dddd d MMMM" : "dddd, d MMMM") - @L.Of(next.Type)</div>
+            </div>
+            <div class="next-visit-time"><MudIcon Icon="@Icons.Material.Filled.AccessTime" /> @next.AppointmentDate.ToString("hh:mm tt")</div>
+        </div>
+    }
 
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0.75rem;margin-bottom:1.5rem;">
         <MudCard Class="content-card">
@@ -101,7 +115,7 @@ else
                     </div>
                     <div>
                         <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Doctor"]</MudText>
-                        <MudText Typo="Typo.body2" Style="font-weight:600;">@(_summary.AssignedDoctorName ?? L["Unassigned"])</MudText>
+                        <MudText Typo="Typo.body2" Style="font-weight:600;">@(_summary.AssignedDoctorName is null ? L["Unassigned"] : L.Doctor(_summary.AssignedDoctorName))</MudText>
                     </div>
                     <div>
                         <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Branch"]</MudText>
@@ -109,7 +123,7 @@ else
                     </div>
                     <div>
                         <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Treatment Start"]</MudText>
-                        <MudText Typo="Typo.body2" Style="font-weight:600;">@(_summary.TreatmentStartDate?.ToString("MMM dd, yyyy") ?? "—")</MudText>
+                        <MudText Typo="Typo.body2" Style="font-weight:600;">@(_summary.TreatmentStartDate?.ToString("d MMM yyyy") ?? "—")</MudText>
                     </div>
                 </div>
             </div>
@@ -120,7 +134,7 @@ else
                 <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">@L["My Appointments"]</MudText>
                 @if (_appointments == null)
                 {
-                    <LoadingSpinner Message="Loading appointments..." />
+                    <LoadingSpinner />
                 }
                 else if (_appointments.Count == 0)
                 {
@@ -142,7 +156,7 @@ else
                             @foreach (var a in _appointments)
                             {
                                 <tr>
-                                    <td>@a.AppointmentDate.ToString("MMM dd, yyyy hh:mm tt")</td>
+                                    <td>@a.AppointmentDate.ToString("d MMM yyyy hh:mm tt")</td>
                                     <td>@L.Of(a.Type)</td>
                                     <td><MudChip T="string" Style="@GetApptStatusStyle(a.Status)">@L.Of(a.Status)</MudChip></td>
                                     <td>@L.Format("{0} min", a.Duration)</td>
@@ -160,7 +174,7 @@ else
                 <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">@L["My Treatment Photos"]</MudText>
                 @if (_photos == null)
                 {
-                    <LoadingSpinner Message="Loading photos..." />
+                    <LoadingSpinner />
                 }
                 else if (_photos.Count == 0)
                 {
@@ -180,7 +194,7 @@ else
                                     <MudText Typo="Typo.caption" Style="font-weight:600;">@L.Of(photo.Category)</MudText>
                                     @if (photo.VisitDate.HasValue)
                                     {
-                                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@photo.VisitDate.Value.ToString("MMM dd, yyyy")</MudText>
+                                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@photo.VisitDate.Value.ToString("d MMM yyyy")</MudText>
                                     }
                                 </MudCardContent>
                             </MudCard>
@@ -195,7 +209,7 @@ else
                 <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:1rem;">@L["My Invoices"]</MudText>
                 @if (_invoices == null)
                 {
-                    <LoadingSpinner Message="Loading invoices..." />
+                    <LoadingSpinner />
                 }
                 else if (_invoices.Count == 0)
                 {
@@ -217,7 +231,7 @@ else
                             @foreach (var inv in _invoices)
                             {
                                 <tr>
-                                    <td>@inv.CreatedAt.ToString("MMM dd, yyyy")</td>
+                                    <td>@inv.CreatedAt.ToString("d MMM yyyy")</td>
                                     <td>@inv.TotalAmount.ToString("N0") @L["EGP"]</td>
                                     <td style="color:var(--success);">@inv.PaidAmount.ToString("N0") @L["EGP"]</td>
                                     <td style="color:var(--danger);font-weight:600;">@inv.Balance.ToString("N0") @L["EGP"]</td>
@@ -239,17 +253,17 @@ else
 
                 <MudPaper Style="padding:1.25rem;background:var(--bg-tertiary);border:none;margin-bottom:1.5rem;">
                     <MudText Typo="Typo.subtitle1" Style="font-weight:600;margin-bottom:0.75rem;">@L["Submit Report"]</MudText>
-                    <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);margin-bottom:0.25rem;">@L["Pain Level"]: @_painLevel</MudText>
-                    <MudSlider @bind-Value="_painLevel" Min="0" Max="10" Color="Color.Primary" />
+                    <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);margin-bottom:0.25rem;">@L["Pain Level"]: @PainFace @L.Of((PainLevel)_painLevel) (@_painLevel/10)</MudText>
+                    <MudSlider @bind-Value="_painLevel" Immediate="true" Min="0" Max="10" Color="Color.Primary" />
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0.75rem;margin:1rem 0;">
                         <MudCheckBox T="bool" @bind-Value="_brokenWire" Label="@L["Broken wire"]" />
                         <MudCheckBox T="bool" @bind-Value="_looseBracket" Label="@L["Loose bracket"]" />
                         <MudCheckBox T="bool" @bind-Value="_bleeding" Label="@L["Bleeding"]" />
                         <MudCheckBox T="bool" @bind-Value="_swelling" Label="@L["Swelling"]" />
                     </div>
-                    <MudTextField @bind-Value="_painDescription" Label="Description (optional)" Variant="Variant.Outlined" FullWidth="true" Margin="Margin.Dense" />
+                    <MudTextField @bind-Value="_painDescription" Label="@L["Description (optional)"]" Variant="Variant.Outlined" FullWidth="true" Margin="Margin.Dense" />
                     <MudButton Variant="Variant.Filled" Style="color:white;margin-top:0.75rem;" Disabled="_submittingPain" OnClick="SubmitPainReport">
-                        @if (_submittingPain) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { @("Submit Report") }
+                        @if (_submittingPain) { <MudProgressCircular Size="Size.Small" Indeterminate="true" /> } else { @L["Submit Report"] }
                     </MudButton>
                 </MudPaper>
 
@@ -269,8 +283,8 @@ else
                             @foreach (var r in _painReports)
                             {
                                 <tr>
-                                    <td>@r.ReportDate.ToString("MMM dd, yyyy hh:mm tt")</td>
-                                    <td>@r.PainLevel</td>
+                                    <td>@r.ReportDate.ToString("d MMM yyyy hh:mm tt")</td>
+                                    <td>@L.Of(r.PainLevel)</td>
                                     <td>
                                         @{
                                             var symptoms = new List<string>();
@@ -302,7 +316,7 @@ else
                             <div style="display:flex;justify-content:@(mine ? "flex-end" : "flex-start");margin-bottom:0.5rem;">
                                 <div style="max-width:75%;padding:0.6rem 0.9rem;border-radius:var(--radius-md);background:@(mine ? "var(--accent-primary)" : "var(--bg-card)");color:@(mine ? "white" : "var(--text-primary)");">
                                     <MudText Typo="Typo.body2">@m.Message</MudText>
-                                    <MudText Typo="Typo.caption" Style="opacity:0.7;display:block;margin-top:0.15rem;">@m.CreatedAt.ToString("MMM dd, hh:mm tt")</MudText>
+                                    <MudText Typo="Typo.caption" Style="opacity:0.7;display:block;margin-top:0.15rem;">@m.CreatedAt.ToString("d MMM, hh:mm tt")</MudText>
                                 </div>
                             </div>
                         }
@@ -313,7 +327,7 @@ else
                     }
                 </div>
                 <div style="display:flex;gap:0.5rem;">
-                    <MudTextField @bind-Value="_newMessage" Placeholder="@L["Type a message to your clinic..."]" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" />
+                    <MudTextField @bind-Value="_newMessage" Immediate="true" MaxLength="2000" Placeholder="@L["Type a message to your clinic..."]" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" />
                     <MudButton Variant="Variant.Filled" Style="color:white;" Disabled="_sendingMessage" OnClick="SendMessage">@L["Send"]</MudButton>
                 </div>
             </div>
@@ -469,7 +483,7 @@ else
             }
             else
             {
-                Snackbar.Add(r?.Message ?? L["Failed to send message"], Severity.Error);
+                Snackbar.Add(L[ApiService.LastErrorMessage ?? "Failed to send message"], Severity.Error);
             }
         }
         catch (Exception ex)
@@ -485,13 +499,23 @@ else
 
     private async Task OpenEmergencyDialog()
     {
-        var dialog = await DialogService.ShowAsync<EmergencyDialog>(L["Emergency Request"]);
-        var result = await dialog.Result;
-        if (!result.Canceled)
-        {
-            Snackbar.Add(L["Emergency request submitted. Help is on the way."], Severity.Success);
-        }
+        await DialogService.ShowAsync<EmergencyDialog>(L["Emergency Request"], new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true });
     }
+
+    private PortalAppointmentResponse? NextAppointment => _appointments?
+        .Where(a => a.AppointmentDate >= ClinicClock.Now
+                    && a.Status is AppointmentStatus.Scheduled or AppointmentStatus.Confirmed or AppointmentStatus.Rescheduled)
+        .MinBy(a => a.AppointmentDate);
+
+    private string NextDay(DateTime date) => (date.Date - ClinicClock.Today).Days switch
+    {
+        0 => L["Today"],
+        1 => L["Tomorrow"],
+        var days => L.Format("In {0} days", days),
+    };
+
+    // A face says it to everyone, reader or not.
+    private string PainFace => _painLevel switch { 0 => "😀", <= 2 => "🙂", <= 4 => "😐", <= 6 => "😟", <= 8 => "😣", _ => "😭" };
 
     private string GetApptStatusStyle(AppointmentStatus s) => s switch
     {

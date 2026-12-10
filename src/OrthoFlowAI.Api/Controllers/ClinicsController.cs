@@ -81,7 +81,7 @@ public class ClinicsController : ControllerBase
             WorkingDays = request.WorkingDays,
             PrimaryColor = request.PrimaryColor,
             SecondaryColor = request.SecondaryColor,
-            Language = request.Language,
+            Language = request.Language ?? "Arabic",
             IsActive = true
         };
 
@@ -102,6 +102,7 @@ public class ClinicsController : ControllerBase
     /// Update an existing clinic
     /// </summary>
     [HttpPut("{id}")]
+    [Authorize(Roles = "SuperAdmin,ClinicOwner")]
     [ProducesResponseType(typeof(ApiResponse<Clinic>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]

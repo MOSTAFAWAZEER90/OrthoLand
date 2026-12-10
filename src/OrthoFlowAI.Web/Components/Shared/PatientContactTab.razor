@@ -1,0 +1,153 @@
+@* What the patient sent from their portal (messages, pain, emergencies) and the clinic's answers. *@
+@inject IApiService ApiService
+@inject ISnackbar Snackbar
+
+<div style="padding:1.5rem;">
+    @if (_loading)
+    {
+        <LoadingSpinner />
+    }
+    else if (_data is null)
+    {
+        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@L["Could not load the messages"]</MudText>
+    }
+    else
+    {
+        @foreach (var e in _data.Emergencies.Where(x => x.Status != "Resolved"))
+        {
+            <div class="alert-card danger">
+                <MudIcon Icon="@Icons.Material.Filled.EmergencyShare" />
+                <div style="flex:1;min-width:0;">
+                    <MudText Typo="Typo.subtitle2" Style="font-weight:700;">@L["Emergency"] - @L.Of(e.Severity) - @e.CreatedAt.ToString("d MMM, HH:mm")</MudText>
+                    <MudText Typo="Typo.body2">@e.Description</MudText>
+                </div>
+                <MudButton Variant="Variant.Filled" Size="Size.Small" Color="Color.Error" StartIcon="@Icons.Material.Filled.Check"
+                           OnClick="@(() => Resolve(e.Id))">@L["Done"]</MudButton>
+            </div>
+        }
+
+        <MudText Typo="Typo.h6" Style="font-weight:600;margin-bottom:0.75rem;">@L["Messages"]</MudText>
+        <div class="chat-box">
+            @if (_data.Messages.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);text-align:center;padding:1rem;">@L["No messages yet."]</MudText>
+            }
+            @foreach (var m in _data.Messages)
+            {
+                <div class="chat-line @(m.FromPatient ? "" : "mine")">
+                    <div class="chat-bubble">
+                        <div class="chat-sender">@m.SenderName</div>
+                        <div style="white-space:pre-line;">@m.Message</div>
+                        <div class="chat-time">@m.CreatedAt.ToString("d MMM, HH:mm")</div>
+                    </div>
+                </div>
+            }
+        </div>
+        @if (_data.HasAccount)
+        {
+            <div style="display:flex;gap:0.5rem;align-items:center;">
+                <MudTextField @bind-Value="_text" Placeholder="@L["Write a reply to the patient..."]" Variant="Variant.Outlined"
+                              Margin="Margin.Dense" MaxLength="2000" Immediate="true" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Style="color:white;" StartIcon="@Icons.Material.Filled.Send"
+                           Disabled="@(_sending || string.IsNullOrWhiteSpace(_text))" OnClick="Send">@L["Send"]</MudButton>
+            </div>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);">
+                @L["The patient can write to you here after you create their portal account from the top of this page."]
+            </MudText>
+        }
+
+        <MudText Typo="Typo.h6" Style="font-weight:600;margin:1.5rem 0 0.75rem;">@L["Pain reports"]</MudText>
+        @if (_data.PainReports.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);">@L["No pain reports."]</MudText>
+        }
+        @foreach (var r in _data.PainReports)
+        {
+            <div class="alert-card @(r.IsEmergency ? "danger" : "")">
+                <MudIcon Icon="@Icons.Material.Filled.MonitorHeart" />
+                <div style="flex:1;min-width:0;">
+                    <MudText Typo="Typo.subtitle2" Style="font-weight:700;">@L.Of(r.PainLevel) (@((int)r.PainLevel)/10) - @r.ReportDate.ToString("d MMM yyyy, HH:mm")</MudText>
+                    @{ var symptoms = Symptoms(r); }
+                    @if (symptoms.Length > 0)
+                    {
+                        <MudText Typo="Typo.body2">@symptoms</MudText>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(r.Description))
+                    {
+                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@r.Description</MudText>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (_data.Emergencies.Any(x => x.Status == "Resolved"))
+        {
+            <MudText Typo="Typo.h6" Style="font-weight:600;margin:1.5rem 0 0.75rem;">@L["Past emergencies"]</MudText>
+            @foreach (var e in _data.Emergencies.Where(x => x.Status == "Resolved"))
+            {
+                <div class="alert-card">
+                    <MudIcon Icon="@Icons.Material.Filled.TaskAlt" Style="color:var(--success);" />
+                    <div style="flex:1;min-width:0;">
+                        <MudText Typo="Typo.subtitle2" Style="font-weight:700;">@L.Of(e.Severity) - @e.CreatedAt.ToString("d MMM yyyy, HH:mm")</MudText>
+                        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@e.Description</MudText>
+                    </div>
+                </div>
+            }
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string PatientId { get; set; } = "";
+
+    private PatientContactResponse? _data;
+    private bool _loading = true;
+    private bool _sending;
+    private string _text = "";
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        _data = (await ApiService.GetAsync<ApiResponse<PatientContactResponse>>($"api/patients/{PatientId}/contact"))?.Data;
+        _loading = false;
+    }
+
+    private async Task Send()
+    {
+        _sending = true;
+        var sent = await ApiService.PostAsync<ApiResponse>($"api/patients/{PatientId}/contact/messages", new StaffMessageRequest { Message = _text });
+        _sending = false;
+        if (sent?.Success != true)
+        {
+            Snackbar.Add(L[ApiService.LastErrorMessage ?? "Failed to send message"], Severity.Error);
+            return;
+        }
+        _text = "";
+        await Load();
+    }
+
+    private async Task Resolve(string id)
+    {
+        var done = await ApiService.PutAsync<ApiResponse>($"api/patients/{PatientId}/contact/emergencies/{id}/resolve");
+        if (done?.Success != true)
+        {
+            Snackbar.Add(L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."], Severity.Error);
+            return;
+        }
+        await Load();
+    }
+
+    private string Symptoms(PortalPainReportResponse r)
+    {
+        var list = new List<string>();
+        if (r.HasBrokenWire) list.Add(L["Broken wire"]);
+        if (r.HasLooseBracket) list.Add(L["Loose bracket"]);
+        if (r.HasBleeding) list.Add(L["Bleeding"]);
+        if (r.HasSwelling) list.Add(L["Swelling"]);
+        return string.Join(L.IsArabic ? "، " : ", ", list);
+    }
+}

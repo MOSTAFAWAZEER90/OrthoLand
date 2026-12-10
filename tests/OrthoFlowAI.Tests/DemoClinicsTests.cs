@@ -1,0 +1,69 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using OrthoFlowAI.Application.Messaging;
+using OrthoFlowAI.Domain.Enums;
+using OrthoFlowAI.Infrastructure.Data;
+using OrthoFlowAI.Infrastructure.Identity;
+
+namespace OrthoFlowAI.Tests;
+
+/// <summary>The super admin's demo clinics: usable, quiet, and removed without touching real clinics.</summary>
+public class DemoClinicsTests
+{
+    private static ServiceProvider Services()
+    {
+        var name = "demo-" + Guid.NewGuid();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContext<ApplicationDbContext>(o => o.UseInMemoryDatabase(name));
+        services.AddIdentityCore<ApplicationIdentityUser>().AddRoles<IdentityRole>().AddEntityFrameworkStores<ApplicationDbContext>();
+        services.AddScoped<ApplicationRoleManager>();
+        services.AddScoped<DemoClinics>();
+        return services.BuildServiceProvider();
+    }
+
+    [Fact]
+    public async Task Adds_working_accounts_then_removes_everything_but_real_clinics()
+    {
+        await using var provider = Services();
+        using var scope = provider.CreateScope();
+        var sp = scope.ServiceProvider;
+        await sp.GetRequiredService<ApplicationRoleManager>().SeedRolesAsync();
+        var db = sp.GetRequiredService<ApplicationDbContext>();
+        db.Clinics.Add(new() { Id = TestDb.ClinicA, Name = "Real", CreatedBy = "self-signup" });
+        db.Patients.Add(TestDb.Patient(TestDb.ClinicA, "Real"));
+        await db.SaveChangesAsync();
+
+        var demo = sp.GetRequiredService<DemoClinics>();
+        var added = await demo.AddAsync();
+        Assert.NotNull(added);
+        Assert.Null(await demo.AddAsync()); // not twice
+
+        var users = sp.GetRequiredService<UserManager<ApplicationIdentityUser>>();
+        var owner = await users.FindByEmailAsync("owner1@demo.example");
+        Assert.True(await users.CheckPasswordAsync(owner!, added.Password));
+        Assert.True(await users.IsInRoleAsync(owner!, nameof(UserRole.ClinicOwner)));
+        Assert.False(KnownPasswords.IsPublic(added.Password));
+
+        // Nobody is messaged, no doctor is double-booked, and the money adds up.
+        Assert.DoesNotContain(await db.ClinicMessagingSettings.ToListAsync(), s => s.WhatsAppEnabled || s.AppointmentReminder1Day || s.InstallmentReminders);
+        var appointments = await db.Appointments.ToListAsync();
+        Assert.Equal(appointments.Count, appointments.Select(a => (a.DoctorId, a.AppointmentDate)).Distinct().Count());
+        Assert.DoesNotContain(appointments, a => ClinicClock.ToLocal(a.AppointmentDate).DayOfWeek == DayOfWeek.Friday);
+        Assert.DoesNotContain(appointments, a => a.Status == AppointmentStatus.Completed && a.AppointmentDate > DateTime.UtcNow);
+        foreach (var invoice in await db.Invoices.ToListAsync())
+        {
+            Assert.Equal(invoice.TotalAmount, invoice.PaidAmount + invoice.RemainingAmount);
+            Assert.Equal(invoice.PaidAmount, await db.Payments.Where(p => p.InvoiceId == invoice.Id).SumAsync(p => p.Amount));
+            Assert.Equal(invoice.RemainingAmount, await db.Installments.Where(p => p.InvoiceId == invoice.Id).SumAsync(p => p.Amount - p.PaidAmount));
+        }
+
+        Assert.Equal(added.Clinics, await demo.RemoveAsync());
+        Assert.Equal("Real", (await db.Clinics.IgnoreQueryFilters().SingleAsync()).Name);
+        Assert.Equal("Real", (await db.Patients.IgnoreQueryFilters().SingleAsync()).FirstName);
+        Assert.Empty(await db.Users.ToListAsync());
+        Assert.Empty(await db.ApplicationUsers.IgnoreQueryFilters().ToListAsync());
+        Assert.Empty(await db.Payments.IgnoreQueryFilters().ToListAsync());
+    }
+}

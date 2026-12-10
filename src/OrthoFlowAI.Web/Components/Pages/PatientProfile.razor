@@ -1,4 +1,5 @@
 @page "/patients/{Id}"
+@attribute [Authorize(Roles = "ClinicOwner,Doctor,Receptionist,Assistant")]
 @inject IApiService ApiService
 @inject ISnackbar Snackbar
 @inject NavigationManager Navigation
@@ -10,7 +11,7 @@
 
 @if (_loading)
 {
-    <LoadingSpinner Message="Loading patient profile..." />
+    <LoadingSpinner />
 }
 else if (_patient == null)
 {
@@ -23,7 +24,7 @@ else if (_patient == null)
 else
 {
     <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;">
-        <MudIconButton Icon="@Icons.Material.Filled.ArrowBack" OnClick="@(() => Navigation.NavigateTo("/patients"))"
+        <MudIconButton Icon="@(L.IsArabic ? Icons.Material.Filled.ArrowForward : Icons.Material.Filled.ArrowBack)" aria-label="@L["Back to Patients"]" OnClick="@(() => Navigation.NavigateTo("/patients"))"
                        Style="color:var(--text-secondary);" />
         <div>
             <MudText Typo="Typo.h4" Style="font-weight:800;">
@@ -59,7 +60,7 @@ else
                     {
                         <div style="display:flex;align-items:center;gap:0.25rem;">
                             <MudIcon Icon="@Icons.Material.Filled.Cake" Size="Size.Small" Style="color:var(--text-tertiary);" />
-                            <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@_patient.DateOfBirth.Value.ToString("MMM dd, yyyy")</MudText>
+                            <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@_patient.DateOfBirth.Value.ToString("d MMM yyyy")</MudText>
                         </div>
                     }
                 </div>
@@ -80,6 +81,7 @@ else
                 <MudChip T="string" Style="@GetStatusStyle(_patient.Status)">
                     @L.Of(_patient.Status)
                 </MudChip>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit" OnClick="EditPatient">@L["Edit"]</MudButton>
             </div>
         </div>
     </MudCard>
@@ -107,19 +109,19 @@ else
                                     <div>
                                         <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Doctor"]</MudText>
                                         <MudText Typo="Typo.body2" Style="font-weight:600;">
-                                            @(_patient.DoctorName ?? L["Unassigned"])
+                                            @(_patient.DoctorName is null ? L["Unassigned"] : L.Doctor(_patient.DoctorName))
                                         </MudText>
                                     </div>
                                     <div>
                                         <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Start Date"]</MudText>
                                         <MudText Typo="Typo.body2" Style="font-weight:600;">
-                                            @(_patient.TreatmentStartDate?.ToString("MMM dd, yyyy") ?? "—")
+                                            @(_patient.TreatmentStartDate?.ToString("d MMM yyyy") ?? "—")
                                         </MudText>
                                     </div>
                                     <div>
                                         <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L["Est. End Date"]</MudText>
                                         <MudText Typo="Typo.body2" Style="font-weight:600;">
-                                            @(_patient.EstimatedEndDate?.ToString("MMM dd, yyyy") ?? "—")
+                                            @(_patient.EstimatedEndDate?.ToString("d MMM yyyy") ?? "—")
                                         </MudText>
                                     </div>
                                 </div>
@@ -210,7 +212,7 @@ else
 
                 @if (_photosLoading)
                 {
-                    <LoadingSpinner Message="Loading photos..." />
+                    <LoadingSpinner />
                 }
                 else if (_photos.Count == 0)
                 {
@@ -233,8 +235,8 @@ else
                             {
                                 <MudCard Class="content-card" Style="overflow:hidden;">
                                     <div style="aspect-ratio:4/3;max-height:280px;overflow:hidden;">
-                                        <BeforeAfterSlider BeforeUrl="@ApiService.GetFullUrl(cmp.BeforePhotoUrl)"
-                                                          AfterUrl="@ApiService.GetFullUrl(cmp.AfterPhotoUrl)" />
+                                        <BeforeAfterSlider BeforeUrl="@ApiService.GetFullUrl(cmp.BeforePhotoUrl ?? "")"
+                                                          AfterUrl="@ApiService.GetFullUrl(cmp.AfterPhotoUrl ?? "")" />
                                     </div>
                                     <MudCardContent>
                                         <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -242,7 +244,7 @@ else
                                                 <MudText Typo="Typo.body2" Style="font-weight:600;">@L.Of(cmp.Category)</MudText>
                                                 @if (cmp.VisitDate.HasValue)
                                                 {
-                                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@cmp.VisitDate.Value.ToString("MMM dd, yyyy")</MudText>
+                                                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@cmp.VisitDate.Value.ToString("d MMM yyyy")</MudText>
                                                 }
                                             </div>
                                             @if (cmp.ComparisonScore.HasValue)
@@ -285,7 +287,7 @@ else
                                     </div>
                                     @if (photo.VisitDate.HasValue)
                                     {
-                                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@photo.VisitDate.Value.ToString("MMM dd, yyyy")</MudText>
+                                        <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@photo.VisitDate.Value.ToString("d MMM yyyy")</MudText>
                                     }
                                 </MudCardContent>
                             </MudCard>
@@ -297,6 +299,10 @@ else
 
         <MudTabPanel Text="@L["Appointments"]" Icon="@Icons.Material.Filled.CalendarMonth">
             <div style="padding:1.5rem;">
+                <div style="display:flex;justify-content:flex-end;margin-bottom:0.75rem;">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Style="color:white;" StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="NewAppointment">@L["New Appointment"]</MudButton>
+                </div>
                 @if (_appointments.Count == 0)
                 {
                     <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@L["No appointments yet."]</MudText>
@@ -312,10 +318,14 @@ else
                                     <td>@a.AppointmentDate.ToString("dd/MM/yyyy")</td>
                                     <td>@a.AppointmentDate.ToString("HH:mm")</td>
                                     <td>@L.Of(a.Type)</td>
-                                    <td>@a.DoctorName</td>
-                                    <td>@L.Of(a.Status)</td>
+                                    <td>@L.Doctor(a.DoctorName)</td>
+                                    <td><MudChip T="string" Size="Size.Small" Style="@AppointmentLook.Status(a.Status)">@L.Of(a.Status)</MudChip></td>
                                     <td>
-                                        @if (a.AppointmentDate >= DateTime.Now && a.Status is AppointmentStatus.Scheduled or AppointmentStatus.Confirmed)
+                                        <MudTooltip Text="@L["Open"]">
+                                            <MudIconButton Icon="@Icons.Material.Filled.EditCalendar" Size="Size.Small" Color="Color.Primary"
+                                                           OnClick="@(() => OpenAppointment(a))" />
+                                        </MudTooltip>
+                                        @if (a.AppointmentDate >= ClinicClock.Now && a.Status is AppointmentStatus.Scheduled or AppointmentStatus.Confirmed or AppointmentStatus.Rescheduled)
                                         {
                                             <MudTooltip Text="@L["WhatsApp reminder"]">
                                                 <MudIconButton Icon="@Icons.Custom.Brands.WhatsApp" Size="Size.Small" Style="color:#25D366;"
@@ -395,6 +405,13 @@ else
             </div>
         </MudTabPanel>
 
+        @if (_seesMessages)
+        {
+            <MudTabPanel Text="@L["Messages and reports"]" Icon="@Icons.Material.Filled.Chat">
+                <PatientContactTab PatientId="@_patient.Id" />
+            </MudTabPanel>
+        }
+
         @if (_isOwner)
         {
             <MudTabPanel Text="@L["History"]" Icon="@Icons.Material.Filled.History">
@@ -418,11 +435,14 @@ else
     private bool _photosLoading;
 
     private bool _isOwner;
+    private bool _seesMessages;
 
     protected override async Task OnInitializedAsync()
     {
         // The History tab follows the API rule: only the clinic owner reads the activity log.
-        _isOwner = (await AuthService.GetCurrentUserAsync())?.Role == UserRole.ClinicOwner;
+        var role = (await AuthService.GetCurrentUserAsync())?.Role;
+        _isOwner = role == UserRole.ClinicOwner;
+        _seesMessages = role is not (null or UserRole.SuperAdmin or UserRole.Patient);
         await LoadPatient();
         if (_patient != null)
         {
@@ -469,7 +489,7 @@ else
         };
         var dialog = await DialogService.ShowAsync<PhotoUploadDialog>(L["Upload Photo"], parameters);
         var result = await dialog.Result;
-        if (!result.Canceled)
+        if (result is { Canceled: false })
         {
             await LoadPhotos();
         }
@@ -481,7 +501,7 @@ else
         {
             { x => x.Title, L["Delete Photo"] },
             { x => x.Message, L["Are you sure you want to delete this photo? This action cannot be undone."] },
-            { x => x.ConfirmText, "Delete" },
+            { x => x.ConfirmText, L["Delete"] },
             { x => x.OnConfirm, EventCallback.Factory.Create(this, async () =>
             {
                 var deleted = await ApiService.DeleteAsync<ApiResponse>($"api/photos/{photoId}");
@@ -512,9 +532,7 @@ else
             if (_patient != null)
             {
                 // These tabs used to say "coming soon".
-                var appts = await ApiService.PostAsync<PaginatedApiResponse<AppointmentResponse>>("api/appointments/filter",
-                    new AppointmentFilterRequest { PatientId = Id, PageNumber = 1, PageSize = 200 });
-                _appointments = appts?.Data ?? new();
+                await LoadAppointments();
                 var invs = await ApiService.PostAsync<PaginatedApiResponse<InvoiceResponse>>("api/invoices/filter",
                     new InvoiceFilterRequest { PatientId = Id, PageNumber = 1, PageSize = 100 });
                 _invoices = invs?.Data ?? new();
@@ -529,6 +547,48 @@ else
             _loading = false;
             StateHasChanged();
         }
+    }
+
+    private async Task LoadAppointments()
+    {
+        var appts = await ApiService.PostAsync<PaginatedApiResponse<AppointmentResponse>>("api/appointments/filter",
+            new AppointmentFilterRequest { PatientId = Id, PageNumber = 1, PageSize = 100 });
+        _appointments = appts?.Data ?? new();
+    }
+
+    private async Task OpenAppointment(AppointmentResponse appointment)
+    {
+        if (await AppointmentDetailsDialog.ShowAsync(DialogService, appointment, L["Appointment"])) await LoadAppointments();
+    }
+
+    private async Task NewAppointment()
+    {
+        var dialog = await DialogService.ShowAsync<AppointmentDialog>(L["New Appointment"], new DialogParameters<AppointmentDialog>
+        {
+            { x => x.IsEdit, false },
+            { x => x.Model, new CreateAppointmentRequest
+                { PatientId = Id, DoctorId = _patient?.AssignedDoctorId ?? "", Duration = 30, Type = AppointmentType.FollowUp } },
+        }, new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true });
+        if (await dialog.Result is { Canceled: false }) await LoadAppointments();
+    }
+
+    private async Task EditPatient()
+    {
+        var p = _patient!;
+        var dialog = await DialogService.ShowAsync<PatientDialog>(L["Edit Patient"], new DialogParameters<PatientDialog>
+        {
+            { x => x.IsEdit, true },
+            { x => x.PatientId, Id },
+            { x => x.Model, new CreatePatientRequest
+                {
+                    FirstName = p.FirstName, LastName = p.LastName, Email = p.Email, Phone = p.Phone, DateOfBirth = p.DateOfBirth,
+                    Gender = p.Gender, Address = p.Address, City = p.City, Diagnosis = p.Diagnosis, TreatmentType = p.TreatmentType,
+                    TreatmentStartDate = p.TreatmentStartDate, EstimatedEndDate = p.EstimatedEndDate,
+                    TreatmentPlanDescription = p.TreatmentPlanDescription, AssignedDoctorId = p.AssignedDoctorId,
+                    TotalTreatmentCost = p.TotalTreatmentCost, Notes = p.Notes,
+                } },
+        }, new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true });
+        if (await dialog.Result is { Canceled: false }) await LoadPatient();
     }
 
     private async Task OpenInstallments(InvoiceResponse invoice)

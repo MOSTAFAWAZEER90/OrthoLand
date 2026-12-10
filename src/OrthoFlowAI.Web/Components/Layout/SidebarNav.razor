@@ -5,7 +5,7 @@
 <div style="display:flex;flex-direction:column;height:100%;padding:0;">
     <div style="padding:1.25rem 1rem;display:flex;align-items:center;gap:0.75rem;border-bottom:1px solid rgba(255,255,255,0.06);">
         <div style="width:36px;height:36px;border-radius:10px;background:var(--accent-gradient);display:flex;align-items:center;justify-content:center;">
-            <MudIcon Icon="Icons.Material.Filled.Paragliding" Size="Size.Small" Style="color:white;" />
+            <MudIcon Icon="@Brand.Tooth" Size="Size.Small" Style="color:white;" />
         </div>
         @if (!IsCollapsed)
         {
@@ -44,7 +44,7 @@
     @if (!IsCollapsed)
     {
         <div style="padding:1rem;border-top:1px solid rgba(255,255,255,0.06);">
-            <div style="display:flex;align-items:center;gap:0.75rem;padding:0.5rem;border-radius:var(--radius-md);background:rgba(99,102,241,0.1);">
+            <div style="display:flex;align-items:center;gap:0.75rem;padding:0.5rem;border-radius:var(--radius-md);background:rgba(14,116,144,0.1);">
                 <MudAvatar Size="Size.Small" Style="background:var(--accent-gradient);color:white;font-weight:600;">
                     @_initials
                 </MudAvatar>
@@ -80,10 +80,11 @@
         new("/settings", Icons.Material.Filled.Settings, "Settings", NavLinkMatch.Prefix),
     };
 
+    /// <summary>The system administrator runs clinics; patient files belong to the clinics.</summary>
     private List<NavItem> _adminNavItems = new()
     {
-        new(null!, null!, null!, default),
         new("/super-admin", Icons.Material.Filled.Security, "Super Admin", NavLinkMatch.Prefix),
+        new("/settings", Icons.Material.Filled.Settings, "Settings", NavLinkMatch.Prefix),
     };
 
     // The card used to always say "Dr. Admin / Clinic Owner" whoever was logged in.
@@ -114,13 +115,21 @@
             // Patients only have their own portal; staff pages are not theirs.
             _navItems = new() { new("/portal", Icons.Material.Filled.AccountCircle, "My Portal", NavLinkMatch.Prefix) };
         }
+        else if (user.Role == UserRole.SuperAdmin)
+        {
+            _navItems = _adminNavItems;
+        }
         else
         {
             // The "Patient Portal" page is the patient's own view; staff don't use it.
             _navItems.RemoveAll(i => i.Href == "/portal");
             // The AI tools are for the clinical team (same rule as the API).
-            if (user.Role is not (UserRole.SuperAdmin or UserRole.ClinicOwner or UserRole.Doctor))
+            if (user.Role is not (UserRole.ClinicOwner or UserRole.Doctor))
                 _navItems.RemoveAll(i => i.Href == "/ai");
+            // Asking another clinic for a patient's file (same rule as the API).
+            if (user.Role is UserRole.ClinicOwner or UserRole.Doctor)
+                _navItems.Insert(_navItems.FindIndex(i => i.Href == "/patients") + 1,
+                    new("/file-requests", Icons.Material.Filled.FolderShared, "Patient file requests", NavLinkMatch.Prefix));
             // Only the owner pays, so only the owner sees the subscription page.
             if (user.Role == UserRole.ClinicOwner)
                 _navItems.Insert(_navItems.FindIndex(i => i.Href == "/settings"),
@@ -129,7 +138,6 @@
             if (user.Role == UserRole.ClinicOwner)
                 _navItems.Insert(_navItems.FindIndex(i => i.Href == "/settings"),
                     new("/activity", Icons.Material.Filled.History, "Activity Log", NavLinkMatch.Prefix));
-            if (user.Role == UserRole.SuperAdmin) _navItems.AddRange(_adminNavItems);
         }
     }
 

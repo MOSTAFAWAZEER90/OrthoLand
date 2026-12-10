@@ -103,12 +103,12 @@ public class SubscriptionService : ISubscriptionService
         catch (StripeException ex)
         {
             _logger.LogError(ex, "Stripe error creating checkout session for clinic {ClinicId}", clinicId);
-            return ApiResponse<SubscriptionCheckoutResponse>.FailResponse($"Stripe error: {ex.Message}");
+            return ApiResponse<SubscriptionCheckoutResponse>.FailResponse("Something went wrong. Try again.");
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating checkout session for clinic {ClinicId}", clinicId);
-            return ApiResponse<SubscriptionCheckoutResponse>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<SubscriptionCheckoutResponse>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -141,17 +141,21 @@ public class SubscriptionService : ISubscriptionService
         catch (StripeException ex)
         {
             _logger.LogError(ex, "Stripe error creating billing portal for clinic {ClinicId}", clinicId);
-            return ApiResponse<SubscriptionPortalResponse>.FailResponse($"Stripe error: {ex.Message}");
+            return ApiResponse<SubscriptionPortalResponse>.FailResponse("Something went wrong. Try again.");
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating billing portal for clinic {ClinicId}", clinicId);
-            return ApiResponse<SubscriptionPortalResponse>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<SubscriptionPortalResponse>.FailResponse("Something went wrong. Try again.");
         }
     }
 
     public async Task<ApiResponse> HandleWebhookAsync(string json, string signature)
     {
+        // Without a secret anyone could sign a fake event, so nothing is accepted.
+        if (string.IsNullOrWhiteSpace(_settings.WebhookSecret) || string.IsNullOrEmpty(signature))
+            return ApiResponse.FailResponse("Webhook not accepted");
+
         try
         {
             var stripeEvent = EventUtility.ConstructEvent(json, signature, _settings.WebhookSecret);
@@ -182,12 +186,12 @@ public class SubscriptionService : ISubscriptionService
         catch (StripeException ex)
         {
             _logger.LogError(ex, "Stripe webhook error");
-            return ApiResponse.FailResponse($"Stripe error: {ex.Message}");
+            return ApiResponse.FailResponse("Webhook not accepted");
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error processing webhook");
-            return ApiResponse.FailResponse($"Error: {ex.Message}");
+            return ApiResponse.FailResponse("Webhook not processed");
         }
     }
 
@@ -247,7 +251,7 @@ public class SubscriptionService : ISubscriptionService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting subscription status for clinic {ClinicId}", clinicId);
-            return ApiResponse<ClinicSubscriptionStatusResponse>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<ClinicSubscriptionStatusResponse>.FailResponse("Something went wrong. Try again.");
         }
     }
 

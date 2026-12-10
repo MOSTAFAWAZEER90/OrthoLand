@@ -39,7 +39,7 @@ public class SuperAdminClinicsController : ControllerBase
 
         if (!string.IsNullOrEmpty(filter.SearchTerm))
         {
-            query = query.Where(c => c.Name.Contains(filter.SearchTerm) || c.Email.Contains(filter.SearchTerm));
+            query = query.Where(c => c.Name.Contains(filter.SearchTerm) || (c.Email != null && c.Email.Contains(filter.SearchTerm)));
         }
 
         if (filter.IsActive.HasValue)
@@ -79,7 +79,7 @@ public class SuperAdminClinicsController : ControllerBase
                 TotalDoctors = _context.Doctors.Count(d => d.ClinicId == c.Id && !d.IsDeleted),
                 TotalBranches = _context.Branches.Count(b => b.ClinicId == c.Id && !b.IsDeleted),
                 TotalAppointments = _context.Appointments.Count(a => a.ClinicId == c.Id && !a.IsDeleted),
-                TotalRevenue = _context.Invoices.Where(i => i.ClinicId == c.Id && !i.IsDeleted && i.PaymentStatus == PaymentStatus.Paid).Sum(i => i.TotalAmount),
+                TotalRevenue = _context.Payments.Where(p => p.ClinicId == c.Id).Sum(p => p.Amount), // money received, part payments too
                 SubscriptionEndDate = _context.Subscriptions.Where(x => x.ClinicId == c.Id && !x.IsDeleted).Max(x => x.EndDate)
             })
             .ToListAsync();
@@ -139,7 +139,7 @@ public class SuperAdminClinicsController : ControllerBase
                 TotalBranches = await _context.Branches.CountAsync(b => b.ClinicId == clinic.Id && !b.IsDeleted),
                 TotalAppointments = await _context.Appointments.CountAsync(a => a.ClinicId == clinic.Id && !a.IsDeleted),
                 TotalInvoices = await _context.Invoices.CountAsync(i => i.ClinicId == clinic.Id && !i.IsDeleted),
-                TotalRevenue = await _context.Invoices.Where(i => i.ClinicId == clinic.Id && !i.IsDeleted && i.PaymentStatus == PaymentStatus.Paid).SumAsync(i => i.TotalAmount),
+                TotalRevenue = await _context.Payments.Where(p => p.ClinicId == clinic.Id).SumAsync(p => p.Amount),
                 OutstandingBalance = await _context.Invoices.Where(i => i.ClinicId == clinic.Id && !i.IsDeleted && (i.PaymentStatus == PaymentStatus.Pending || i.PaymentStatus == PaymentStatus.Partial || i.PaymentStatus == PaymentStatus.Overdue)).SumAsync(i => i.TotalAmount - i.PaidAmount),
                 ActiveSubscriptions = await _context.Subscriptions.CountAsync(s => s.ClinicId == clinic.Id && s.Status == SubscriptionStatus.Active)
             }
@@ -170,8 +170,8 @@ public class SuperAdminClinicsController : ControllerBase
             Website = request.Website,
             BusinessHours = request.BusinessHours,
             WorkingDays = request.WorkingDays,
-            PrimaryColor = request.PrimaryColor ?? "#6366f1",
-            SecondaryColor = request.SecondaryColor ?? "#06b6d4",
+            PrimaryColor = request.PrimaryColor ?? "#0e7490",
+            SecondaryColor = request.SecondaryColor ?? "#14b8a6",
             SubscriptionPlan = request.SubscriptionPlan ?? "Starter",
             SubscriptionStatus = request.SubscriptionStatus ?? "Trial",
             Language = request.Language ?? "English",
@@ -362,10 +362,10 @@ public class SuperAdminClinicsController : ControllerBase
             TotalPatients = await _context.Patients.CountAsync(p => !p.IsDeleted),
             TotalDoctors = await _context.Doctors.CountAsync(d => !d.IsDeleted),
             TotalAppointments = await _context.Appointments.CountAsync(a => !a.IsDeleted),
-            TotalRevenue = await _context.Invoices.Where(i => !i.IsDeleted && i.PaymentStatus == PaymentStatus.Paid).SumAsync(i => i.TotalAmount),
-            MonthlyRevenue = await _context.Invoices
-                .Where(i => !i.IsDeleted && i.PaymentStatus == PaymentStatus.Paid && i.CreatedAt >= DateTime.UtcNow.AddMonths(-1))
-                .SumAsync(i => i.TotalAmount),
+            TotalRevenue = await _context.Payments.SumAsync(p => p.Amount),
+            MonthlyRevenue = await _context.Payments
+                .Where(p => p.PaymentDate >= DateTime.UtcNow.AddMonths(-1))
+                .SumAsync(p => p.Amount),
             SubscriptionsByPlan = await _context.Subscriptions
                 .Where(s => !s.IsDeleted)
                 .GroupBy(s => s.Plan)
@@ -377,7 +377,7 @@ public class SuperAdminClinicsController : ControllerBase
                 {
                     ClinicId = c.Id,
                     ClinicName = c.Name,
-                    Revenue = _context.Invoices.Where(i => i.ClinicId == c.Id && !i.IsDeleted && i.PaymentStatus == PaymentStatus.Paid).Sum(i => i.TotalAmount),
+                    Revenue = _context.Payments.Where(p => p.ClinicId == c.Id).Sum(p => p.Amount),
                     PatientCount = _context.Patients.Count(p => p.ClinicId == c.Id && !p.IsDeleted)
                 })
                 .OrderByDescending(x => x.Revenue)
@@ -386,6 +386,31 @@ public class SuperAdminClinicsController : ControllerBase
         };
 
         return Ok(ApiResponse<SuperAdminStatsResponse>.SuccessResponse(stats, "Global stats retrieved"));
+    }
+
+    /// <summary>Which demo clinics are there now, and their logins (never the password).</summary>
+    [HttpGet("demo")]
+    public async Task<IActionResult> DemoStatus([FromServices] DemoClinics demo) =>
+        Ok(ApiResponse<DemoClinicsStatus>.SuccessResponse(await demo.StatusAsync()));
+
+    /// <summary>Adds a few made-up clinics with patients to try the site on. The password in the answer is not stored anywhere.</summary>
+    [HttpPost("demo")]
+    public async Task<IActionResult> AddDemo([FromServices] DemoClinics demo)
+    {
+        var added = await demo.AddAsync();
+        if (added is null)
+            return BadRequest(ApiResponse.FailResponse("The demo clinics are already there. Remove them first to start over."));
+        _logger.LogInformation("Super Admin added {Clinics} demo clinics", added.Clinics);
+        return Ok(ApiResponse<DemoClinicsResult>.SuccessResponse(added));
+    }
+
+    /// <summary>Deletes the demo clinics and everything in them. Real clinics are never touched.</summary>
+    [HttpDelete("demo")]
+    public async Task<IActionResult> RemoveDemo([FromServices] DemoClinics demo)
+    {
+        var removed = await demo.RemoveAsync();
+        _logger.LogInformation("Super Admin removed {Clinics} demo clinics", removed);
+        return Ok(ApiResponse<int>.SuccessResponse(removed));
     }
 
     private static List<string> GetPlanFeatures(string plan) => plan switch

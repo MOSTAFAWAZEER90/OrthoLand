@@ -2,6 +2,8 @@ using MudBlazor.Services;
 using OrthoFlowAI.Api;
 using OrthoFlowAI.Web.Components;
 using OrthoFlowAI.Web.Services;
+using System.Globalization;
+using OrthoFlowAI.Web.Localization;
 using Serilog;
 
 // One site: the Blazor UI and the REST API run in the same app, so the product can be
@@ -11,6 +13,10 @@ Log.Logger = new LoggerConfiguration()
     .Enrich.FromLogContext()
     .WriteTo.Console()
     .CreateBootstrapLogger();
+
+// The API and the background jobs behave the same on every server, whatever its Windows language.
+CultureInfo.DefaultThreadCurrentCulture = Lang.EnglishCulture;
+CultureInfo.DefaultThreadCurrentUICulture = Lang.EnglishCulture;
 
 try
 {
@@ -54,6 +60,15 @@ try
     // Blazor's "not found" page only for UI paths; API 404s stay plain.
     app.UseWhen(ctx => !ApiHost.IsApiPath(ctx.Request.Path),
         ui => ui.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
+    // Pages (and the live connection that draws them) use the visitor's language for dates.
+    app.Use((ctx, next) =>
+    {
+        CultureInfo.CurrentCulture = ApiHost.IsApiPath(ctx.Request.Path)
+            ? Lang.EnglishCulture
+            : Lang.CultureFor(ctx.Request.Cookies[Lang.StorageKey]);
+        return next();
+    });
+    app.UseSecurityHeaders();
     app.UseHttpsRedirection();
     app.UseStaticFiles();
 

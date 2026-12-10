@@ -19,6 +19,15 @@ public class DashboardStats
     public int TotalDoctors { get; set; }
     public int TodayAppointments { get; set; }
     public int WeekAppointments { get; set; }
+    /// <summary>Booked from now on (not cancelled).</summary>
+    public int UpcomingAppointments { get; set; }
+    /// <summary>Patients who didn't come, this month.</summary>
+    public int MissedAppointments { get; set; }
+    public int CompletedTreatments { get; set; }
+    /// <summary>Finished patients out of all patients, 0 to 1.</summary>
+    public double TreatmentCompletionRate { get; set; }
+    /// <summary>Average rating (1-5); null when nobody has rated yet.</summary>
+    public double? PatientSatisfaction { get; set; }
     public int MonthAppointments { get; set; }
     public decimal TotalRevenue { get; set; }
     public decimal MonthRevenue { get; set; }
@@ -41,6 +50,8 @@ public class AppointmentChart
 
 public class ChartPoint
 {
+    /// <summary>First day of the month; the page writes its name in its own language.</summary>
+    public DateOnly Month { get; set; }
     public string Label { get; set; } = string.Empty;
     public decimal Value { get; set; }
 }
@@ -49,8 +60,11 @@ public class TopDoctor
 {
     public string DoctorId { get; set; } = string.Empty;
     public string DoctorName { get; set; } = string.Empty;
+    public int PatientCount { get; set; }
     public int AppointmentCount { get; set; }
     public decimal Revenue { get; set; }
+    /// <summary>Average rating (1-5); null when nobody has rated yet.</summary>
+    public double? Rating { get; set; }
 }
 
 public class RecentActivity

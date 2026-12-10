@@ -94,7 +94,7 @@ public class ReferralService : IReferralService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating referral");
-            return ApiResponse<ReferralResponse>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<ReferralResponse>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -115,7 +115,7 @@ public class ReferralService : IReferralService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting referral by code {Code}", code);
-            return ApiResponse<ReferralResponse>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<ReferralResponse>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -146,7 +146,7 @@ public class ReferralService : IReferralService
             {
                 await CreateNotification(referrer.UserId, referral.ClinicId,
                     "Referral Completed!",
-                    $"Your referral has been completed. You've earned a reward of ${referral.ReferrerReward}!",
+                    $"Your referral has been completed. You've earned a reward of {referral.ReferrerReward:0.##} EGP!",
                     NotificationType.General);
             }
 
@@ -156,7 +156,7 @@ public class ReferralService : IReferralService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error completing referral {Code}", code);
-            return ApiResponse<ReferralResponse>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<ReferralResponse>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -190,7 +190,7 @@ public class ReferralService : IReferralService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting referrals for clinic {ClinicId}", clinicId);
-            return ApiResponse<PagedResult<ReferralResponse>>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<PagedResult<ReferralResponse>>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -217,7 +217,7 @@ public class ReferralService : IReferralService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting referrer stats for {PatientId}", referrerPatientId);
-            return ApiResponse<ReferralStatsResponse>.FailResponse($"Error: {ex.Message}");
+            return ApiResponse<ReferralStatsResponse>.FailResponse("Something went wrong. Try again.");
         }
     }
 
@@ -247,7 +247,7 @@ public class ReferralService : IReferralService
         return new string(Enumerable.Repeat(chars, 8).Select(s => s[random.Next(s.Length)]).ToArray());
     }
 
-    private ReferralResponse MapToResponse(Referral r) => new()
+    private static ReferralResponse MapToResponse(Referral r) => new()
     {
         Id = r.Id,
         ReferrerPatientId = r.ReferrerPatientId,

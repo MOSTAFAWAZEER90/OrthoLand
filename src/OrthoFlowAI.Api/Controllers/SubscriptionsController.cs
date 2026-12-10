@@ -174,7 +174,7 @@ public class SubscriptionsController : ControllerBase
     {
         using var reader = new StreamReader(Request.Body);
         var json = await reader.ReadToEndAsync();
-        var signature = Request.Headers["Stripe-Signature"];
+        var signature = Request.Headers["Stripe-Signature"].ToString();
 
         _logger.LogInformation("Received Stripe webhook");
 

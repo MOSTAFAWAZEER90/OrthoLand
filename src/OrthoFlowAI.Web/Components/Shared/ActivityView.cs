@@ -38,6 +38,7 @@ public static class ActivityView
         ["Clinic"] = "the clinic details",
         ["PainReport"] = "a pain report",
         ["EmergencyRequest"] = "an emergency request",
+        ["PatientFileRequest"] = "a patient file request",
         ["PatientAiReview"] = "an AI case review",
     };
 
@@ -87,6 +88,7 @@ public static class ActivityView
         ["UnitPrice"] = "Unit price",
         ["Salary"] = "Salary",
         ["Position"] = "Position",
+        ["ShareCode"] = "Code for patient file requests",
     };
 
     public static Color ActionColor(string action) => action switch

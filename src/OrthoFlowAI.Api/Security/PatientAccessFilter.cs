@@ -10,6 +10,8 @@ namespace OrthoFlowAI.Api.Security;
 /// filter alone let a patient call /api/patients, /api/invoices … and read every patient
 /// of the clinic. Patients may only use their portal (and login/refresh, and signed
 /// photo links); everything else returns 403.
+/// The system's own administrator runs clinics and subscriptions and never sees medical files:
+/// a clinic's patients are the clinic's, and one stolen password must not open all of them.
 /// </summary>
 public sealed class PatientAccessFilter : IAuthorizationFilter
 {
@@ -19,13 +21,30 @@ public sealed class PatientAccessFilter : IAuthorizationFilter
         "Auth",
     };
 
+    private static readonly HashSet<string> AllowedForSuperAdmin = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "SuperAdminClinics",
+        "Clinics",
+        "Subscriptions",
+        "Payments",
+        "Notifications",
+        "Auth",
+    };
+
     public void OnAuthorization(AuthorizationFilterContext context)
     {
         var user = context.HttpContext.User;
-        if (user.Identity?.IsAuthenticated != true || !user.IsInRole("Patient"))
+        if (user.Identity?.IsAuthenticated != true || context.ActionDescriptor is not ControllerActionDescriptor action)
             return;
 
-        if (context.ActionDescriptor is not ControllerActionDescriptor action)
+        if (user.IsInRole("SuperAdmin"))
+        {
+            if (!AllowedForSuperAdmin.Contains(action.ControllerName) && !(action.ControllerName == "Photos" && action.ActionName == "GetFile"))
+                context.Result = Refused("Patient files belong to their clinic. The system administrator can't open them.");
+            return;
+        }
+
+        if (!user.IsInRole("Patient"))
             return;
 
         // Signed photo files are anonymous by design (the signature is the permission).
@@ -39,10 +58,10 @@ public sealed class PatientAccessFilter : IAuthorizationFilter
 
         if (!AllowedForPatients.Contains(action.ControllerName))
         {
-            context.Result = new ObjectResult(ApiResponse.FailResponse("Not available for patient accounts."))
-            {
-                StatusCode = StatusCodes.Status403Forbidden,
-            };
+            context.Result = Refused("Not available for patient accounts.");
         }
     }
+
+    private static ObjectResult Refused(string why) =>
+        new(ApiResponse.FailResponse(why)) { StatusCode = StatusCodes.Status403Forbidden };
 }

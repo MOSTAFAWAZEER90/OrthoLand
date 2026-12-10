@@ -129,10 +129,7 @@ public class PatientsController : ControllerBase
         var user = patient is null || string.IsNullOrEmpty(patient.UserId) ? null : await _users.FindByIdAsync(patient.UserId);
         if (user is null) return NotFound(ApiResponse.FailResponse("This patient has no account."));
 
-        user.IsActive = false;
-        await _users.UpdateAsync(user);
-        await _users.UpdateSecurityStampAsync(user);
-        await _authService.LogoutAsync(user.Id); // ends their open sessions
+        await _authService.DeactivateUserAsync(user.Id);
         return Ok(ApiResponse.SuccessResponse("Patient account stopped"));
     }
 
@@ -278,7 +275,7 @@ public class PatientsController : ControllerBase
             {
                 Type = "visit",
                 Date = v.VisitDate,
-                Title = $"Visit - {v.VisitDate:MMM dd, yyyy}",
+                Title = $"Visit - {v.VisitDate:d MMM yyyy}",
                 DoctorNotes = v.DoctorNotes,
                 WireChanged = v.WireChanged,
                 BracketReplaced = v.BracketReplaced,
@@ -292,7 +289,7 @@ public class PatientsController : ControllerBase
             {
                 Type = "appointment",
                 Date = a.AppointmentDate,
-                Title = $"{a.Type} - {a.AppointmentDate:MMM dd, yyyy HH:mm}",
+                Title = $"{a.Type} - {a.AppointmentDate:d MMM yyyy HH:mm}",
                 Notes = a.Notes,
                 Status = a.Status.ToString(),
                 AppointmentType = a.Type.ToString(),
@@ -401,7 +398,6 @@ public class PatientsController : ControllerBase
         if (request.BranchId != null) patient.BranchId = request.BranchId;
         if (request.Tags != null) patient.Tags = request.Tags;
         if (request.TotalTreatmentCost.HasValue) patient.TotalTreatmentCost = request.TotalTreatmentCost.Value;
-        if (request.AmountPaid.HasValue) patient.AmountPaid = request.AmountPaid.Value;
         if (request.Notes != null) patient.Notes = request.Notes;
 
         patient.UpdatedAt = DateTime.UtcNow;
@@ -423,15 +419,20 @@ public class PatientsController : ControllerBase
     [HttpDelete("{id}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [Authorize(Roles = ClinicalRoles)]
     public async Task<IActionResult> Delete(string id)
     {
         _logger.LogInformation("Deleting patient: {PatientId}", id);
+        var portalUserId = (await FindClinicPatientAsync(id))?.UserId;
         var result = await _patientService.DeleteAsync(id);
 
         if (!result.Success)
         {
             return NotFound(result);
         }
+
+        // A deleted patient's own login stops too.
+        if (!string.IsNullOrEmpty(portalUserId)) await _authService.DeactivateUserAsync(portalUserId);
 
         return Ok(result);
     }

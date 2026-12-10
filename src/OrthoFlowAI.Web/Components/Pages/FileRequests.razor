@@ -1,0 +1,226 @@
+@page "/file-requests"
+@attribute [Authorize(Roles = "ClinicOwner,Doctor")]
+@inject IApiService ApiService
+@inject IAuthService AuthService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>@L["Patient file requests"] - OrthoFlowAI</PageTitle>
+
+<div class="page-header">
+    <div>
+        <MudText Typo="Typo.h4" Style="font-weight:800;">@L["Patient file requests"]</MudText>
+        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-top:0.25rem;">
+            @L["Ask another doctor for a patient's file, or answer a doctor who asked you."]
+        </MudText>
+    </div>
+    <MudButton StartIcon="@Icons.Material.Filled.MoveToInbox" Variant="Variant.Filled" Color="Color.Primary" OnClick="Ask" Style="color:white;">
+        @L["Ask for a patient's file"]
+    </MudButton>
+</div>
+
+@if (_loading)
+{
+    <LoadingSpinner />
+}
+else if (_page is null)
+{
+    <MudAlert Severity="Severity.Error">@L["Could not load the requests. Refresh the page."]</MudAlert>
+}
+else
+{
+    <div class="share-code">
+        <MudIcon Icon="@Icons.Material.Filled.VpnKey" Class="share-code-icon" />
+        <div style="flex:1;min-width:200px;">
+            <MudText Typo="Typo.subtitle2" Style="font-weight:700;">@L["Your clinic's code"]</MudText>
+            <MudText Typo="Typo.caption" Style="color:var(--text-secondary);">@L["Give it to a doctor who needs a patient's file from you. It opens nothing by itself: nothing leaves your clinic until you accept."]</MudText>
+        </div>
+        <span class="share-code-value" dir="ltr">@Pretty(_page.ClinicCode)</span>
+        <div style="display:flex;gap:0.5rem;">
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ContentCopy" OnClick="Copy">@L["Copy"]</MudButton>
+            @if (_isOwner)
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Autorenew" OnClick="NewCode">@L["New code"]</MudButton>
+            }
+        </div>
+    </div>
+
+    <MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" Class="content-card" Style="padding:0 0 1rem;">
+        <MudTabPanel Text="@WithCount("Asked from you", _page.Incoming.Count(r => r.Status == "Pending"))" Icon="@Icons.Material.Filled.CallReceived">
+            <div class="req-list">
+                @if (_page.Incoming.Count == 0)
+                {
+                    <div class="empty-state"><MudIcon Icon="@Icons.Material.Filled.Inbox" /><div>@L["No doctor has asked you for a file."]</div></div>
+                }
+                @foreach (var r in _page.Incoming)
+                {
+                    <div class="req-card @r.Status.ToLowerInvariant()" @key="r.Id">
+                        <MudIcon Icon="@StatusIcon(r.Status)" Class="req-icon" />
+                        <div class="req-body">
+                            <div class="req-title">@r.PatientName <span dir="ltr">@r.PatientPhone</span></div>
+                            <div class="req-sub">@L.Doctor(r.RequesterName) - @r.ClinicName - @r.CreatedAt.ToString("d MMM yyyy")</div>
+                            @if (!string.IsNullOrWhiteSpace(r.Reason)) { <div class="req-reason">@r.Reason</div> }
+                            <div class="req-status">@L[IncomingText(r.Status)]</div>
+                        </div>
+                        <div class="req-actions">
+                            @if (r.Status == "Pending")
+                            {
+                                <MudButton Variant="Variant.Filled" Color="Color.Success" Style="color:white;" StartIcon="@Icons.Material.Filled.Check" OnClick="@(() => Approve(r))">@L["Accept"]</MudButton>
+                                <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Close" OnClick="@(() => Decline(r))">@L["Decline"]</MudButton>
+                            }
+                            else if (r.Status == "Approved")
+                            {
+                                <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Undo" OnClick="@(() => Decline(r))">@L["Take back my approval"]</MudButton>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </MudTabPanel>
+        <MudTabPanel Text="@WithCount("Asked by you", _page.Outgoing.Count(r => r.Status == "Approved"))" Icon="@Icons.Material.Filled.CallMade">
+            <div class="req-list">
+                @if (_page.Outgoing.Count == 0)
+                {
+                    <div class="empty-state"><MudIcon Icon="@Icons.Material.Filled.Outbox" /><div>@L["You haven't asked for any file yet."]</div></div>
+                }
+                @foreach (var r in _page.Outgoing)
+                {
+                    <div class="req-card @r.Status.ToLowerInvariant()" @key="r.Id">
+                        <MudIcon Icon="@StatusIcon(r.Status)" Class="req-icon" />
+                        <div class="req-body">
+                            <div class="req-title">@r.PatientName <span dir="ltr">@r.PatientPhone</span></div>
+                            <div class="req-sub">@r.ClinicName - @r.CreatedAt.ToString("d MMM yyyy")</div>
+                            <div class="req-status">@L[OutgoingText(r.Status)]</div>
+                            @if (r.Status == "Declined" && !string.IsNullOrWhiteSpace(r.DeclineReason)) { <div class="req-reason">@r.DeclineReason</div> }
+                            @if (r.Status == "Approved") { <div class="req-reason">@L.Format("Receive it before {0}", r.ExpiresAt.ToString("d MMM"))</div> }
+                        </div>
+                        <div class="req-actions">
+                            @if (r.Status == "Approved")
+                            {
+                                <MudButton Variant="Variant.Filled" Color="Color.Success" Style="color:white;" StartIcon="@Icons.Material.Filled.Download" OnClick="@(() => Receive(r))">@L["Receive the file"]</MudButton>
+                            }
+                            @if (r.Status is "Pending" or "Approved")
+                            {
+                                <MudButton Variant="Variant.Outlined" OnClick="@(() => Cancel(r))">@L["Cancel the request"]</MudButton>
+                            }
+                            @if (r.Status == "Received" && r.ImportedPatientId is not null)
+                            {
+                                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FolderShared" OnClick="@(() => Navigation.NavigateTo($"/patients/{r.ImportedPatientId}"))">@L["Patient file"]</MudButton>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </MudTabPanel>
+    </MudTabs>
+}
+
+@code {
+    private PatientFileRequestsPage? _page;
+    private bool _loading = true;
+    private bool _isOwner;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isOwner = (await AuthService.GetCurrentUserAsync())?.Role == UserRole.ClinicOwner;
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        _page = (await ApiService.GetAsync<ApiResponse<PatientFileRequestsPage>>("api/patient-file-requests"))?.Data;
+        _loading = false;
+    }
+
+    private string WithCount(string title, int count) => count > 0 ? $"{L[title]} ({count})" : L[title];
+    private static string Pretty(string code) => code.Length == 8 ? $"{code[..4]}-{code[4..]}" : code;
+
+    private async Task Copy()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", Pretty(_page!.ClinicCode));
+            Snackbar.Add(L["Copied"], Severity.Success);
+        }
+        catch (JSException) { Snackbar.Add(L["Could not copy. Select the code and copy it yourself."], Severity.Warning); }
+    }
+
+    private Task NewCode() => Confirm(L["New code"], L["The old code will stop working. Continue?"], async () =>
+    {
+        if (await Send("code")) Snackbar.Add(L["Done"], Severity.Success);
+    });
+
+    private async Task Ask()
+    {
+        if (await Open<AskForFileDialog>(new DialogParameters<AskForFileDialog>())) await Load();
+    }
+
+    private async Task Approve(PatientFileRequestRow r)
+    {
+        if (await Open<ApproveFileDialog>(new DialogParameters<ApproveFileDialog> { { x => x.Request, r } })) await Load();
+    }
+
+    private async Task Receive(PatientFileRequestRow r)
+    {
+        if (await Open<ReceiveFileDialog>(new DialogParameters<ReceiveFileDialog> { { x => x.Request, r } })) await Load();
+    }
+
+    private async Task<bool> Open<T>(DialogParameters parameters) where T : IComponent
+    {
+        var dialog = await DialogService.ShowAsync<T>("", parameters, new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true });
+        return await dialog.Result is { Canceled: false };
+    }
+
+    private Task Decline(PatientFileRequestRow r) => Confirm(L["Decline the request"],
+        L.Format("{0}'s file will not be sent. Continue?", r.PatientName), () => Send($"{r.Id}/decline", new DeclinePatientFileRequest()));
+
+    private Task Cancel(PatientFileRequestRow r) => Confirm(L["Cancel the request"], L["Are you sure you want to proceed?"], () => Send($"{r.Id}/cancel"));
+
+    private async Task Confirm(string title, string message, Func<Task> yes)
+    {
+        var parameters = new DialogParameters<ConfirmDialog>
+        {
+            { x => x.Title, title }, { x => x.Message, message }, { x => x.ConfirmText, "Yes" },
+            { x => x.OnConfirm, EventCallback.Factory.Create(this, async () => { await yes(); await Load(); }) },
+        };
+        await DialogService.ShowAsync<ConfirmDialog>("", parameters, new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true });
+    }
+
+    private async Task<bool> Send(string path, object? body = null)
+    {
+        var result = await ApiService.PostAsync<ApiResponse<object>>($"api/patient-file-requests/{path}", body);
+        if (result?.Success == true) return true;
+        Snackbar.Add(L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."], Severity.Error);
+        return false;
+    }
+
+    private static string StatusIcon(string status) => status switch
+    {
+        "Pending" => Icons.Material.Filled.HourglassTop,
+        "Approved" => Icons.Material.Filled.CheckCircle,
+        "Received" => Icons.Material.Filled.TaskAlt,
+        "Declined" => Icons.Material.Filled.Cancel,
+        _ => Icons.Material.Filled.RemoveCircleOutline,
+    };
+
+    private static string IncomingText(string status) => status switch
+    {
+        "Pending" => "Waiting for your answer",
+        "Approved" => "You accepted; the doctor hasn't received it yet",
+        "Received" => "The doctor received the file",
+        "Declined" => "You declined",
+        _ => "The request has expired",
+    };
+
+    private static string OutgoingText(string status) => status switch
+    {
+        "Pending" => "Waiting for the other doctor's answer",
+        "Approved" => "Accepted. You can receive the file now",
+        "Received" => "The file is with you",
+        "Declined" => "The other doctor declined",
+        "Cancelled" => "You cancelled the request",
+        _ => "The request has expired",
+    };
+}

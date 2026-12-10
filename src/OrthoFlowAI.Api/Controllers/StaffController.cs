@@ -20,6 +20,9 @@ public class StaffController : ControllerBase
     private readonly ILogger<StaffController> _logger;
     private readonly IAuthService _authService;
 
+    /// <summary>Salaries are between the owner and the employee.</summary>
+    private bool CanSeeSalaries => User.IsInRole(nameof(UserRole.ClinicOwner)) || User.IsInRole(nameof(UserRole.SuperAdmin));
+
     private static readonly HashSet<string> StaffRoles = new(StringComparer.OrdinalIgnoreCase)
     {
         nameof(UserRole.Receptionist), nameof(UserRole.Assistant),
@@ -40,9 +43,10 @@ public class StaffController : ControllerBase
         var staff = await _unitOfWork.Staff.FindAsync(s =>
             (status == null || s.Status == status.Value) &&
             (string.IsNullOrEmpty(search) ||
-             s.User.FirstName.Contains(search) || s.User.LastName.Contains(search)),
+             (s.User.FirstName + " " + s.User.LastName).Contains(search)),
             s => s.User);
 
+        var showSalary = CanSeeSalaries;
         var items = staff.Select(s => new StaffResponse
         {
             Id = s.Id,
@@ -53,7 +57,7 @@ public class StaffController : ControllerBase
             Department = s.Department,
             Status = s.Status,
             HireDate = s.HireDate,
-            Salary = s.Salary
+            Salary = showSalary ? s.Salary : null
         }).OrderBy(s => s.FullName).ToList();
 
         return Ok(ApiResponse<PagedResult<StaffResponse>>.SuccessResponse(new PagedResult<StaffResponse>
@@ -81,7 +85,7 @@ public class StaffController : ControllerBase
             Department = staff.Department,
             Status = staff.Status,
             HireDate = staff.HireDate,
-            Salary = staff.Salary
+            Salary = CanSeeSalaries ? staff.Salary : null
         }));
     }
 
@@ -168,6 +172,9 @@ public class StaffController : ControllerBase
 
         _unitOfWork.Staff.Update(staff);
         await _unitOfWork.CommitAsync();
+        // Someone who left (or is suspended) must not keep a working login.
+        if (request.Status.HasValue && staff.UserId != User.FindFirstValue(ClaimTypes.NameIdentifier))
+            await _authService.SetUserActiveAsync(staff.UserId, request.Status.Value is StaffStatus.Active or StaffStatus.OnLeave);
         return Ok(ApiResponse.SuccessResponse("Staff updated"));
     }
 
@@ -181,6 +188,8 @@ public class StaffController : ControllerBase
         staff.IsDeleted = true;
         _unitOfWork.Staff.Update(staff);
         await _unitOfWork.CommitAsync();
+        if (staff.UserId != User.FindFirstValue(ClaimTypes.NameIdentifier))
+            await _authService.DeactivateUserAsync(staff.UserId);
         return Ok(ApiResponse.SuccessResponse("Staff removed"));
     }
 }

@@ -14,7 +14,11 @@
             @L["Multi-clinic management and system oversight"]
         </MudText>
     </div>
-    <div style="display:flex;gap:0.5rem;">
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <MudButton StartIcon="@Icons.Material.Filled.Science" Variant="Variant.Outlined" Size="Size.Small"
+                   OnClick="OpenDemoDialog">
+            @L["Demo data"]
+        </MudButton>
         <MudButton StartIcon="@Icons.Material.Filled.Refresh" Variant="Variant.Outlined" Size="Size.Small"
                    OnClick="LoadData">
             @L["Refresh"]
@@ -28,13 +32,13 @@
 
 @if (_loading)
 {
-    <LoadingSpinner Message="Loading clinics..." />
+    <LoadingSpinner />
 }
 else
 {
     <div class="fade-in">
         <MudGrid Style="margin-bottom:1.5rem;">
-            <MudItem xs="12" sm="6" md="3">
+            <MudItem xs="6" md="3">
                 <StatCard Icon="@Icons.Material.Filled.LocalHospital"
                           Value="@(_stats?.TotalClinics.ToString("N0") ?? "0")"
                           Label="@L["Total Clinics"]"
@@ -42,20 +46,20 @@ else
                           Trend="@L.Format("{0} active", _stats?.ActiveClinics ?? 0)"
                           TrendUp="true" />
             </MudItem>
-            <MudItem xs="12" sm="6" md="3">
+            <MudItem xs="6" md="3">
                 <StatCard Icon="@Icons.Material.Filled.People"
                           Value="@(_stats?.TotalPatients.ToString("N0") ?? "0")"
                           Label="@L["Total Patients"]"
                           Color="info" />
             </MudItem>
-            <MudItem xs="12" sm="6" md="3">
+            <MudItem xs="6" md="3">
                 <StatCard Icon="@Icons.Material.Filled.MedicalServices"
                           Value="@(_stats?.TotalDoctors.ToString("N0") ?? "0")"
                           Label="@L["Total Doctors"]"
                           Color="success" />
             </MudItem>
-            <MudItem xs="12" sm="6" md="3">
-                <StatCard Icon="@Icons.Material.Filled.AttachMoney"
+            <MudItem xs="6" md="3">
+                <StatCard Icon="@Icons.Material.Filled.Payments"
                           Value="@($"{_stats?.TotalRevenue ?? 0:N0} {L["EGP"]}")"
                           Label="@L["Total Revenue"]"
                           Color="warning"
@@ -65,7 +69,7 @@ else
         </MudGrid>
 
         <MudGrid>
-            <MudItem xs="12" md="8">
+            <MudItem xs="12">
                 <MudCard Class="content-card">
                     <div class="card-header">
                         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
@@ -73,16 +77,16 @@ else
                                 <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Clinics Management"]</MudText>
                                 <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">@L["All clinics in the system"]</MudText>
                             </div>
-                            <MudTextField @bind-Value="_filter" Placeholder="@L["Search clinics..."]" Adornment="Adornment.Start"
+                            <MudTextField T="string" Value="_filter" ValueChanged="OnFilterChanged" Placeholder="@L["Search clinics..."]" Adornment="Adornment.Start"
                                           AdornmentIcon="@Icons.Material.Filled.Search" Immediate="true"
                                           Style="width:300px;" />
                         </div>
                     </div>
                     <div style="padding:0 1.5rem 1.5rem;">
-                        <MudTable Items="@_filteredClinics" RowsPerPage="10" RowsPerPageOptions="new int[] { 10, 25, 50 }"
-                                  SortLabel="@L["Sort by"]" ShowProgressIndicator="true"
+                        <MudTable Items="@_filteredClinics" RowsPerPage="10"
+                                  SortLabel="@L["Sort by"]"
                                   Dense="true" Hover="true" Striped="true" MultiSelection="false"
-                                  Style="min-width:800px;">
+                                  Class="clinics-table">
                             <HeaderContent>
                                 <MudTh>@L["Clinic"]</MudTh>
                                 <MudTh>@L["Location"]</MudTh>
@@ -106,7 +110,7 @@ else
                                     </div>
                                 </MudTd>
                                 <MudTd DataLabel="@L["Location"]">
-                                    <MudText Typo="Typo.body2">@context.City, @context.Country</MudText>
+                                    <MudText Typo="Typo.body2">@string.Join(" - ", new[] { context.City, context.Country }.Where(x => !string.IsNullOrWhiteSpace(x)))</MudText>
                                 </MudTd>
                                 <MudTd DataLabel="@L["Plan"]">
                                     <MudChip T="string" Style="@GetPlanStyle(context.SubscriptionPlan)">@L.Of(context.SubscriptionPlan)</MudChip>
@@ -115,7 +119,7 @@ else
                                     <MudChip T="string" Style="@GetStatusStyle(context.SubscriptionStatus, context.IsActive)">@(context.IsActive ? L.Of(context.SubscriptionStatus) : L["Inactive"])</MudChip>
                                     @if (context.SubscriptionEndDate is { } subEnd)
                                     {
-                                        <MudText Typo="Typo.caption" Style="@(subEnd < DateTime.UtcNow ? "display:block;color:var(--error);" : "display:block;color:var(--text-tertiary);")">
+                                        <MudText Typo="Typo.caption" Style="@(subEnd < DateTime.UtcNow ? "display:block;color:var(--danger);" : "display:block;color:var(--text-tertiary);")">
                                             @L["Ends"] @subEnd.ToString("dd/MM/yyyy")
                                         </MudText>
                                     }
@@ -152,7 +156,7 @@ else
                                 </MudTd>
                             </RowTemplate>
                             <PagerContent>
-                                <MudTablePager RowsPerPageString="@L["Rows per page:"]" InfoFormat="@L["{first_item}-{last_item} of {all_items}"]" />
+                                <MudTablePager PageSizeOptions="new int[] { 10, 25, 50 }" RowsPerPageString="@L["Rows per page:"]" InfoFormat="@L["{first_item}-{last_item} of {all_items}"]" />
                             </PagerContent>
                         </MudTable>
                     </div>
@@ -160,7 +164,7 @@ else
             </MudItem>
 
             <MudItem xs="12" md="4">
-                <MudCard Class="content-card" Style="margin-bottom:1.5rem;">
+                <MudCard Class="content-card">
                     <div class="card-header">
                         <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Subscriptions by Plan"]</MudText>
                     </div>
@@ -183,7 +187,9 @@ else
                         }
                     </div>
                 </MudCard>
+            </MudItem>
 
+            <MudItem xs="12" md="4">
                 <MudCard Class="content-card">
                     <div class="card-header">
                         <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Top Clinics by Revenue"]</MudText>
@@ -213,8 +219,10 @@ else
                         }
                     </div>
                 </MudCard>
+            </MudItem>
 
-                <MudCard Class="content-card" Style="margin-top:1.5rem;">
+            <MudItem xs="12" md="4">
+                <MudCard Class="content-card">
                     <div class="card-header">
                         <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Online payments"]</MudText>
                     </div>
@@ -278,7 +286,7 @@ else
             if (clinicsResult?.Success == true && clinicsResult.Data != null)
             {
                 _clinics = clinicsResult.Data.Items;
-                _filteredClinics = _clinics;
+                ApplyFilter();
             }
 
             var paymentsResult = await ApiService.GetAsync<ApiResponse<List<SubscriptionPaymentInfo>>>("api/payments?take=50");
@@ -300,13 +308,18 @@ else
 
     private void OnFilterChanged(string value)
     {
-        _filter = value;
+        _filter = value ?? "";
+        ApplyFilter();
+    }
+
+    private void ApplyFilter()
+    {
         _filteredClinics = string.IsNullOrWhiteSpace(_filter)
             ? _clinics
             : _clinics.Where(c => c.Name.Contains(_filter, StringComparison.OrdinalIgnoreCase)
-                               || c.City.Contains(_filter, StringComparison.OrdinalIgnoreCase)
-                               || c.Country.Contains(_filter, StringComparison.OrdinalIgnoreCase)
-                               || c.SubscriptionPlan.Contains(_filter, StringComparison.OrdinalIgnoreCase))
+                               || (c.City ?? "").Contains(_filter, StringComparison.OrdinalIgnoreCase)
+                               || (c.Country ?? "").Contains(_filter, StringComparison.OrdinalIgnoreCase)
+                               || (c.SubscriptionPlan ?? "").Contains(_filter, StringComparison.OrdinalIgnoreCase))
                        .ToList();
     }
 
@@ -332,17 +345,25 @@ else
         };
         var dialog = await DialogService.ShowAsync<CreateEditClinicDialog>(L.Format("Edit Clinic: {0}", clinic.Name), parameters, new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
         var result = await dialog.Result;
-        if (!result.Canceled)
+        if (result is { Canceled: false })
         {
             await LoadData();
         }
+    }
+
+    private async Task OpenDemoDialog()
+    {
+        var dialog = await DialogService.ShowAsync<DemoDataDialog>(L["Demo data"],
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true, BackdropClick = false });
+        await dialog.Result;
+        await LoadData();
     }
 
     private async Task OpenCreateClinicDialog()
     {
         var dialog = await DialogService.ShowAsync<CreateEditClinicDialog>(L["Create New Clinic"], new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
         var result = await dialog.Result;
-        if (!result.Canceled)
+        if (result is { Canceled: false })
         {
             await LoadData();
         }
@@ -365,7 +386,7 @@ else
         }
         else
         {
-            Snackbar.Add(ApiService.LastErrorMessage ?? L["Something went wrong. Try again."], Severity.Error);
+            Snackbar.Add(L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."], Severity.Error);
         }
     }
 

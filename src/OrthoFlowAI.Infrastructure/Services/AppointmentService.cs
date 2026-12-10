@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using OrthoFlowAI.Application.DTOs;
 using OrthoFlowAI.Domain.Common;
 using OrthoFlowAI.Domain.Entities;
 using OrthoFlowAI.Domain.Enums;
@@ -92,37 +93,65 @@ public class AppointmentService : IAppointmentService
         return ApiResponse<Appointment>.SuccessResponse(appointment, "Appointment created successfully.");
     }
 
-    public async Task<ApiResponse<Appointment>> UpdateAsync(Appointment appointment)
+    public async Task<ApiResponse<Appointment>> UpdateAsync(string id, UpdateAppointmentRequest request, string? userId = null)
     {
-        var existing = await _unitOfWork.Appointments.GetByIdAsync(appointment.Id);
+        var existing = await _unitOfWork.Appointments.GetByIdAsync(id);
         if (existing is null)
         {
             return ApiResponse<Appointment>.FailResponse("Appointment not found.");
         }
 
-        if (existing.Status == AppointmentStatus.Completed || existing.Status == AppointmentStatus.Cancelled)
+        var date = request.AppointmentDate ?? existing.AppointmentDate;
+        var duration = request.Duration ?? existing.Duration;
+        var doctorId = request.DoctorId ?? existing.DoctorId;
+        var moved = date != existing.AppointmentDate;
+        var slotChanged = moved || duration != existing.Duration || doctorId != existing.DoctorId;
+
+        if (slotChanged && existing.Status is AppointmentStatus.Completed or AppointmentStatus.Cancelled)
         {
             return ApiResponse<Appointment>.FailResponse("Cannot modify a completed or cancelled appointment.");
         }
 
-        existing.PatientId = appointment.PatientId;
-        existing.DoctorId = appointment.DoctorId;
-        existing.BranchId = appointment.BranchId;
-        existing.AppointmentDate = appointment.AppointmentDate;
-        existing.EndTime = appointment.EndTime;
-        existing.Type = appointment.Type;
-        existing.Notes = appointment.Notes;
-        existing.Duration = appointment.Duration;
-        existing.Color = appointment.Color;
-        existing.IsRecurring = appointment.IsRecurring;
-        existing.RecurrencePattern = appointment.RecurrencePattern;
-        existing.RecurrenceEndDate = appointment.RecurrenceEndDate;
+        if (slotChanged && !(await CheckAvailabilityAsync(doctorId, date, duration, existing.Id)).Data)
+        {
+            return ApiResponse<Appointment>.FailResponse("The selected time slot is not available.");
+        }
+
+        if (request.PatientId != null) existing.PatientId = request.PatientId;
+        if (request.BranchId != null) existing.BranchId = request.BranchId;
+        if (request.Type.HasValue) existing.Type = request.Type.Value;
+        if (request.Notes != null) existing.Notes = request.Notes;
+        if (request.Color != null) existing.Color = request.Color;
+        if (request.IsRecurring.HasValue) existing.IsRecurring = request.IsRecurring.Value;
+        if (request.RecurrencePattern != null) existing.RecurrencePattern = request.RecurrencePattern;
+        if (request.RecurrenceEndDate.HasValue) existing.RecurrenceEndDate = request.RecurrenceEndDate;
+        existing.DoctorId = doctorId;
+        existing.Duration = duration;
+        if (slotChanged)
+        {
+            existing.AppointmentDate = date;
+            existing.EndTime = request.EndTime ?? date.AddMinutes(duration);
+        }
+        if (moved)
+        {
+            ResetReminders(existing);
+            // A missed appointment given a new time is an appointment again.
+            if (existing.Status == AppointmentStatus.NoShow) existing.Status = AppointmentStatus.Rescheduled;
+        }
+        if (request.Status.HasValue) existing.Status = request.Status.Value;
+
+        existing.UpdatedAt = DateTime.UtcNow;
+        existing.UpdatedBy = userId ?? existing.UpdatedBy;
 
         _unitOfWork.Appointments.Update(existing);
         await _unitOfWork.CommitAsync();
 
         return ApiResponse<Appointment>.SuccessResponse(existing, "Appointment updated successfully.");
     }
+
+    /// <summary>A new time means new reminders: the patient was only told about the old one.</summary>
+    private static void ResetReminders(Appointment a) =>
+        a.Reminder7DaysSent = a.Reminder3DaysSent = a.Reminder1DaySent = a.Reminder2HoursSent = false;
 
     public async Task<ApiResponse> DeleteAsync(string id)
     {
@@ -167,7 +196,7 @@ public class AppointmentService : IAppointmentService
             return ApiResponse<Appointment>.FailResponse("Cannot reschedule a completed or cancelled appointment.");
         }
 
-        var isAvailable = await CheckAvailabilityAsync(appointment.DoctorId, newDate, appointment.Duration);
+        var isAvailable = await CheckAvailabilityAsync(appointment.DoctorId, newDate, appointment.Duration, appointment.Id);
         if (!isAvailable.Data)
         {
             return ApiResponse<Appointment>.FailResponse("The new time slot is not available.");
@@ -176,6 +205,7 @@ public class AppointmentService : IAppointmentService
         appointment.AppointmentDate = newDate;
         appointment.EndTime = newEndTime ?? newDate.AddMinutes(appointment.Duration);
         appointment.Status = AppointmentStatus.Rescheduled;
+        ResetReminders(appointment);
 
         _unitOfWork.Appointments.Update(appointment);
         await _unitOfWork.CommitAsync();
@@ -197,12 +227,14 @@ public class AppointmentService : IAppointmentService
         return ApiResponse<int>.SuccessResponse(appointments.Count);
     }
 
-    public async Task<ApiResponse<bool>> CheckAvailabilityAsync(string doctorId, DateTime date, int duration)
+    public async Task<ApiResponse<bool>> CheckAvailabilityAsync(string doctorId, DateTime date, int duration, string? exceptAppointmentId = null)
     {
         var endTime = date.AddMinutes(duration);
         var conflicting = await _unitOfWork.Appointments.FindAsync(a =>
             a.DoctorId == doctorId &&
+            a.Id != exceptAppointmentId &&
             a.Status != AppointmentStatus.Cancelled &&
+            a.Status != AppointmentStatus.NoShow &&
             a.AppointmentDate < endTime &&
             (a.EndTime ?? a.AppointmentDate.AddMinutes(a.Duration)) > date);
 

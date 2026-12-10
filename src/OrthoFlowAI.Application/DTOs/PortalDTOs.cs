@@ -87,6 +87,8 @@ public class PortalPainReportResponse
 public class PortalEmergencyRequest
 {
     public EmergencySeverity Severity { get; set; }
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.MaxLength(2000)]
     public string Description { get; set; } = string.Empty;
 }
 
@@ -101,6 +103,8 @@ public class PortalEmergencyResponse
 
 public class PortalMessageRequest
 {
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.MaxLength(2000)]
     public string Message { get; set; } = string.Empty;
 }
 

@@ -6,7 +6,7 @@
                  Value="_selected"
                  ValueChanged="OnSelected"
                  SearchFunc="Search"
-                 ToStringFunc="@(i => i?.Name)"
+                 ToStringFunc="@(i => Name(i))"
                  Required="Required"
                  RequiredError="@L.Format("Choose {0}", Label)"
                  ResetValueOnEmptyText="true"
@@ -16,7 +16,7 @@
                  Margin="Margin.Dense">
     <ItemTemplate Context="item">
         <div>
-            <div>@item.Name</div>
+            <div>@Name(item)</div>
             @if (!string.IsNullOrWhiteSpace(item.Detail))
             {
                 <div style="font-size:0.75rem;color:var(--text-tertiary);">@item.Detail</div>
@@ -37,6 +37,8 @@
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
 
     private LookupItem? _selected;
+
+    private string? Name(LookupItem? item) => Kind == "doctors" ? L.Doctor(item?.Name) : item?.Name;
 
     protected override async Task OnParametersSetAsync()
     {

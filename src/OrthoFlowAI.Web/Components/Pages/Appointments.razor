@@ -1,4 +1,5 @@
 @page "/appointments"
+@attribute [Authorize(Roles = "ClinicOwner,Doctor,Receptionist,Assistant")]
 @inject IApiService ApiService
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
@@ -15,11 +16,11 @@
     </div>
     <div style="display:flex;gap:0.5rem;align-items:center;">
         <MudButtonGroup Variant="Variant.Outlined" Size="Size.Small">
-            <MudButton OnClick="@(() => _viewMode = "month")"
+            <MudButton OnClick="@(() => ShowView("month"))"
                        Class="@(_viewMode == "month" ? "mud-button-filled" : "")">@L["Month"]</MudButton>
-            <MudButton OnClick="@(() => _viewMode = "week")"
+            <MudButton OnClick="@(() => ShowView("week"))"
                        Class="@(_viewMode == "week" ? "mud-button-filled" : "")">@L["Week"]</MudButton>
-            <MudButton OnClick="@(() => _viewMode = "day")"
+            <MudButton OnClick="@(() => ShowView("day"))"
                        Class="@(_viewMode == "day" ? "mud-button-filled" : "")">@L["Day"]</MudButton>
         </MudButtonGroup>
         <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled"
@@ -30,17 +31,17 @@
 </div>
 
 <div style="display:flex;gap:1rem;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap;">
-    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" OnClick="PreviousPeriod" Size="Size.Medium"
+    <MudIconButton Icon="@(L.IsArabic ? Icons.Material.Filled.ChevronRight : Icons.Material.Filled.ChevronLeft)" OnClick="PreviousPeriod" Size="Size.Medium"
                    Style="color:var(--text-secondary);" />
     <MudText Typo="Typo.h6" Style="font-weight:700;min-width:200px;text-align:center;">
         @GetCurrentPeriodLabel()
     </MudText>
-    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" OnClick="NextPeriod" Size="Size.Medium"
+    <MudIconButton Icon="@(L.IsArabic ? Icons.Material.Filled.ChevronLeft : Icons.Material.Filled.ChevronRight)" OnClick="NextPeriod" Size="Size.Medium"
                    Style="color:var(--text-secondary);" />
     <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="GoToToday"
                Style="color:var(--accent-primary);margin-inline-start:0.5rem;">@L["Today"]</MudButton>
     <div style="flex:1;"></div>
-    <MudSelect T="AppointmentStatus?" @bind-Value="_statusFilter" Label="@L["Status"]"
+    <MudSelect T="AppointmentStatus?" @bind-Value="_statusFilter" @bind-Value:after="LoadAppointments" Label="@L["Status"]"
                Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true"
                Style="min-width:160px;">
         <MudSelectItem T="AppointmentStatus?" Value="null">@L["All"]</MudSelectItem>
@@ -48,13 +49,14 @@
         <MudSelectItem T="AppointmentStatus?" Value="AppointmentStatus.Confirmed">@L["Confirmed"]</MudSelectItem>
         <MudSelectItem T="AppointmentStatus?" Value="AppointmentStatus.Completed">@L["Completed"]</MudSelectItem>
         <MudSelectItem T="AppointmentStatus?" Value="AppointmentStatus.Cancelled">@L["Cancelled"]</MudSelectItem>
+        <MudSelectItem T="AppointmentStatus?" Value="AppointmentStatus.Rescheduled">@L["Rescheduled"]</MudSelectItem>
         <MudSelectItem T="AppointmentStatus?" Value="AppointmentStatus.NoShow">@L["No Show"]</MudSelectItem>
     </MudSelect>
 </div>
 
 @if (_loading)
 {
-    <LoadingSpinner Message="Loading appointments..." />
+    <LoadingSpinner />
 }
 else
 {
@@ -62,15 +64,15 @@ else
         @if (_viewMode == "month")
         {
             <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--border-color);">
-                @foreach (var dayName in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" })
+                @foreach (var dayName in new[] { "Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri" })
                 {
                     <div style="padding:0.75rem 0.25rem;text-align:center;background:var(--bg-tertiary);font-weight:600;font-size:0.75rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.05em;">
                         @L[dayName]
                     </div>
                 }
-                @foreach (var day in GetCalendarDays())
+                @foreach (var day in CalendarPeriod.MonthGrid(_currentMonth))
                 {
-                    var isToday = day.Date == DateTime.Today;
+                    var isToday = day.Date == ClinicClock.Today;
                     var isCurrentMonth = day.Month == _currentMonth.Month;
                     var dayAppointments = GetAppointmentsForDay(day);
 
@@ -89,7 +91,7 @@ else
                                 <span style="font-size:0.6875rem;color:var(--text-tertiary);">@dayAppointments.Count</span>
                             }
                         </div>
-                        @foreach (var appt in dayAppointments.Take(3))
+                        @foreach (var appt in dayAppointments.OrderBy(a => a.AppointmentDate).Take(3))
                         {
                             <div style="padding:2px 6px;border-radius:4px;font-size:0.6875rem;font-weight:500;margin-bottom:2px;cursor:pointer;@(GetTypeColor(appt.Type))"
                                  @onclick="@(() => ShowAppointmentDetails(appt))">
@@ -98,7 +100,7 @@ else
                         }
                         @if (dayAppointments.Count > 3)
                         {
-                            <div style="font-size:0.625rem;color:var(--accent-primary);padding:2px 6px;cursor:pointer;">
+                            <div style="font-size:0.625rem;color:var(--accent-primary);padding:2px 6px;cursor:pointer;" @onclick="@(() => ShowView("day", day))">
                                 @L.Format("+{0} more", dayAppointments.Count - 3)
                             </div>
                         }
@@ -111,8 +113,14 @@ else
             <div style="padding:1.5rem;">
                 @if (_appointments.Any())
                 {
+                    DateTime? heading = null;
                     @foreach (var appt in _appointments.OrderBy(a => a.AppointmentDate))
                     {
+                        if (_viewMode == "week" && heading != appt.AppointmentDate.Date)
+                        {
+                            heading = appt.AppointmentDate.Date;
+                            <MudText Typo="Typo.subtitle2" Style="font-weight:700;color:var(--text-secondary);margin:0.75rem 0 0.5rem;">@heading.Value.ToString(L.IsArabic ? "dddd d MMMM" : "dddd, d MMMM")</MudText>
+                        }
                         <div class="appointment-row"
                              style="display:flex;align-items:center;gap:1rem;padding:1rem;border-radius:var(--radius-md);border:1px solid var(--border-color);margin-bottom:0.5rem;cursor:pointer;transition:all var(--transition-fast);"
                              @onclick="@(() => ShowAppointmentDetails(appt))">
@@ -124,7 +132,7 @@ else
                             <div style="flex:1;">
                                 <MudText Typo="Typo.body2" Style="font-weight:600;">@appt.PatientName</MudText>
                                 <MudText Typo="Typo.caption" Style="color:var(--text-secondary);">
-                                    @appt.Type - Dr. @appt.DoctorName
+                                    @L.Of(appt.Type) - @L.Doctor(appt.DoctorName)
                                 </MudText>
                             </div>
                             @* span stops the click from also opening the appointment details *@
@@ -134,7 +142,7 @@ else
                                                    OnClick="@(() => Actions.WhatsAppAsync("appointments", appt.Id))" />
                                 </MudTooltip>
                             </span>
-                            <MudChip T="string" Size="Size.Small" Style="@GetStatusChipStyle(appt.Status)">
+                            <MudChip T="string" Size="Size.Small" Style="@AppointmentLook.Status(appt.Status)">
                                 @L.Of(appt.Status)
                             </MudChip>
                         </div>
@@ -156,7 +164,7 @@ else
     private List<AppointmentResponse> _appointments = new();
     private bool _loading = true;
     private string _viewMode = "month";
-    private DateTime _currentMonth = DateTime.Today;
+    private DateTime _currentMonth = ClinicClock.Today;
     private AppointmentStatus? _statusFilter;
 
     protected override async Task OnInitializedAsync()
@@ -164,25 +172,45 @@ else
         await LoadAppointments();
     }
 
+    private Task ShowView(string view, DateTime? day = null)
+    {
+        _viewMode = view;
+        if (day is { } d) _currentMonth = d;
+        return LoadAppointments();
+    }
+
+    private int _lastLoad;
+
     private async Task LoadAppointments()
     {
+        var load = ++_lastLoad; // clicking "next" quickly: only the last answer is shown
         _loading = true;
         StateHasChanged();
 
         try
         {
+            // Only the days on screen, in clinic time; ApiService converts them to UTC for the API.
+            var (from, until) = CalendarPeriod.Range(_viewMode, _currentMonth);
             var filter = new AppointmentFilterRequest
             {
                 PageNumber = 1,
                 PageSize = 200,
-                // Month boundaries in clinic time; ApiService converts them to UTC for the API.
-                DateFrom = new DateTime(_currentMonth.Year, _currentMonth.Month, 1),
-                DateTo = new DateTime(_currentMonth.Year, _currentMonth.Month, 1).AddMonths(1).AddTicks(-1),
+                DateFrom = from,
+                DateTo = until.AddTicks(-1),
                 Status = _statusFilter
             };
 
-            var result = await ApiService.PostAsync<PaginatedApiResponse<AppointmentResponse>>("api/appointments/filter", filter);
-            _appointments = result?.Success == true ? result.Data : new();
+            var all = new List<AppointmentResponse>();
+            while (true)
+            {
+                var result = await ApiService.PostAsync<PaginatedApiResponse<AppointmentResponse>>("api/appointments/filter", filter);
+                if (load != _lastLoad) return;
+                if (result?.Success != true) break;
+                all.AddRange(result.Data);
+                if (result.Data.Count == 0 || all.Count >= result.TotalCount) break;
+                filter.PageNumber++;
+            }
+            _appointments = all;
         }
         catch (Exception ex)
         {
@@ -190,16 +218,19 @@ else
         }
         finally
         {
-            _loading = false;
-            StateHasChanged();
+            if (load == _lastLoad)
+            {
+                _loading = false;
+                StateHasChanged();
+            }
         }
     }
 
     private string GetCurrentPeriodLabel() => _viewMode switch
     {
         "month" => _currentMonth.ToString("MMMM yyyy"),
-        "week" => L.Format("Week of {0}", _currentMonth.ToString("MMM dd, yyyy")),
-        "day" => _currentMonth.ToString("EEEE, MMMM dd, yyyy"),
+        "week" => L.Format("Week of {0}", CalendarPeriod.WeekStart(_currentMonth).ToString("d MMM yyyy")),
+        "day" => _currentMonth.ToString(L.IsArabic ? "dddd d MMMM yyyy" : "dddd, d MMMM yyyy"),
         _ => _currentMonth.ToString("MMMM yyyy")
     };
 
@@ -229,15 +260,8 @@ else
 
     private void GoToToday()
     {
-        _currentMonth = DateTime.Today;
+        _currentMonth = ClinicClock.Today;
         _ = LoadAppointments();
-    }
-
-    private List<DateTime> GetCalendarDays()
-    {
-        var firstDay = new DateTime(_currentMonth.Year, _currentMonth.Month, 1);
-        var startDay = firstDay.AddDays(-((int)firstDay.DayOfWeek + 5) % 7);
-        return Enumerable.Range(0, 42).Select(i => startDay.AddDays(i)).ToList();
     }
 
     private List<AppointmentResponse> GetAppointmentsForDay(DateTime day)
@@ -245,9 +269,9 @@ else
         return _appointments.Where(a => a.AppointmentDate.Date == day.Date).ToList();
     }
 
-    private void ShowAppointmentDetails(AppointmentResponse appt)
+    private async Task ShowAppointmentDetails(AppointmentResponse appt)
     {
-        Snackbar.Add(L.Format("Appointment: {0} at {1:HH:mm}", appt.PatientName, appt.AppointmentDate), Severity.Info);
+        if (await AppointmentDetailsDialog.ShowAsync(DialogService, appt, L["Appointment"])) await LoadAppointments();
     }
 
     private async Task OpenCreateDialog()
@@ -272,18 +296,7 @@ else
         AppointmentType.Adjustment => "background:var(--success-light);color:var(--success);",
         AppointmentType.Emergency => "background:var(--danger-light);color:var(--danger);",
         AppointmentType.FollowUp => "background:var(--warning-light);color:var(--warning);",
-        AppointmentType.Cleaning => "background:rgba(99,102,241,0.1);color:var(--accent-primary);",
+        AppointmentType.Cleaning => "background:rgba(14,116,144,0.1);color:var(--accent-primary);",
         _ => "background:var(--bg-tertiary);color:var(--text-secondary);"
-    };
-
-    private string GetStatusChipStyle(AppointmentStatus status) => status switch
-    {
-        AppointmentStatus.Scheduled => "background:var(--info-light);color:var(--info);font-weight:600;",
-        AppointmentStatus.Confirmed => "background:rgba(99,102,241,0.1);color:var(--accent-primary);font-weight:600;",
-        AppointmentStatus.Completed => "background:var(--success-light);color:var(--success);font-weight:600;",
-        AppointmentStatus.Cancelled => "background:var(--danger-light);color:var(--danger);font-weight:600;",
-        AppointmentStatus.NoShow => "background:var(--warning-light);color:var(--warning);font-weight:600;",
-        AppointmentStatus.InProgress => "background:var(--info-light);color:var(--info);font-weight:600;",
-        _ => "background:var(--bg-tertiary);"
     };
 }

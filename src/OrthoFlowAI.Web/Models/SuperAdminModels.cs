@@ -81,6 +81,10 @@ public class ClinicDetailResponse
     public ClinicStats Stats { get; set; } = new();
 }
 
+public record DemoAccount(string Clinic, string Role, string Name, string Email);
+
+public record DemoClinicsInfo(string? Password, List<DemoAccount> Accounts, int Clinics, int Patients);
+
 public class ClinicStats
 {
     public int TotalPatients { get; set; }

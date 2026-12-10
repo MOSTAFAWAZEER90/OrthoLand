@@ -1,8 +1,10 @@
 @page "/invoices"
+@attribute [Authorize(Roles = "ClinicOwner,Doctor,Receptionist,Assistant")]
 @inject IApiService ApiService
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
 @inject PatientActions Actions
+@inject IJSRuntime JS
 
 <PageTitle>@L["Invoices - OrthoFlowAI"]</PageTitle>
 
@@ -14,7 +16,8 @@
         </MudText>
     </div>
     <div style="display:flex;gap:0.5rem;">
-        <MudButton StartIcon="@Icons.Material.Filled.FileDownload" Variant="Variant.Outlined" Size="Size.Small">
+        <MudButton StartIcon="@Icons.Material.Filled.FileDownload" Variant="Variant.Outlined" Size="Size.Small"
+                   OnClick="Export" Disabled="@(!Shown.Any())">
             @L["Export"]
         </MudButton>
         <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled"
@@ -63,8 +66,7 @@
                           Margin="Margin.Dense"
                           Style="max-width:300px;"
                           Immediate="true"
-                          DebounceInterval="300"
-                          OnDebounceIntervalElapsed="Search" />
+                          DebounceInterval="300" />
 
             <MudSelect T="InvoiceStatus?" @bind-Value="_statusFilter" Label="@L["Status"]"
                        Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true"
@@ -80,7 +82,7 @@
         </div>
     </div>
 
-    <MudTable T="InvoiceResponse" Items="@_invoices" Hover="true" Dense="false"
+    <MudTable T="InvoiceResponse" Items="@Shown" Hover="true" Dense="false"
               Loading="@_loading" LoadingProgressColor="Color.Primary"
               FixedHeader="true" Height="calc(100vh - 440px)">
         <HeaderContent>
@@ -96,7 +98,7 @@
         </HeaderContent>
         <RowTemplate>
             <MudTd DataLabel="@L["Invoice #"]">
-                <MudText Typo="Typo.body2" Style="font-weight:600;color:var(--accent-primary);">
+                <MudText Typo="Typo.body2" Style="font-weight:600;color:var(--accent-primary);white-space:nowrap;">
                     @context.InvoiceNumber
                 </MudText>
             </MudTd>
@@ -104,7 +106,7 @@
                 <MudText Typo="Typo.body2" Style="font-weight:500;">@context.PatientName</MudText>
                 @if (!string.IsNullOrEmpty(context.DoctorName))
                 {
-                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">Dr. @context.DoctorName</MudText>
+                    <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@L.Doctor(context.DoctorName)</MudText>
                 }
             </MudTd>
             <MudTd DataLabel="@L["Amount"]">
@@ -134,7 +136,7 @@
             </MudTd>
             <MudTd DataLabel="@L["Due Date"]">
                 <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">
-                    @(context.DueDate?.ToString("MMM dd, yyyy") ?? "—")
+                    @(context.DueDate?.ToString("d MMM yyyy") ?? "—")
                 </MudText>
             </MudTd>
             <MudTd DataLabel="@L["Actions"]">
@@ -192,15 +194,7 @@
 
         try
         {
-            var filter = new InvoiceFilterRequest
-            {
-                PageNumber = 1,
-                PageSize = 100,
-                Status = _statusFilter
-            };
-
-            var result = await ApiService.PostAsync<PaginatedApiResponse<InvoiceResponse>>("api/invoices/filter", filter);
-            _invoices = result?.Success == true ? result.Data : new();
+            _invoices = await ApiService.AllPagesAsync<InvoiceResponse>("api/invoices/filter", new InvoiceFilterRequest());
         }
         catch (Exception ex)
         {
@@ -213,7 +207,26 @@
         }
     }
 
-    private async Task Search() => await LoadInvoices();
+    /// <summary>Set by the top-bar search when an invoice number is typed there.</summary>
+    [SupplyParameterFromQuery(Name = "search")]
+    public string? SearchQuery { get; set; }
+    private string? _appliedSearch;
+
+    protected override void OnParametersSet()
+    {
+        if (SearchQuery == _appliedSearch) return;
+        _appliedSearch = SearchQuery;
+        _searchTerm = SearchQuery ?? "";
+    }
+
+    private IEnumerable<InvoiceResponse> Shown => _invoices.Where(i =>
+        (_statusFilter is null || i.Status == _statusFilter) && InvoiceCsv.Matches(i, _searchTerm));
+
+    private async Task Export()
+    {
+        var csv = InvoiceCsv.Build(Shown, L);
+        await JS.InvokeVoidAsync("orthoflowDownload", $"invoices-{ClinicClock.Today:yyyy-MM-dd}.csv", Convert.ToBase64String(csv), "text/csv");
+    }
 
     private async Task OpenCreateDialog()
     {

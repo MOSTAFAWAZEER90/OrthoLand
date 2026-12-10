@@ -45,6 +45,8 @@ public static class ApiHost
         builder.Services.AddInfrastructure(configuration);
         builder.Services.AddSingleton<PrivateFileStore>();
         builder.Services.AddSingleton<SignedFileUrlService>();
+        builder.Services.AddScoped<OrthoFlowAI.Api.Services.PatientFileExchange>();
+        builder.Services.AddScoped<OrthoFlowAI.Infrastructure.Imports.PatientImport>();
         builder.Services.AddApplication();
 
         builder.Services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
@@ -97,7 +99,10 @@ public static class ApiHost
         {
             options.AddPolicy("AllowAll", policy =>
             {
-                var origins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? new[] { "*" };
+                // Only the sites listed in the settings may call the API from a browser; none by default
+                // (the site itself isn't cross-origin).
+                var origins = (configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+                    .Where(o => !string.IsNullOrWhiteSpace(o) && o != "*").ToArray();
                 policy.WithOrigins(origins).AllowAnyMethod().AllowAnyHeader().AllowCredentials();
             });
         });
@@ -127,10 +132,16 @@ public static class ApiHost
                 opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
                 opt.QueueLimit = 5;
             });
-            options.AddPolicy("auth", context =>
+            // The site's own pages call the API from this server, so all their users share one address:
+            // these limits stop floods. Guessing one account's password is stopped by its lockout.
+            static RateLimitPartition<string> PerAddress(HttpContext context, int perMinute) =>
                 RateLimitPartition.GetFixedWindowLimiter(
                     context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = perMinute, Window = TimeSpan.FromMinutes(1) });
+            options.AddPolicy("auth", context => PerAddress(context, 20));
+            options.AddPolicy("signup", context => PerAddress(context, 20));
+            options.AddPolicy("login", context => PerAddress(context, 120));
+            options.AddPolicy("refresh", context => PerAddress(context, 600));
             options.OnRejected = async (context, cancellationToken) =>
             {
                 context.HttpContext.Response.ContentType = "application/json";
@@ -256,12 +267,38 @@ public static class ApiHost
             Log.Error("Could not replace the super admin's public password: {Errors}", string.Join("; ", result.Errors.Select(e => e.Description)));
     }
 
+    /// <summary>Browser protections on every answer: pages, API, css and images alike.</summary>
+    public static WebApplication UseSecurityHeaders(this WebApplication app)
+    {
+        app.Use((context, next) =>
+        {
+            var headers = context.Response.Headers;
+            headers.XContentTypeOptions = "nosniff";
+            // No other site may show this one inside a frame (fake "click here" pages).
+            headers.XFrameOptions = "SAMEORIGIN";
+            headers.ContentSecurityPolicy = "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'";
+            headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+            headers["Permissions-Policy"] = "camera=(self), microphone=(self), geolocation=(), payment=()";
+            // Patients' data must not stay in a shared computer's or a proxy's cache.
+            if (context.Request.Path.StartsWithSegments("/api"))
+                context.Response.OnStarting(() =>
+                {
+                    if (string.IsNullOrEmpty(headers.CacheControl)) headers.CacheControl = "no-store";
+                    return Task.CompletedTask;
+                });
+            return next();
+        });
+        return app;
+    }
+
     /// <summary>
     /// API middleware. When hosted inside the Web app, JSON error handling applies only
     /// to API paths so Blazor pages keep their own error page.
     /// </summary>
     public static WebApplication UseOrthoFlowApi(this WebApplication app, bool hostedInWeb = false)
     {
+        if (!hostedInWeb) app.UseSecurityHeaders(); // the Web app adds them earlier, before its static files
+
         if (hostedInWeb)
             app.UseWhen(ctx => IsApiPath(ctx.Request.Path), api => api.UseMiddleware<ExceptionHandlingMiddleware>());
         else
@@ -383,18 +420,18 @@ public static class ApiHost
         // Every 15 minutes, every day: Egyptian clinics work Saturday-Thursday and into the evening.
         // The job itself stays quiet at night (ReminderSchedule.IsQuietHours).
         RecurringJob.AddOrUpdate<IReminderService>("appointment-reminders",
-            s => s.SendAppointmentRemindersAsync(), "*/15 * * * *", ClinicTimeZone());
+            s => s.SendAppointmentRemindersAsync(), "*/15 * * * *", new RecurringJobOptions { TimeZone = ClinicTimeZone() });
         RecurringJob.AddOrUpdate<IReminderService>("missed-appointments",
-            s => s.SendMissedAppointmentNotificationsAsync(), "0 * * * *", ClinicTimeZone());
+            s => s.SendMissedAppointmentNotificationsAsync(), "0 * * * *", new RecurringJobOptions { TimeZone = ClinicTimeZone() });
         // Daily at 10 AM clinic time: instalment "due soon" / "overdue" WhatsApp reminders.
         RecurringJob.AddOrUpdate<IReminderService>("payment-reminders",
-            s => s.SendPaymentDueRemindersAsync(), "0 10 * * *", ClinicTimeZone());
+            s => s.SendPaymentDueRemindersAsync(), "0 10 * * *", new RecurringJobOptions { TimeZone = ClinicTimeZone() });
         RecurringJob.AddOrUpdate<IReminderService>("treatment-reminders",
-            s => s.SendTreatmentRemindersAsync(), "0 8 * * 1", TimeZoneInfo.Local);
+            s => s.SendTreatmentRemindersAsync(), "0 8 * * 1", new RecurringJobOptions { TimeZone = ClinicTimeZone() });
         RecurringJob.AddOrUpdate<IReminderService>("monthly-reports",
-            s => s.SendMonthlyReportNotificationsAsync(), "0 8 1 * *", TimeZoneInfo.Local);
+            s => s.SendMonthlyReportNotificationsAsync(), "0 8 1 * *", new RecurringJobOptions { TimeZone = ClinicTimeZone() });
         RecurringJob.AddOrUpdate<IReminderService>("birthday-greetings",
-            s => s.SendBirthdayGreetingsAsync(), "0 8 * * *", TimeZoneInfo.Local);
+            s => s.SendBirthdayGreetingsAsync(), "0 8 * * *", new RecurringJobOptions { TimeZone = ClinicTimeZone() });
         // The old "all-reminders" job (every 30 min) would have messaged patients 48x a day.
         RecurringJob.RemoveIfExists("all-reminders");
     }

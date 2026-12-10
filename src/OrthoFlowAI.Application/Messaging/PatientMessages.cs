@@ -1,4 +1,5 @@
 using System.Globalization;
+using OrthoFlowAI.Domain.Enums;
 
 namespace OrthoFlowAI.Application.Messaging;
 
@@ -42,31 +43,68 @@ public static class PatientMessages
         return TimeZoneInfo.ConvertTimeFromUtc(asUtc, tz);
     }
 
+    /// <summary>
+    /// "You have a follow-up tomorrow at 5:00": the day is said the way people say it, and the date
+    /// is next to it so nobody is left guessing.
+    /// </summary>
     public static PatientMessage AppointmentReminder(string patientName, string clinicName, string? doctorName,
-        DateTime appointmentUtc, string? language, string? timeZoneId = null)
+        DateTime appointmentUtc, string? language, string? timeZoneId = null,
+        AppointmentType? type = null, DateTime? nowUtc = null)
     {
         var local = ToLocal(appointmentUtc, timeZoneId);
+        var daysAway = (local.Date - ToLocal(nowUtc ?? DateTime.UtcNow, timeZoneId).Date).Days;
         if (IsArabic(language))
         {
             var culture = Arabic();
             var date = local.ToString("dddd d MMMM", culture);
             var time = local.ToString("h:mm tt", culture);
+            var near = daysAway switch { 0 => "النهاردة", 1 => "بكرة", 2 => "بعد بكرة", _ => null };
+            var when = near is null ? $"يوم {date}" : $"{near} ({date})";
             var doctor = string.IsNullOrWhiteSpace(doctorName) ? "" : $" مع د. {doctorName}";
-            return new(PatientMessageKind.AppointmentReminder, "ar", "تذكير بموعد",
-                $"أهلاً {patientName} 👋\nبنفكّرك بميعادك في {clinicName}{doctor} يوم {date} الساعة {time}.\nياريت توصل قبل الميعاد بـ 10 دقايق. لو محتاج تغيّر الميعاد كلّمنا.",
-                new[] { patientName, clinicName, date, time });
+            return new(PatientMessageKind.AppointmentReminder, "ar", near is null ? "تذكير بموعد" : $"ميعادك {near}",
+                $"أهلاً {patientName} 👋\nعندك {TypeName(type, true)} {when} الساعة {time} في {clinicName}{doctor}.\nياريت توصل قبل الميعاد بـ 10 دقايق. لو محتاج تغيّر الميعاد كلّمنا.",
+                new[] { patientName, clinicName, near is null ? date : $"{date} ({near})", time });
         }
         else
         {
             var culture = CultureInfo.GetCultureInfo("en-US");
             var date = local.ToString("dddd, MMMM d", culture);
             var time = local.ToString("h:mm tt", culture);
+            var near = daysAway switch { 0 => "today", 1 => "tomorrow", _ => null };
+            var when = near is null ? $"on {date}" : $"{near} ({date})";
             var doctor = string.IsNullOrWhiteSpace(doctorName) ? "" : $" with Dr. {doctorName}";
-            return new(PatientMessageKind.AppointmentReminder, "en", "Appointment reminder",
-                $"Hi {patientName},\nThis is a reminder of your appointment at {clinicName}{doctor} on {date} at {time}.\nPlease arrive 10 minutes early. Contact us if you need to reschedule.",
-                new[] { patientName, clinicName, date, time });
+            return new(PatientMessageKind.AppointmentReminder, "en", near is null ? "Appointment reminder" : $"Your appointment is {near}",
+                $"Hi {patientName},\nYou have {TypeName(type, false)} {when} at {time} at {clinicName}{doctor}.\nPlease arrive 10 minutes early. Contact us if you need to reschedule.",
+                new[] { patientName, clinicName, near is null ? date : $"{date} ({near})", time });
         }
     }
+
+    private static string TypeName(AppointmentType? type, bool arabic) => (type, arabic) switch
+    {
+        (AppointmentType.Consultation, true) => "كشف",
+        (AppointmentType.Adjustment, true) => "جلسة متابعة للتقويم",
+        (AppointmentType.FollowUp, true) => "إعادة كشف",
+        (AppointmentType.Cleaning, true) => "جلسة تنظيف أسنان",
+        (AppointmentType.XRay, true) => "أشعة",
+        (_, true) => "ميعاد",
+        (AppointmentType.Consultation, false) => "a consultation",
+        (AppointmentType.Adjustment, false) => "a braces adjustment",
+        (AppointmentType.FollowUp, false) => "a follow-up visit",
+        (AppointmentType.Cleaning, false) => "a teeth cleaning",
+        _ => "an appointment",
+    };
+
+    public static (string Subject, string Text) BirthdayGreeting(string patientName, string clinicName, string? language) => IsArabic(language)
+        ? ("كل سنة وأنت طيب 🎉", $"كل سنة وأنت طيب يا {patientName}! 🎉\nكل أسرة {clinicName} بتتمنالك سنة جميلة وابتسامة أحلى.")
+        : ("Happy birthday! 🎉", $"Happy birthday {patientName}! 🎉\nEveryone at {clinicName} wishes you a wonderful year and a healthy smile.");
+
+    public static (string Subject, string Text) WeeklyTip(string patientName, string clinicName, string? language) => IsArabic(language)
+        ? ("نصيحة الأسبوع", $"أهلاً {patientName}،\nافتكر تلبس الأستك زي ما الدكتور قالك، وتنضّف سنانك كويس بعد كل أكلة. 🦷\n— {clinicName}")
+        : ("Tip of the week", $"Hi {patientName},\nRemember to wear your rubber bands as your doctor asked, and to clean your teeth well after every meal. 🦷\n— {clinicName}");
+
+    public static (string Subject, string Text) MonthlyReport(string patientName, string clinicName, string? language) => IsArabic(language)
+        ? ("تقريرك الشهري", $"أهلاً {patientName}،\nتقدر تشوف تقدّم علاجك ومواعيدك من حسابك على الموقع.\n— {clinicName}")
+        : ("Your monthly report", $"Hi {patientName},\nYou can see your treatment progress and appointments in your account on the site.\n— {clinicName}");
 
     public static PatientMessage MissedAppointment(string patientName, string clinicName, DateTime appointmentUtc,
         string? language, string? timeZoneId = null)

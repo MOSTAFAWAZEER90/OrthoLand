@@ -1,0 +1,93 @@
+@using OrthoFlowAI.Web.Models
+@inject IApiService ApiService
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-bottom:1rem;">
+            @L["Adds made-up clinics with doctors, patients, appointments and invoices, so you can try the whole site. Real clinics are not touched, and no message is sent to anyone."]
+        </MudText>
+
+        @if (_busy)
+        {
+            <LoadingSpinner Message="@(_info is { Clinics: > 0 } ? L["Loading..."] : L["Adding... this can take a minute"])" />
+        }
+        else if (_info is { Clinics: > 0 } info)
+        {
+            @if (info.Password is { } password)
+            {
+                <MudText Typo="Typo.body1" Style="font-weight:600;">@L.Format("Added {0} clinics with {1} patients.", info.Clinics, info.Patients)</MudText>
+                <MudAlert Severity="Severity.Warning" Dense="true" Style="margin:0.75rem 0;">
+                    @L["Password for all these accounts:"] <strong dir="ltr" style="font-family:monospace;font-size:1.05rem;user-select:all;">@password</strong>
+                    <br />@L["Copy it now: it is not shown again."]
+                </MudAlert>
+            }
+            else
+            {
+                <MudText Typo="Typo.body1" Style="font-weight:600;">@L.Format("There are {0} demo clinics now with {1} patients.", info.Clinics, info.Patients)</MudText>
+                <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin:0.25rem 0 0.75rem;">@L["Forgot the password? Remove the demo data and add it again."]</MudText>
+            }
+            <div style="max-height:45vh;overflow-y:auto;">
+                @foreach (var clinic in info.Accounts.GroupBy(a => a.Clinic))
+                {
+                    <MudText Typo="Typo.subtitle2" Style="font-weight:700;margin-top:0.75rem;">@clinic.Key</MudText>
+                    @foreach (var account in clinic)
+                    {
+                        <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:0.35rem 0;border-bottom:1px solid var(--border-light);">
+                            <MudText Typo="Typo.body2">@account.Name · @L.Of(account.Role)</MudText>
+                            <span dir="ltr" style="font-size:0.8125rem;user-select:all;">@account.Email</span>
+                        </div>
+                    }
+                }
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (!_busy && _info is { Clinics: > 0 })
+        {
+            <MudButton OnClick="Remove" Color="Color.Error" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.DeleteForever">@L["Remove demo data"]</MudButton>
+        }
+        else if (!_busy && _info is not null)
+        {
+            <MudButton OnClick="Add" Variant="Variant.Filled" Style="color:white;" StartIcon="@Icons.Material.Filled.Add">@L["Add demo data"]</MudButton>
+        }
+        <MudButton OnClick="@(() => MudDialog.Close())" Disabled="_busy">@L["Close"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private DemoClinicsInfo? _info;
+    private bool _busy;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync() =>
+        _info = (await ApiService.GetAsync<ApiResponse<DemoClinicsInfo>>("api/super-admin/clinics/demo"))?.Data;
+
+    private async Task Add()
+    {
+        _busy = true;
+        var result = await ApiService.PostAsync<ApiResponse<DemoClinicsInfo>>("api/super-admin/clinics/demo");
+        _busy = false;
+        if (result?.Data is { } added) _info = added;
+        else Snackbar.Add(L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."], Severity.Error);
+    }
+
+    private async Task Remove()
+    {
+        var ok = await DialogService.ShowMessageBoxAsync(L["Remove demo data"],
+            L["Delete the demo clinics with their accounts, patients and everything in them? This can't be undone. Real clinics stay as they are."],
+            yesText: L["Delete"], cancelText: L["Cancel"]);
+        if (ok != true) return;
+
+        _busy = true;
+        var result = await ApiService.DeleteAsync<ApiResponse<int>>("api/super-admin/clinics/demo");
+        _busy = false;
+        if (result?.Success == true) Snackbar.Add(L["Demo data removed"], Severity.Success);
+        else Snackbar.Add(L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."], Severity.Error);
+        await LoadAsync();
+    }
+}

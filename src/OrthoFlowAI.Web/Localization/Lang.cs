@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.JSInterop;
 
 namespace OrthoFlowAI.Web.Localization;
@@ -12,6 +13,24 @@ namespace OrthoFlowAI.Web.Localization;
 public sealed class Lang
 {
     public const string StorageKey = "orthoflow-lang";
+
+    /// <summary>
+    /// Month and day names follow the page's language, never the server's: on a hosting server
+    /// set to English, "10 نوفمبر" was written "10 November" in the middle of an Arabic page.
+    /// Digits and separators are the same in both languages.
+    /// </summary>
+    public static readonly CultureInfo ArabicCulture = Culture("ar-EG");
+    public static readonly CultureInfo EnglishCulture = Culture("en-US");
+
+    /// <summary>The culture for a request, from the cookie that App.razor keeps next to the saved choice.</summary>
+    public static CultureInfo CultureFor(string? cookie) => cookie == "en" ? EnglishCulture : ArabicCulture;
+
+    private static CultureInfo Culture(string name)
+    {
+        var c = new CultureInfo(name, useUserOverride: false) { NumberFormat = (NumberFormatInfo)CultureInfo.InvariantCulture.NumberFormat.Clone() };
+        c.DateTimeFormat.Calendar = new GregorianCalendar();
+        return CultureInfo.ReadOnly(c);
+    }
 
     private readonly IJSRuntime _js;
     private bool _loaded;
@@ -33,6 +52,15 @@ public sealed class Lang
 
     /// <summary>A code shown to the user that may be an enum or a string such as "InProgress" or "in_progress".</summary>
     public string Of(string? value) => string.IsNullOrWhiteSpace(value) ? "" : this[Arabic.CodeText(value)];
+
+    /// <summary>A doctor's name with the title in the page's language, whether or not it was sent with "Dr.".</summary>
+    public string Doctor(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "";
+        name = name.Trim();
+        if (name.StartsWith("Dr. ", StringComparison.OrdinalIgnoreCase)) name = name[4..].Trim();
+        return name.StartsWith("د.") ? name : $"{this["Dr."]} {name}";
+    }
 
     /// <summary>
     /// Keys are normally English (translated via <see cref="Arabic.Texts"/>); a few pages were

@@ -1,4 +1,5 @@
 @page "/patients"
+@attribute [Authorize(Roles = "ClinicOwner,Doctor,Receptionist,Assistant")]
 @inject IApiService ApiService
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
@@ -21,10 +22,18 @@
             </MudText>
         }
     </div>
-    <MudButton StartIcon="@Icons.Material.Filled.PersonAdd" Variant="Variant.Filled"
-               OnClick="OpenCreateDialog" Style="color:white;">
-        @L["Add Patient"]
-    </MudButton>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        @if (_canImport)
+        {
+            <MudButton StartIcon="@Icons.Material.Filled.UploadFile" Variant="Variant.Outlined" Color="Color.Primary" OnClick="OpenImportDialog">
+                @L["Upload from Excel"]
+            </MudButton>
+        }
+        <MudButton StartIcon="@Icons.Material.Filled.PersonAdd" Variant="Variant.Filled"
+                   OnClick="OpenCreateDialog" Style="color:white;">
+            @L["Add Patient"]
+        </MudButton>
+    </div>
 </div>
 
 <MudCard Class="content-card">
@@ -42,7 +51,7 @@
                           DebounceInterval="300"
                           OnDebounceIntervalElapsed="Search" />
 
-            <MudSelect T="PatientStatus?" @bind-Value="_statusFilter" Label="@L["Status"]"
+            <MudSelect T="PatientStatus?" @bind-Value="_statusFilter" @bind-Value:after="LoadPatients" Label="@L["Status"]"
                        Variant="Variant.Outlined" Margin="Margin.Dense"
                        Clearable="true" Style="min-width:150px;">
                 <MudSelectItem T="PatientStatus?" Value="null">@L["All Statuses"]</MudSelectItem>
@@ -53,7 +62,7 @@
                 <MudSelectItem T="PatientStatus?" Value="PatientStatus.Cancelled">@L["Cancelled"]</MudSelectItem>
             </MudSelect>
 
-            <MudSelect T="TreatmentType?" @bind-Value="_treatmentFilter" Label="@L["Treatment"]"
+            <MudSelect T="TreatmentType?" @bind-Value="_treatmentFilter" @bind-Value:after="LoadPatients" Label="@L["Treatment"]"
                        Variant="Variant.Outlined" Margin="Margin.Dense"
                        Clearable="true" Style="min-width:160px;">
                 <MudSelectItem T="TreatmentType?" Value="null">@L["All Types"]</MudSelectItem>
@@ -105,7 +114,7 @@
                 </MudChip>
             </MudTd>
             <MudTd DataLabel="@L["Doctor"]">
-                <MudText Typo="Typo.body2">@(context.DoctorName ?? L["Unassigned"])</MudText>
+                <MudText Typo="Typo.body2">@(context.DoctorName is null ? L["Unassigned"] : L.Doctor(context.DoctorName))</MudText>
             </MudTd>
             <MudTd DataLabel="@L["Treatment"]">
                 @if (context.TreatmentType.HasValue)
@@ -124,7 +133,7 @@
             </MudTd>
             <MudTd DataLabel="@L["Since"]">
                 <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">
-                    @context.CreatedAt.ToString("MMM dd, yyyy")
+                    @context.CreatedAt.ToString("d MMM yyyy")
                 </MudText>
             </MudTd>
             <MudTd DataLabel="@L["Actions"]">
@@ -167,8 +176,21 @@
     private string? _appliedSearch;
     private bool _loaded;
 
-    protected override async Task OnInitializedAsync() =>
-        _doctorView = (await AuthService.GetCurrentUserAsync())?.Role == UserRole.Doctor;
+    private bool _canImport;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var role = (await AuthService.GetCurrentUserAsync())?.Role;
+        _doctorView = role == UserRole.Doctor;
+        _canImport = role is UserRole.ClinicOwner or UserRole.Doctor or UserRole.Receptionist;
+    }
+
+    private async Task OpenImportDialog()
+    {
+        var dialog = await DialogService.ShowAsync<ImportPatientsDialog>("", new DialogParameters<ImportPatientsDialog> { { x => x.ChooseDoctor, !_doctorView } },
+            new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Large, FullWidth = true, BackdropClick = false });
+        if (await dialog.Result is { Canceled: false }) await LoadPatients();
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -179,8 +201,11 @@
         await LoadPatients();
     }
 
+    private int _lastLoad;
+
     private async Task LoadPatients()
     {
+        var load = ++_lastLoad; // a slower, older search must not replace a newer one
         _loading = true;
         StateHasChanged();
 
@@ -188,22 +213,14 @@
         {
             var filter = new PatientFilterRequest
             {
-                PageNumber = 1,
-                PageSize = 50,
                 SearchTerm = string.IsNullOrWhiteSpace(_searchTerm) ? null : _searchTerm,
                 Status = _statusFilter,
                 TreatmentType = _treatmentFilter
             };
 
-            var result = await ApiService.PostAsync<PaginatedApiResponse<PatientListResponse>>("api/patients/filter", filter);
-            if (result?.Success == true)
-            {
-                _patients = result.Data;
-            }
-            else
-            {
-                _patients = new();
-            }
+            var patients = await ApiService.AllPagesAsync<PatientListResponse>("api/patients/filter", filter);
+            if (load != _lastLoad) return;
+            _patients = patients;
         }
         catch (Exception ex)
         {
@@ -211,8 +228,11 @@
         }
         finally
         {
-            _loading = false;
-            StateHasChanged();
+            if (load == _lastLoad)
+            {
+                _loading = false;
+                StateHasChanged();
+            }
         }
     }
 

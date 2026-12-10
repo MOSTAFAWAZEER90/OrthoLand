@@ -1,7 +1,9 @@
 @page "/branches"
+@attribute [Authorize(Roles = "ClinicOwner,Doctor,Receptionist,Assistant")]
 @inject IApiService ApiService
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
+@inject OrthoFlowAI.Web.Services.IAuthService AuthService
 
 <PageTitle>@L["Branches - OrthoFlowAI"]</PageTitle>
 
@@ -12,14 +14,17 @@
             @L["Manage clinic locations"]
         </MudText>
     </div>
+    @if (_canEdit)
+    {
     <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" OnClick="OpenCreateDialog" Style="color:white;">
         @L["Add Branch"]
     </MudButton>
+    }
 </div>
 
 @if (_loading)
 {
-    <LoadingSpinner Message="Loading branches..." />
+    <LoadingSpinner />
 }
 else if (_branches.Count == 0)
 {
@@ -48,10 +53,13 @@ else
                                 }
                             </div>
                         </div>
+                        @if (_canEdit)
+                        {
                         <div style="display:flex;gap:0.25rem;">
-                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => OpenEditDialog(branch))" Title="@L["Edit"]" />
-                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => DeleteBranch(branch))" Title="@L["Delete"]" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => OpenEditDialog(branch))" aria-label="@L["Edit"]" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => DeleteBranch(branch))" aria-label="@L["Delete"]" />
                         </div>
+                        }
                     </div>
                     @if (!string.IsNullOrEmpty(branch.Address))
                     {
@@ -84,8 +92,12 @@ else
     private List<Branch> _branches = new();
     private bool _loading = true;
 
+    /// <summary>Only the owner changes this page (same rule as the API); the team reads it.</summary>
+    private bool _canEdit;
+
     protected override async Task OnInitializedAsync()
     {
+        _canEdit = (await AuthService.GetCurrentUserAsync())?.Role == UserRole.ClinicOwner;
         await LoadBranches();
     }
 
@@ -115,7 +127,7 @@ else
         var parameters = new DialogParameters<BranchDialog> { { x => x.IsEdit, false } };
         var dialog = await DialogService.ShowAsync<BranchDialog>(L["Add Branch"], parameters);
         var result = await dialog.Result;
-        if (!result.Canceled) await LoadBranches();
+        if (result is { Canceled: false }) await LoadBranches();
     }
 
     private async Task OpenEditDialog(Branch branch)
@@ -127,7 +139,7 @@ else
         };
         var dialog = await DialogService.ShowAsync<BranchDialog>(L["Edit Branch"], parameters);
         var result = await dialog.Result;
-        if (!result.Canceled) await LoadBranches();
+        if (result is { Canceled: false }) await LoadBranches();
     }
 
     private async Task DeleteBranch(Branch branch)

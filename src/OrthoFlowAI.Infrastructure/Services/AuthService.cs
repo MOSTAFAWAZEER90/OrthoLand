@@ -142,8 +142,8 @@ public class AuthService : IAuthService
             City = request.City,
             Country = "Egypt",
             Language = "Arabic",
-            PrimaryColor = "#6366f1",
-            SecondaryColor = "#06b6d4",
+            PrimaryColor = "#0e7490",
+            SecondaryColor = "#14b8a6",
             SubscriptionPlan = nameof(SubscriptionPlan.Starter),
             SubscriptionStatus = nameof(SubscriptionStatus.Trial),
             IsActive = true,
@@ -316,6 +316,26 @@ public class AuthService : IAuthService
     internal static string HashToken(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
+    public Task DeactivateUserAsync(string userId) => SetUserActiveAsync(userId, false);
+
+    public async Task SetUserActiveAsync(string userId, bool active)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null || user.IsActive == active) return;
+        // Never reach into another clinic, whatever id was passed.
+        if (_db.CurrentClinicId is { } clinic && user.ClinicId != clinic) return;
+
+        user.IsActive = active;
+        await _userManager.UpdateAsync(user);
+        if (!active)
+        {
+            await _userManager.UpdateSecurityStampAsync(user);
+            await RevokeAllAsync(userId, DateTime.UtcNow);
+        }
+        AccountStatus.Forget(userId);
+        _logger.LogInformation("Login {UserId} is now {State}", userId, active ? "active" : "stopped");
+    }
+
     public async Task<ApiResponse> LogoutAsync(string userId)
     {
         // Logout now really ends the session: no refresh token of this user works any more.
@@ -363,14 +383,14 @@ public class AuthService : IAuthService
               <div dir="rtl" style="text-align:right">
                 <p>أهلًا {name}،</p>
                 <p>حد طلب كلمة سر جديدة لحسابك على OrthoFlowAI. اضغط على الزرار ده واختار كلمة سر جديدة. اللينك شغال لمدة ساعة واحدة ومرة واحدة بس.</p>
-                <p><a href="{href}" style="background:#6366f1;color:#fff;padding:10px 22px;border-radius:8px;text-decoration:none;display:inline-block">اختار كلمة سر جديدة</a></p>
+                <p><a href="{href}" style="background:#0e7490;color:#fff;padding:10px 22px;border-radius:8px;text-decoration:none;display:inline-block">اختار كلمة سر جديدة</a></p>
                 <p style="color:#666">لو مش انت اللي طلبت، تجاهل الرسالة دي وكلمة السر بتاعتك مش هتتغير.</p>
               </div>
               <hr style="border:none;border-top:1px solid #ddd">
               <div dir="ltr">
                 <p>Hello {name},</p>
                 <p>Someone asked for a new password for your OrthoFlowAI account. Use the button below to choose one. The link works once, for one hour.</p>
-                <p><a href="{href}" style="background:#6366f1;color:#fff;padding:10px 22px;border-radius:8px;text-decoration:none;display:inline-block">Choose a new password</a></p>
+                <p><a href="{href}" style="background:#0e7490;color:#fff;padding:10px 22px;border-radius:8px;text-decoration:none;display:inline-block">Choose a new password</a></p>
                 <p style="color:#666">If you didn't ask for this, ignore this email; your password stays the same.</p>
               </div>
             </div>
@@ -428,6 +448,9 @@ public class AuthService : IAuthService
                 return ApiResponse.FailResponse("Current password is incorrect.");
             return ApiResponse.FailResponse("Password not accepted.", result.Errors.Select(e => e.Description).ToList());
         }
+
+        // Whoever else was signed in with the old password (a lost phone, a former employee) is out.
+        await RevokeAllAsync(user.Id, DateTime.UtcNow);
 
         return ApiResponse.SuccessResponse("Password changed successfully.");
     }

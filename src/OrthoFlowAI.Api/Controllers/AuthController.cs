@@ -41,6 +41,7 @@ public class AuthController : ControllerBase
     /// A doctor signs up: opens their own practice (new clinic) with a free trial.
     /// </summary>
     [HttpPost("register")]
+    [EnableRateLimiting("signup")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(ApiResponse<AuthResult>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
@@ -71,6 +72,7 @@ public class AuthController : ControllerBase
     /// Authenticate user and return JWT token
     /// </summary>
     [HttpPost("login")]
+    [EnableRateLimiting("login")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(ApiResponse<AuthResult>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
@@ -99,6 +101,7 @@ public class AuthController : ControllerBase
     /// Refresh an expired JWT token
     /// </summary>
     [HttpPost("refresh")]
+    [EnableRateLimiting("refresh")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(ApiResponse<AuthResult>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]

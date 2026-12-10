@@ -3,12 +3,12 @@
 @inject NavigationManager Navigation
 
 <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:0.5rem;min-width:0;">
-    @* Search opens the clinic's patient list: not for patient accounts. *@
-    @if (!_isPatient)
+    @* Search opens the clinic's patient list: for the clinic's own team only. *@
+    @if (_isClinic)
     {
     <div class="topbar-search" style="flex:1;max-width:480px;">
         <MudTextField @bind-Value="_searchTerm"
-                      Placeholder="@L["Search patients, appointments, invoices..."]"
+                      Placeholder="@L["Search a patient or an invoice number..."]"
                       Adornment="Adornment.Start"
                       AdornmentIcon="@Icons.Material.Filled.Search"
                       IconSize="Size.Small"
@@ -21,7 +21,7 @@
     }
 
     <div class="topbar-actions" style="display:flex;align-items:center;gap:0.5rem;margin-inline-start:auto;">
-        @if (!_isPatient)
+        @if (_isClinic)
         {
             <MudIconButton Class="topbar-search-icon" Icon="@Icons.Material.Filled.Search" Href="/patients"
                            Style="color:var(--text-secondary);" aria-label="@L["Search patients..."]" />
@@ -59,7 +59,8 @@
                     }
                     @foreach (var n in _notifications)
                     {
-                        <div style="padding:0.6rem 1rem;border-top:1px solid var(--border-light);@(n.IsRead ? "" : "background:rgba(99,102,241,0.06);")">
+                        <div class="@(LinkOf(n) is null ? "" : "notice-link")" @onclick="@(() => OpenNotification(n))"
+                             style="padding:0.6rem 1rem;border-top:1px solid var(--border-light);@(n.IsRead ? "" : "background:rgba(14,116,144,0.06);")">
                             <MudText Typo="Typo.body2" Style="font-weight:600;">@n.Title</MudText>
                             <MudText Typo="Typo.caption" Style="color:var(--text-secondary);display:block;white-space:pre-line;">@n.Message</MudText>
                             <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);">@n.CreatedAt.ToString("dd/MM HH:mm")</MudText>
@@ -95,7 +96,7 @@
     [Parameter] public EventCallback OnToggleDarkMode { get; set; }
 
     private string _searchTerm = "";
-    private bool _isPatient;
+    private bool _isClinic;
     private string _userName = "User";
     private string _userInitials = "U";
     // Was a hard-coded 3; now the user's real unread count.
@@ -107,7 +108,7 @@
         var user = await AuthService.GetCurrentUserAsync();
         if (user != null)
         {
-            _isPatient = user.Role == UserRole.Patient;
+            _isClinic = user.Role is not (UserRole.Patient or UserRole.SuperAdmin);
             _userName = $"{user.FirstName} {user.LastName}";
             _userInitials = $"{(user.FirstName.Length > 0 ? user.FirstName[0] : "")}{(user.LastName.Length > 0 ? user.LastName[0] : "")}";
             await LoadUnreadCount();
@@ -128,6 +129,25 @@
         StateHasChanged();
     }
 
+    private string? LinkOf(NotificationResponse n) => !_isClinic || string.IsNullOrEmpty(n.RelatedEntityId) ? null : n.RelatedEntityType switch
+    {
+        "Patient" => $"/patients/{n.RelatedEntityId}",
+        "PatientFileRequest" => "/file-requests",
+        _ => null,
+    };
+
+    private async Task OpenNotification(NotificationResponse n)
+    {
+        if (LinkOf(n) is not { } link) return;
+        if (!n.IsRead)
+        {
+            await ApiService.PutAsync<object>($"api/notifications/{n.Id}/read");
+            n.IsRead = true;
+            _notificationCount = Math.Max(0, _notificationCount - 1);
+        }
+        Navigation.NavigateTo(link);
+    }
+
     private async Task MarkAllRead()
     {
         await ApiService.PutAsync<ApiResponse>("api/notifications/read-all");
@@ -139,7 +159,9 @@
     {
         if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(_searchTerm))
         {
-            Navigation.NavigateTo($"/patients?search={Uri.EscapeDataString(_searchTerm)}");
+            var term = _searchTerm.Trim();
+            var page = term.StartsWith("INV", StringComparison.OrdinalIgnoreCase) ? "invoices" : "patients";
+            Navigation.NavigateTo($"/{page}?search={Uri.EscapeDataString(term)}");
         }
     }
 

@@ -30,11 +30,11 @@
                 </MudSelect>
             </MudItem>
             <MudItem xs="12">
-                <MudTextField @bind-Value="Model.TransactionId" Label="Transaction ID (optional)"
+                <MudTextField @bind-Value="Model.TransactionId" Label="@L["Transaction ID (optional)"]"
                               Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12">
-                <MudTextField @bind-Value="Model.Notes" Label="Notes (optional)" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
+                <MudTextField @bind-Value="Model.Notes" Label="@L["Notes (optional)"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
             </MudItem>
         </MudGrid>
     </DialogContent>
@@ -47,7 +47,7 @@
             }
             else
             {
-                @("Record Payment")
+                @L["Record Payment"]
             }
         </MudButton>
     </DialogActions>

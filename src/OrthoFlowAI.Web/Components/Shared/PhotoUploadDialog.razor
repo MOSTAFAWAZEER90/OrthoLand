@@ -32,14 +32,14 @@
                    Margin="Margin.Dense" FullWidth="true">
             @foreach (var cat in Enum.GetValues<PhotoCategory>())
             {
-                <MudSelectItem T="PhotoCategory" Value="cat">@cat</MudSelectItem>
+                <MudSelectItem T="PhotoCategory" Value="cat">@L.Of(cat)</MudSelectItem>
             }
         </MudSelect>
 
-        <MudTextField @bind-Value="_description" Label="Description (optional)" Variant="Variant.Outlined"
+        <MudTextField @bind-Value="_description" Label="@L["Description (optional)"]" Variant="Variant.Outlined"
                       Margin="Margin.Dense" Style="margin-top:0.75rem;" FullWidth="true" />
 
-        <MudDatePicker @bind-Date="_visitDate" Label="Visit Date (optional)" Variant="Variant.Outlined"
+        <MudDatePicker @bind-Date="_visitDate" Label="@L["Visit Date (optional)"]" Variant="Variant.Outlined"
                        Margin="Margin.Dense" Style="margin-top:0.75rem;" DateFormat="yyyy-MM-dd" />
     </DialogContent>
     <DialogActions>
@@ -51,7 +51,7 @@
             }
             else
             {
-                @("Upload")
+                @L["Upload"]
             }
         </MudButton>
     </DialogActions>
@@ -62,24 +62,30 @@
     [Parameter] public string PatientId { get; set; } = string.Empty;
     [Parameter] public Action? OnUploaded { get; set; }
 
+    private const long MaxBytes = 20 * 1024 * 1024;
     private byte[]? _fileBytes;
     private string _fileName = "";
     private long _fileSize;
     private string? _previewUrl;
     private PhotoCategory _category = PhotoCategory.Progress;
     private string _description = "";
-    private DateTime? _visitDate = DateTime.Today;
+    private DateTime? _visitDate = ClinicClock.Today;
     private bool _uploading;
 
     private async Task OnFileSelected(InputFileChangeEventArgs e)
     {
         var file = e.File;
         if (file == null) return;
+        if (file.Size > MaxBytes)
+        {
+            Snackbar.Add(L["The photo is too big. The limit is 20 MB."], Severity.Warning);
+            return;
+        }
 
         _fileSize = file.Size;
         _fileName = file.Name;
         using var ms = new MemoryStream();
-        await file.OpenReadStream(20 * 1024 * 1024).CopyToAsync(ms);
+        await file.OpenReadStream(MaxBytes).CopyToAsync(ms);
         _fileBytes = ms.ToArray();
         _previewUrl = $"data:{file.ContentType};base64,{Convert.ToBase64String(_fileBytes)}";
         StateHasChanged();

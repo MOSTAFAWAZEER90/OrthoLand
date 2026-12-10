@@ -13,10 +13,10 @@ public interface IAppointmentService
     Task<ApiResponse<List<Appointment>>> GetCalendarEventsAsync(
         DateTime startDate, DateTime endDate, string? doctorId = null);
     Task<ApiResponse<Appointment>> CreateAsync(Appointment appointment);
-    Task<ApiResponse<Appointment>> UpdateAsync(Appointment appointment);
+    Task<ApiResponse<Appointment>> UpdateAsync(string id, OrthoFlowAI.Application.DTOs.UpdateAppointmentRequest request, string? userId = null);
     Task<ApiResponse> DeleteAsync(string id);
     Task<ApiResponse<Appointment>> UpdateStatusAsync(string id, AppointmentStatus status);
     Task<ApiResponse<Appointment>> RescheduleAsync(string id, DateTime newDate, DateTime? newEndTime);
     Task<ApiResponse<int>> GetDailyCountAsync(string doctorId, DateTime date);
-    Task<ApiResponse<bool>> CheckAvailabilityAsync(string doctorId, DateTime date, int duration);
+    Task<ApiResponse<bool>> CheckAvailabilityAsync(string doctorId, DateTime date, int duration, string? exceptAppointmentId = null);
 }

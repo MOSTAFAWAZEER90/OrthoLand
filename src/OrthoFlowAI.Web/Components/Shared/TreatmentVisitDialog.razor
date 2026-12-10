@@ -11,10 +11,10 @@
 
         <MudGrid>
             <MudItem xs="12" md="6">
-                <MudDatePicker @bind-Value="_visit.VisitDate" Label="@L["Visit Date"]" Variant="Variant.Outlined" FullWidth="true" />
+                <MudDatePicker @bind-Date="_visitDate" Label="@L["Visit Date"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" md="6">
-                <MudSelect T="PainLevel" @bind-Value="_visit.PainLevel" Label="@L["Pain Level"]" Variant="Variant.Outlined" FullWidth="true">
+                <MudSelect T="PainLevel" @bind-Value="_visit.PainLevel" Label="@L["Pain Level"]" Variant="Variant.Outlined" Margin="Margin.Dense">
                     <MudSelectItem T="PainLevel" Value="PainLevel.None">@L["None"]</MudSelectItem>
                     <MudSelectItem T="PainLevel" Value="PainLevel.Minimal">@L["Minimal"]</MudSelectItem>
                     <MudSelectItem T="PainLevel" Value="PainLevel.Mild">@L["Mild"]</MudSelectItem>
@@ -42,11 +42,11 @@
             </MudItem>
         </MudGrid>
 
-        <MudTextField @bind-Value="_visit.Medication" Label="Medication (if any)" Variant="Variant.Outlined" FullWidth="true" Margin="Margin.Dense" Style="margin-top:1rem;" />
+        <MudTextField @bind-Value="_visit.Medication" Label="@L["Medication (if any)"]" Variant="Variant.Outlined" FullWidth="true" Margin="Margin.Dense" Style="margin-top:1rem;" />
 
         <MudTextField @bind-Value="_visit.DoctorNotes" Label="@L["Doctor Notes"]" Variant="Variant.Outlined" FullWidth="true" Margin="Margin.Dense" Lines="4" Style="margin-top:1rem;" />
 
-        <MudDatePicker @bind-Value="_visit.NextAppointmentDate" Label="Next Appointment Date (optional)" Variant="Variant.Outlined" FullWidth="true" Style="margin-top:1rem;" />
+        <MudDatePicker @bind-Date="_visit.NextAppointmentDate" Label="@L["Next appointment date (optional)"]" Variant="Variant.Outlined" Margin="Margin.Dense" Style="margin-top:1rem;" />
 
         <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);margin-top:1rem;">
             @L["Attach photos to this visit from the Photos tab after saving."]
@@ -55,8 +55,8 @@
 
     <DialogActions>
         <MudButton Variant="Variant.Text" OnClick="Cancel">@L["Cancel"]</MudButton>
-        <MudButton Variant="Variant.Filled" OnClick="Save" Disabled="_saving">
-            @if (_saving) { <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Inherit" /> } else { @(_editing ? "Update" : "Create") }
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Style="color:white;" OnClick="Save" Disabled="_saving">
+            @if (_saving) { <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Inherit" /> } else { @(_editing ? L["Update"] : L["Create"]) }
         </MudButton>
     </DialogActions>
 </MudDialog>
@@ -69,12 +69,14 @@
 
     private bool _editing => ExistingVisit != null;
     private bool _saving;
+    private DateTime? _visitDate = ClinicClock.Today;
     private CreateTreatmentVisitRequest _visit = new();
 
     protected override void OnInitialized()
     {
         if (ExistingVisit != null)
         {
+            _visitDate = ExistingVisit.VisitDate;
             _visit = new CreateTreatmentVisitRequest
             {
                 PatientId = PatientId,
@@ -95,7 +97,7 @@
             {
                 PatientId = PatientId,
                 DoctorId = "",
-                VisitDate = DateTime.Today,
+                VisitDate = ClinicClock.Today,
                 PainLevel = PainLevel.None
             };
         }
@@ -103,6 +105,12 @@
 
     private async Task Save()
     {
+        if (_visitDate is not { } visitDate)
+        {
+            Snackbar.Add(L["Choose the visit date"], Severity.Warning);
+            return;
+        }
+        _visit.VisitDate = visitDate;
         _saving = true;
         StateHasChanged();
 
@@ -125,7 +133,7 @@
             }
             else
             {
-                Snackbar.Add(result?.Message ?? L["Failed to save visit"], Severity.Error);
+                Snackbar.Add(L[ApiService.LastErrorMessage ?? "Failed to save visit"], Severity.Error);
             }
         }
         catch (Exception ex)

@@ -49,13 +49,22 @@
                 </MudSelect>
             </MudItem>
             <MudItem xs="12" sm="6">
+                <LookupPicker Kind="doctors" Label="@L["Doctor"]" @bind-Value="Model.AssignedDoctorId" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
                 <MudDatePicker @bind-Date="Model.TreatmentStartDate" Label="@L["Treatment Start Date"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudDatePicker @bind-Date="Model.EstimatedEndDate" Label="@L["Est. End Date"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="6">
                 <MudNumericField @bind-Value="Model.TotalTreatmentCost" Label="@L["Total Cost"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
             </MudItem>
             <MudItem xs="12">
                 <MudTextField @bind-Value="Model.Diagnosis" Label="@L["Diagnosis"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="Model.TreatmentPlanDescription" Label="@L["Treatment Plan"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
             </MudItem>
             <MudItem xs="12">
                 <MudTextField @bind-Value="Model.Notes" Label="@L["Notes"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
@@ -95,6 +104,10 @@
             return;
         }
 
+        // An empty box means "none", not an invalid email or phone.
+        if (string.IsNullOrWhiteSpace(Model.Email)) Model.Email = null;
+        if (string.IsNullOrWhiteSpace(Model.Phone)) Model.Phone = null;
+
         _saving = true;
         StateHasChanged();
 
@@ -114,7 +127,10 @@
                     City = Model.City,
                     Diagnosis = Model.Diagnosis,
                     TreatmentType = Model.TreatmentType,
+                    AssignedDoctorId = Model.AssignedDoctorId,
                     TreatmentStartDate = Model.TreatmentStartDate,
+                    EstimatedEndDate = Model.EstimatedEndDate,
+                    TreatmentPlanDescription = Model.TreatmentPlanDescription,
                     TotalTreatmentCost = Model.TotalTreatmentCost,
                     Notes = Model.Notes
                 };
@@ -126,7 +142,7 @@
                 }
                 else
                 {
-                    Snackbar.Add(L["Failed to update patient"], Severity.Error);
+                    Snackbar.Add(L[ApiService.LastErrorMessage ?? "Failed to update patient"], Severity.Error);
                 }
             }
             else
@@ -139,7 +155,7 @@
                 }
                 else
                 {
-                    Snackbar.Add(L["Failed to create patient"], Severity.Error);
+                    Snackbar.Add(L[ApiService.LastErrorMessage ?? "Failed to create patient"], Severity.Error);
                 }
             }
         }

@@ -51,7 +51,7 @@
             }
             else
             {
-                @("Create Invoice")
+                @L["Create Invoice"]
             }
         </MudButton>
     </DialogActions>
@@ -86,7 +86,7 @@
             }
             else
             {
-                Snackbar.Add(ApiService.LastErrorMessage ?? L["Failed to create invoice"], Severity.Error);
+                Snackbar.Add(L[ApiService.LastErrorMessage ?? "Failed to create invoice"], Severity.Error);
             }
         }
         catch (Exception ex)

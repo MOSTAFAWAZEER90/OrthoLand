@@ -1,0 +1,134 @@
+@* One appointment with everything reception does to it: confirm, came, missed, move, cancel. *@
+@inject IApiService ApiService
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+@inject PatientActions Actions
+@inject NavigationManager Navigation
+
+<MudDialog>
+    <TitleContent>
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+            <MudIcon Icon="@Icons.Material.Filled.Event" Color="Color.Primary" />
+            <MudText Typo="Typo.h6" Style="font-weight:700;">@Appointment.PatientName</MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <div class="appt-when">
+            <div class="appt-time">@Appointment.AppointmentDate.ToString("HH:mm")</div>
+            <div>
+                <MudText Typo="Typo.subtitle1" Style="font-weight:700;">@Appointment.AppointmentDate.ToString(L.IsArabic ? "dddd d MMMM yyyy" : "dddd, d MMMM yyyy")</MudText>
+                <MudText Typo="Typo.body2" Style="color:var(--text-secondary);">
+                    @L.Of(Appointment.Type) - @L.Format("{0} min", Appointment.Duration) - @L.Doctor(Appointment.DoctorName)
+                </MudText>
+            </div>
+            <MudChip T="string" Size="Size.Small" Style="@AppointmentLook.Status(Appointment.Status)">@L.Of(Appointment.Status)</MudChip>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Appointment.Notes))
+        {
+            <MudText Typo="Typo.body2" Style="margin-top:0.75rem;white-space:pre-line;">@Appointment.Notes</MudText>
+        }
+
+        <div class="big-actions">
+            @if (IsOpen)
+            {
+                @if (Appointment.Status != AppointmentStatus.Confirmed)
+                {
+                    <button type="button" class="big-action info" disabled="@_busy" @onclick="@(() => SetStatus(AppointmentStatus.Confirmed))">
+                        <MudIcon Icon="@Icons.Material.Filled.ThumbUp" Size="Size.Large" /><span>@L["Confirm"]</span>
+                    </button>
+                }
+                <button type="button" class="big-action success" disabled="@_busy" @onclick="@(() => SetStatus(AppointmentStatus.Completed))">
+                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Large" /><span>@L["Patient came"]</span>
+                </button>
+                @if (Appointment.AppointmentDate <= ClinicClock.Now)
+                {
+                    <button type="button" class="big-action warning" disabled="@_busy" @onclick="@(() => SetStatus(AppointmentStatus.NoShow))">
+                        <MudIcon Icon="@Icons.Material.Filled.PersonOff" Size="Size.Large" /><span>@L["Did not come"]</span>
+                    </button>
+                }
+            }
+            @if (Appointment.Status is not (AppointmentStatus.Completed or AppointmentStatus.Cancelled))
+            {
+                <button type="button" class="big-action" disabled="@_busy" @onclick="Edit">
+                    <MudIcon Icon="@Icons.Material.Filled.EditCalendar" Size="Size.Large" /><span>@L["Edit or move"]</span>
+                </button>
+            }
+            @if (IsOpen && Appointment.AppointmentDate >= ClinicClock.Now)
+            {
+                <button type="button" class="big-action whatsapp" disabled="@_busy" @onclick="@(() => Actions.WhatsAppAsync("appointments", Appointment.Id))">
+                    <MudIcon Icon="@Icons.Custom.Brands.WhatsApp" Size="Size.Large" /><span>@L["WhatsApp reminder"]</span>
+                </button>
+            }
+            <button type="button" class="big-action" @onclick="OpenPatient">
+                <MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Large" /><span>@L["Patient file"]</span>
+            </button>
+            @if (IsOpen)
+            {
+                <button type="button" class="big-action danger" disabled="@_busy" @onclick="Cancel">
+                    <MudIcon Icon="@Icons.Material.Filled.EventBusy" Size="Size.Large" /><span>@L["Cancel appointment"]</span>
+                </button>
+            }
+        </div>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = null!;
+    [Parameter, EditorRequired] public AppointmentResponse Appointment { get; set; } = new();
+
+    private bool _busy;
+
+    private bool IsOpen => Appointment.Status is AppointmentStatus.Scheduled or AppointmentStatus.Confirmed
+        or AppointmentStatus.Rescheduled or AppointmentStatus.InProgress;
+
+    /// <summary>Opens the dialog; true when something changed.</summary>
+    public static async Task<bool> ShowAsync(IDialogService dialogs, AppointmentResponse appointment, string title)
+    {
+        var dialog = await dialogs.ShowAsync<AppointmentDetailsDialog>(title,
+            new DialogParameters<AppointmentDetailsDialog> { { x => x.Appointment, appointment } },
+            new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true });
+        return await dialog.Result is { Canceled: false };
+    }
+
+    private async Task SetStatus(AppointmentStatus status)
+    {
+        _busy = true;
+        var result = await ApiService.PutAsync<object>($"api/appointments/{Appointment.Id}/status", new { status });
+        _busy = false;
+        if (result is null)
+        {
+            Snackbar.Add(L[ApiService.LastErrorMessage ?? "Failed to update appointment"], Severity.Error);
+            return;
+        }
+        Snackbar.Add(L["Appointment updated successfully"], Severity.Success);
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+
+    private async Task Cancel()
+    {
+        var sure = await DialogService.ShowMessageBoxAsync(L["Cancel appointment"],
+            L.Format("Cancel the appointment of {0}?", Appointment.PatientName), yesText: L["Yes, cancel it"], cancelText: L["No"]);
+        if (sure == true) await SetStatus(AppointmentStatus.Cancelled);
+    }
+
+    private async Task Edit()
+    {
+        var dialog = await DialogService.ShowAsync<AppointmentDialog>(L["Edit Appointment"], new DialogParameters<AppointmentDialog>
+        {
+            { x => x.IsEdit, true },
+            { x => x.AppointmentId, Appointment.Id },
+            { x => x.Model, new CreateAppointmentRequest
+                {
+                    PatientId = Appointment.PatientId, DoctorId = Appointment.DoctorId, AppointmentDate = Appointment.AppointmentDate,
+                    Type = Appointment.Type, Duration = Appointment.Duration, Notes = Appointment.Notes,
+                } },
+        }, new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true });
+        if (await dialog.Result is { Canceled: false }) MudDialog.Close(DialogResult.Ok(true));
+    }
+
+    private void OpenPatient()
+    {
+        MudDialog.Cancel();
+        Navigation.NavigateTo($"/patients/{Appointment.PatientId}");
+    }
+}

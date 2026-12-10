@@ -1,0 +1,75 @@
+@* The doctor who has the file sees exactly what will leave the clinic before saying yes. *@
+@inject IApiService ApiService
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+            <MudIcon Icon="@Icons.Material.Filled.FolderShared" Color="Color.Primary" />
+            <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Send a patient's file"]</MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <div class="req-summary">
+            <div><b>@L["Going to"]:</b> @L.Doctor(Request.RequesterName) - @Request.ClinicName</div>
+            <div><b>@L["Asked for"]:</b> @Request.PatientName <span dir="ltr">@Request.PatientPhone</span></div>
+        </div>
+        <LookupPicker Kind="patients" Label="@L["Which patient in your clinic?"]" Required="true" Value="@_patientId" ValueChanged="Choose" />
+        @if (_preview is not null)
+        {
+            @if (!_preview.SamePhone)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="my-2">@L["The mobile number is different from the one in the request. Make sure it's the same person."]</MudAlert>
+            }
+            <div class="send-list">
+                <div class="yes"><MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" /> @L["Personal details, diagnosis and treatment plan"]</div>
+                <div class="yes"><MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" /> @L.Format("Visits: {0}", _preview.Visits)</div>
+                <div class="yes"><MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" /> @L.Format("Photos: {0}", _preview.Photos)</div>
+                <div class="yes"><MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" /> @L.Format("Medical documents: {0}", _preview.Documents)</div>
+                <div class="no"><MudIcon Icon="@Icons.Material.Filled.Block" Size="Size.Small" /> @L["Not sent: invoices, payments, contracts and your private notes"]</div>
+            </div>
+            <MudCheckBox T="bool" @bind-Value="_agreed" Color="Color.Primary" Label="@L["The patient agreed that their file goes to this doctor"]" />
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Cancel())" Variant="Variant.Outlined" Style="margin-inline-end:0.5rem;">@L["Cancel"]</MudButton>
+        <MudButton OnClick="Send" Variant="Variant.Filled" Color="Color.Success" Style="color:white;" StartIcon="@Icons.Material.Filled.Check" Disabled="@(_saving || !_agreed || _preview is null)">@L["Accept and send"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = null!;
+    [Parameter] public PatientFileRequestRow Request { get; set; } = new();
+    private string? _patientId;
+    private FileSharePreview? _preview;
+    private bool _agreed, _saving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Request.Candidates.Count > 0) await Choose(Request.Candidates[0].PatientId);
+    }
+
+    private async Task Choose(string? patientId)
+    {
+        _patientId = patientId;
+        _preview = null;
+        _agreed = false;
+        if (!string.IsNullOrEmpty(patientId))
+            _preview = (await ApiService.GetAsync<ApiResponse<FileSharePreview>>($"api/patient-file-requests/{Request.Id}/preview?patientId={Uri.EscapeDataString(patientId)}"))?.Data;
+    }
+
+    private async Task Send()
+    {
+        _saving = true;
+        var result = await ApiService.PostAsync<ApiResponse<object>>($"api/patient-file-requests/{Request.Id}/approve",
+            new ApprovePatientFileRequest { PatientId = _patientId!, PatientAgreed = _agreed });
+        _saving = false;
+        if (result?.Success != true)
+        {
+            Snackbar.Add(L[ApiService.LastErrorMessage ?? "Something went wrong. Try again."], Severity.Error);
+            return;
+        }
+        Snackbar.Add(L["Accepted. The other doctor can receive the file now."], Severity.Success);
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}
