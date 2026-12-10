@@ -13,6 +13,8 @@
     const mix = (a, b, t) => a + (b - a) * t;
     const rgb = (a, b, t, alpha = 1) => `rgba(${a.map((v, i) => Math.round(mix(v, b[i], t))).join(',')},${alpha})`;
 
+    const REST = 10000; // how long the finished teeth stay before they start again
+
     const STEEL = [206, 220, 225], EMBER = [255, 166, 64], HOT = [255, 240, 205], MINT = [94, 226, 206];
 
     // From the middle of the mouth outwards: width, height, shape (incisor, canine, premolar, molar).
@@ -83,6 +85,8 @@
         disconnectedCallback() {
             cancelAnimationFrame(this.frame);
             this.frame = 0;
+            clearTimeout(this.next);
+            clearTimeout(this.leaving);
             this.sizes?.disconnect();
             this.seen?.disconnect();
             if (this.onType) ['input', 'change'].forEach(n => document.removeEventListener(n, this.onType, true));
@@ -116,7 +120,7 @@
             this.rail = scale.querySelector('b');
             const again = scale.querySelector('button');
             again.textContent = this.getAttribute('again') || '';
-            again.addEventListener('click', () => { this.reset(); this.wake(); });
+            again.addEventListener('click', () => this.replay());
             this.appendChild(scale);
         }
 
@@ -198,6 +202,7 @@
             if (still || this.time < (this.form ? .8 : 4.6)) return;
             const box = this.canvas.getBoundingClientRect();
             const x = (e.clientX - box.left - this.w / 2) / this.unit, y = (e.clientY - box.top - this.midY) / this.unit;
+            this.rest();
             const was = this.pointer;
             this.pointer = { x, y };
             if (!was && !tap) return;
@@ -225,8 +230,31 @@
                 this.late = gap > 30 ? (this.late || 0) + 1 : Math.max(0, (this.late || 0) - .25);
                 if (this.late > 20 && !this.slow && this.dpr > 1) { this.slow = true; this.resize(); }
                 this.frame = busy && this.visible ? requestAnimationFrame(loop) : 0;
+                if (!busy) this.rest();
             };
             this.frame = requestAnimationFrame(loop);
+        }
+
+        /** Finished: leave the straight teeth for a while, then play again. Touching them starts the wait over. */
+        rest() {
+            if (this.form || still) return;
+            clearTimeout(this.next);
+            // Out of sight nothing plays; coming back into view starts a new wait (see watch).
+            this.next = setTimeout(() => document.hidden ? this.rest() : this.visible && this.replay(), REST);
+        }
+
+        replay() {
+            clearTimeout(this.next);
+            clearTimeout(this.leaving);
+            if (still) return;
+            this.classList.add('leaving'); // fades out, so the teeth don't jump back
+            this.leaving = setTimeout(() => {
+                clearTimeout(this.next);
+                this.reset();
+                this.draw();
+                this.classList.remove('leaving');
+                this.wake();
+            }, 450);
         }
 
         /** Moves everything on by dt seconds; false once nothing moves any more. */
@@ -237,7 +265,7 @@
             this.wire = form ? ease(span(t, .55, .6)) : ease(span(t, 1.55, .85));
             const working = form ? clamp(Math.abs(this.goal - this.formP) * 3) : span(t, 2.4, .35) * (1 - span(t, 4.5, 1.1));
             this.progress = form ? this.formP : ease(span(t, 2.6, 2.1));
-            let moving = t < (form ? 1.6 : 6.4) || t < this.gleamAt + 1.2 || this.sparks.length > 0 || Math.abs(this.goal - this.formP) > .002;
+            let moving = t < (form ? 1.6 : 6.4) || (this.gleamAt < Infinity && t < this.gleamAt + 1.2) || this.sparks.length > 0 || Math.abs(this.goal - this.formP) > .002;
 
             for (const o of this.teeth) {
                 const startsAt = .1 + o.rank * .07;

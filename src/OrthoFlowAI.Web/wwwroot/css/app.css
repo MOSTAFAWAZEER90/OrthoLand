@@ -915,6 +915,9 @@ ortho-smile canvas { position: relative; display: block; width: 100%; height: 10
 .smile-hero ortho-smile { flex: 1 1 auto; min-height: clamp(300px, 46vh, 560px); margin-top: 1rem; }
 .smile-hero ortho-smile canvas { position: absolute; inset: 0 0 3.5rem; height: calc(100% - 3.5rem); cursor: grab; -webkit-mask: linear-gradient(transparent, #000 34%); mask: linear-gradient(transparent, #000 34%); }
 
+ortho-smile canvas, .smile-rail b { transition: opacity 0.45s ease; }
+ortho-smile.leaving canvas, ortho-smile.leaving .smile-rail b { opacity: 0; }
+
 .smile-scale {
     position: absolute;
     inset: auto 0 0;
