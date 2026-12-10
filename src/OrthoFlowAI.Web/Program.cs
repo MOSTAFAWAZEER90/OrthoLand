@@ -60,6 +60,9 @@ try
     // Blazor's "not found" page only for UI paths; API 404s stay plain.
     app.UseWhen(ctx => !ApiHost.IsApiPath(ctx.Request.Path),
         ui => ui.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
+    // Here, not at the very start: the two lines above send a failed request round again for
+    // "/not-found" or "/Error", and only a route search that comes after them finds that page.
+    app.UseRouting();
     // Pages (and the live connection that draws them) use the visitor's language for dates.
     app.Use((ctx, next) =>
     {

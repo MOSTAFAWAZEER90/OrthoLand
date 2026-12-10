@@ -6,7 +6,7 @@
 
 ## 1. باسورد السوبر أدمن (ضروري قبل أي نشر) ⬜
 - **اتأكدنا يوم 10/12/2026:** الباسورد اللي في الملف لسه القديم المعروف، فالسوبر أدمن مش هيعرف يدخل على الموقع لحد ما تغيّره.
-- افتح `src/OrthoFlowAI.Web/appsettings.Production.json`، وغيّر `Seed:SuperAdminPassword` لباسورد جديد قوي: 8 حروف على الأقل، فيها حرف كبير وصغير ورقم ورمز.
+- أسهل طريقة: شغّل `powershell -ExecutionPolicy Bypass -File scripts\set-admin-password.ps1`، هيسألك عن الباسورد الجديد ويحفظه في الملف. (أو غيّر `Seed:SuperAdminPassword` بإيدك في `src/OrthoFlowAI.Web/appsettings.Production.json`.)
 - اعمل Publish. الموقع بيبدّل الباسورد لوحده أول ما يشتغل (جربناها على نسخة محلية ونجحت).
 - ادخل بـ `admin@orthoflow.ai` والباسورد الجديد.
 
