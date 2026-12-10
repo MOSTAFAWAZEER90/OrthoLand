@@ -388,12 +388,12 @@ public class SuperAdminClinicsController : ControllerBase
         return Ok(ApiResponse<SuperAdminStatsResponse>.SuccessResponse(stats, "Global stats retrieved"));
     }
 
-    /// <summary>Which demo clinics are there now, and their logins (never the password).</summary>
+    /// <summary>Which demo clinics are there now, and their logins.</summary>
     [HttpGet("demo")]
     public async Task<IActionResult> DemoStatus([FromServices] DemoClinics demo) =>
         Ok(ApiResponse<DemoClinicsStatus>.SuccessResponse(await demo.StatusAsync()));
 
-    /// <summary>Adds a few made-up clinics with patients to try the site on. The password in the answer is not stored anywhere.</summary>
+    /// <summary>Adds a few made-up clinics with patients to try the site on.</summary>
     [HttpPost("demo")]
     public async Task<IActionResult> AddDemo([FromServices] DemoClinics demo)
     {
@@ -401,7 +401,7 @@ public class SuperAdminClinicsController : ControllerBase
         if (added is null)
             return BadRequest(ApiResponse.FailResponse("The demo clinics are already there. Remove them first to start over."));
         _logger.LogInformation("Super Admin added {Clinics} demo clinics", added.Clinics);
-        return Ok(ApiResponse<DemoClinicsResult>.SuccessResponse(added));
+        return Ok(ApiResponse<DemoClinicsStatus>.SuccessResponse(added));
     }
 
     /// <summary>Deletes the demo clinics and everything in them. Real clinics are never touched.</summary>

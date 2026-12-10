@@ -158,8 +158,8 @@ public class ApplicationUserManager : UserManager<ApplicationIdentityUser>
         }
 
         // The demo passwords are printed in the code and were shown on the login page:
-        // outside Development they open nothing.
-        if (KnownPasswords.IsPublic(password) && !IsDevelopment)
+        // outside Development they open nothing but the made-up clinics.
+        if (KnownPasswords.IsPublic(password) && !IsDevelopment && !KnownPasswords.OpensDemo(user.Email, password))
         {
             return new ApplicationUserManagerResult(
                 user,

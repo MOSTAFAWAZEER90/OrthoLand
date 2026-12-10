@@ -16,6 +16,9 @@ public sealed class SeedOptions
     /// <summary>Create the demo clinic, staff and patients (Development only).</summary>
     public bool DemoData { get; set; }
 
+    /// <summary>Put the made-up clinics of <see cref="Data.DemoClinics"/> on the site by itself, once. Fine on a live site.</summary>
+    public bool DemoClinics { get; set; }
+
     public string SuperAdminEmail { get; set; } = "admin@orthoflow.ai";
 
     /// <summary>

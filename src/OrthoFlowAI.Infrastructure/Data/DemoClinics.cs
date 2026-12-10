@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using OrthoFlowAI.Application.Billing;
@@ -13,16 +12,13 @@ namespace OrthoFlowAI.Infrastructure.Data;
 
 public sealed record DemoAccount(string Clinic, string Role, string Name, string Email);
 
-/// <summary>The accounts just created; the password is random and shown only once.</summary>
-public sealed record DemoClinicsResult(string Password, List<DemoAccount> Accounts, int Clinics, int Patients);
-
-public sealed record DemoClinicsStatus(int Clinics, int Patients, List<DemoAccount> Accounts);
+public sealed record DemoClinicsStatus(string Password, List<DemoAccount> Accounts, int Clinics, int Patients);
 
 /// <summary>
-/// Trial clinics the super admin can add to a running site to look around with, and remove
-/// again completely. Unlike <see cref="SeedData"/> (Development only, public passwords)
-/// every run gets a fresh random password. Names end in "(تجريبي)", e-mail addresses use
-/// the reserved ".example" domain and every reminder is switched off, so nobody is messaged.
+/// Made-up clinics to look around a running site with: added by themselves once when
+/// Seed:DemoClinics is on, or by the super admin, who can also remove them again completely.
+/// Names end in "(تجريبي)", e-mail addresses use the reserved ".example" domain and every
+/// reminder is switched off, so nobody is messaged.
 /// </summary>
 public sealed class DemoClinics(ApplicationDbContext db, UserManager<IdentityUser> users, ApplicationRoleManager roles)
 {
@@ -30,6 +26,15 @@ public sealed class DemoClinics(ApplicationDbContext db, UserManager<IdentityUse
     public const string Marker = "demo-clinics";
 
     public const string EmailDomain = "demo.example";
+
+    /// <summary>
+    /// One easy password for all the demo accounts, the same on every site. It is public, and opens
+    /// nothing but these accounts (see <see cref="KnownPasswords.OpensDemo"/>).
+    /// </summary>
+    public const string Password = "Owner@123";
+
+    /// <summary>Left in the activity trail when they are added, so a restart never brings back what was removed.</summary>
+    private const string AddedAction = "DemoClinicsAdded";
 
     private sealed record Spec(string Name, string City, string Address, SubscriptionPlan Plan, SubscriptionStatus Status,
         int EndsInDays, int Patients, (string First, string Last) Owner, (string First, string Last)[] Doctors);
@@ -74,33 +79,35 @@ public sealed class DemoClinics(ApplicationDbContext db, UserManager<IdentityUse
         var accounts = (await users.Users.Where(u => u.ClinicId != null && ids.Contains(u.ClinicId)).ToListAsync(ct))
             .Select(u => new DemoAccount(clinics.First(c => c.Id == u.ClinicId).Name, u.Role, $"{u.FirstName} {u.LastName}", u.Email!))
             .OrderBy(a => a.Email, StringComparer.Ordinal).ToList();
-        return new DemoClinicsStatus(clinics.Count, patients, accounts);
+        return new DemoClinicsStatus(Password, accounts, clinics.Count, patients);
     }
 
+    /// <summary>For startup: adds them the first time only. Edits are kept, and removed ones stay away.</summary>
+    public async Task<DemoClinicsStatus?> AddOnceAsync(CancellationToken ct = default) =>
+        await db.AuditLogs.IgnoreQueryFilters().AnyAsync(a => a.Action == AddedAction, ct) ? null : await AddAsync(ct);
+
     /// <summary>Null when demo clinics are already there (remove them first to start over).</summary>
-    public async Task<DemoClinicsResult?> AddAsync(CancellationToken ct = default)
+    public async Task<DemoClinicsStatus?> AddAsync(CancellationToken ct = default)
     {
         if (await db.Clinics.IgnoreQueryFilters().AnyAsync(c => c.CreatedBy == Marker, ct)) return null;
 
-        var password = NewPassword();
         // The trail is for what people do; these thousands of made-up rows would only bury it.
         var actor = db.AuditActor;
         db.SetAuditActor(null);
         try
         {
-            var patients = 0;
-            for (var i = 0; i < Specs.Length; i++)
+            // All or nothing: a site stopped half-way must not be left with half the clinics.
+            await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
             {
-                await AddClinicAsync(Specs[i], i + 1, password, ct);
-                patients += Specs[i].Patients;
-            }
-            return new DemoClinicsResult(password, (await StatusAsync(ct)).Accounts, Specs.Length, patients);
-        }
-        catch
-        {
-            db.ChangeTracker.Clear();
-            await RemoveAsync(CancellationToken.None); // nothing half-made is left behind
-            throw;
+                db.ChangeTracker.Clear();
+                await using var all = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(ct) : null;
+                for (var i = 0; i < Specs.Length; i++)
+                    await AddClinicAsync(Specs[i], i + 1, ct);
+                db.AuditLogs.Add(new AuditLog { Action = AddedAction, EntityName = nameof(Clinic) });
+                await db.SaveChangesAsync(ct);
+                if (all is not null) await all.CommitAsync(ct);
+            });
+            return await StatusAsync(ct);
         }
         finally { db.SetAuditActor(actor); }
     }
@@ -142,7 +149,7 @@ public sealed class DemoClinics(ApplicationDbContext db, UserManager<IdentityUse
         (await db.Set<T>().IgnoreQueryFilters().Where(e => clinicIds.Contains(EF.Property<string>(e, "ClinicId"))).ToListAsync(ct))
         .Cast<object>().ToList();
 
-    private async Task AddClinicAsync(Spec spec, int n, string password, CancellationToken ct)
+    private async Task AddClinicAsync(Spec spec, int n, CancellationToken ct)
     {
         var rnd = new Random(1000 + n);
         var now = DateTime.UtcNow;
@@ -341,14 +348,10 @@ public sealed class DemoClinics(ApplicationDbContext db, UserManager<IdentityUse
                 Email = $"{login}@{EmailDomain}", UserName = $"{login}@{EmailDomain}", FirstName = name.First, LastName = name.Last, PhoneNumber = Phone(),
                 Role = role.ToString(), ClinicId = clinic.Id, BranchId = branch.Id, IsActive = true, Language = nameof(Language.Arabic), EmailConfirmed = true,
             };
-            await SeedData.CreateUserAsync(db, users, user, password);
+            await SeedData.CreateUserAsync(db, users, user, Password);
             if (!await roles.AssignUserRoleAsync(user.Id, role.ToString()))
                 throw new InvalidOperationException($"Could not give {user.Email} the role {role}.");
             return user;
         }
     }
-
-    /// <summary>Easy to read out and type (no 0/O, 1/l), still random: 8 letters and digits plus what the password rules ask for.</summary>
-    private static string NewPassword() =>
-        $"Demo-{RandomNumberGenerator.GetString("abcdefghjkmnpqrstuvwxyz23456789", 8)}{RandomNumberGenerator.GetInt32(10, 100)}";
 }

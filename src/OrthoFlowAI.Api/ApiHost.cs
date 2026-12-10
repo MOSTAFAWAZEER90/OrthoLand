@@ -229,6 +229,17 @@ public static class ApiHost
             // Richer presentation data (more patients, instalments, a portal login, a 2nd clinic).
             await DemoDataExtras.SeedAsync(dbContext, userManager, roleManager);
         }
+        if (seedOptions.DemoClinics)
+        {
+            // The site matters more than its demo: slow or failed, it opens without them and the next start tries again.
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            try
+            {
+                if (await services.GetRequiredService<DemoClinics>().AddOnceAsync(limit.Token) is { } added)
+                    Log.Information("Added {Clinics} demo clinics with {Patients} patients", added.Clinics, added.Patients);
+            }
+            catch (Exception ex) { Log.Error(ex, "The demo clinics could not be added"); }
+        }
     }
 
     /// <summary>

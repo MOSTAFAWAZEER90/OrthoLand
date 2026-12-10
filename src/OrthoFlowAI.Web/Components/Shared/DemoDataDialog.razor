@@ -15,19 +15,11 @@
         }
         else if (_info is { Clinics: > 0 } info)
         {
-            @if (info.Password is { } password)
-            {
-                <MudText Typo="Typo.body1" Style="font-weight:600;">@L.Format("Added {0} clinics with {1} patients.", info.Clinics, info.Patients)</MudText>
-                <MudAlert Severity="Severity.Warning" Dense="true" Style="margin:0.75rem 0;">
-                    @L["Password for all these accounts:"] <strong dir="ltr" style="font-family:monospace;font-size:1.05rem;user-select:all;">@password</strong>
-                    <br />@L["Copy it now: it is not shown again."]
-                </MudAlert>
-            }
-            else
-            {
-                <MudText Typo="Typo.body1" Style="font-weight:600;">@L.Format("There are {0} demo clinics now with {1} patients.", info.Clinics, info.Patients)</MudText>
-                <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin:0.25rem 0 0.75rem;">@L["Forgot the password? Remove the demo data and add it again."]</MudText>
-            }
+            <MudText Typo="Typo.body1" Style="font-weight:600;">@L.Format("There are {0} demo clinics now with {1} patients.", info.Clinics, info.Patients)</MudText>
+            <MudAlert Severity="Severity.Warning" Dense="true" Style="margin:0.75rem 0;">
+                @L["Password for all these accounts:"] <strong dir="ltr" style="font-family:monospace;font-size:1.05rem;user-select:all;">@info.Password</strong>
+                <br />@L["Anyone can know it. Remove the demo data before real clinics join."]
+            </MudAlert>
             <div style="max-height:45vh;overflow-y:auto;">
                 @foreach (var clinic in info.Accounts.GroupBy(a => a.Clinic))
                 {

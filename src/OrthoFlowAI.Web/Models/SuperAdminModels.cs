@@ -83,7 +83,7 @@ public class ClinicDetailResponse
 
 public record DemoAccount(string Clinic, string Role, string Name, string Email);
 
-public record DemoClinicsInfo(string? Password, List<DemoAccount> Accounts, int Clinics, int Patients);
+public record DemoClinicsInfo(string Password, List<DemoAccount> Accounts, int Clinics, int Patients);
 
 public class ClinicStats
 {

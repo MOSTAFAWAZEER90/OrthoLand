@@ -36,6 +36,22 @@ public class AccountSecurityTests
         Assert.False(result.Succeeded);
     }
 
+    [Theory]
+    [InlineData("owner1@demo.example", "Owner@123", true)]
+    [InlineData("owner1@demo.example", "Admin@123", false)] // only their own one
+    [InlineData("admin@orthoflow.ai", "Owner@123", false)]
+    [InlineData("doctor@realclinic.com", "Owner@123", false)]
+    [InlineData("owner1@demo.example.evil.com", "Owner@123", false)]
+    [InlineData("owner1@notdemo.example", "Owner@123", false)]
+    [InlineData(null, "Owner@123", false)]
+    public async Task The_demo_password_opens_the_demo_clinics_and_nothing_else(string? email, string password, bool opens)
+    {
+        Assert.Equal(opens, KnownPasswords.OpensDemo(email, password));
+        var result = await new NoPublicPasswordValidator(new Env("Production"))
+            .ValidateAsync(null!, new ApplicationIdentityUser { Email = email }, password);
+        Assert.Equal(opens, result.Succeeded);
+    }
+
     [Fact]
     public async Task Public_password_allowed_for_the_dev_seed()
     {

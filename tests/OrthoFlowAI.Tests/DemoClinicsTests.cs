@@ -44,7 +44,6 @@ public class DemoClinicsTests
         var owner = await users.FindByEmailAsync("owner1@demo.example");
         Assert.True(await users.CheckPasswordAsync(owner!, added.Password));
         Assert.True(await users.IsInRoleAsync(owner!, nameof(UserRole.ClinicOwner)));
-        Assert.False(KnownPasswords.IsPublic(added.Password));
 
         // Nobody is messaged, no doctor is double-booked, and the money adds up.
         Assert.DoesNotContain(await db.ClinicMessagingSettings.ToListAsync(), s => s.WhatsAppEnabled || s.AppointmentReminder1Day || s.InstallmentReminders);
@@ -65,5 +64,29 @@ public class DemoClinicsTests
         Assert.Empty(await db.Users.ToListAsync());
         Assert.Empty(await db.ApplicationUsers.IgnoreQueryFilters().ToListAsync());
         Assert.Empty(await db.Payments.IgnoreQueryFilters().ToListAsync());
+    }
+
+    [Fact]
+    public async Task At_startup_they_come_once_keep_their_edits_and_stay_away_when_removed()
+    {
+        await using var provider = Services();
+        using var scope = provider.CreateScope();
+        var sp = scope.ServiceProvider;
+        await sp.GetRequiredService<ApplicationRoleManager>().SeedRolesAsync();
+        var db = sp.GetRequiredService<ApplicationDbContext>();
+        var demo = sp.GetRequiredService<DemoClinics>();
+
+        Assert.NotNull(await demo.AddOnceAsync());
+        (await db.Patients.IgnoreQueryFilters().FirstAsync()).FirstName = "Edited";
+        await db.SaveChangesAsync();
+
+        Assert.Null(await demo.AddOnceAsync()); // the site restarted
+        Assert.Equal(1, await db.Patients.IgnoreQueryFilters().CountAsync(p => p.FirstName == "Edited"));
+
+        await demo.RemoveAsync();
+        Assert.Null(await demo.AddOnceAsync()); // and again after they were removed
+        Assert.Empty(await db.Clinics.IgnoreQueryFilters().ToListAsync());
+
+        Assert.NotNull(await demo.AddAsync()); // the super admin's button still brings them back
     }
 }
