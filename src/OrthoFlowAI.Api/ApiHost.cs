@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Threading.RateLimiting;
 using Hangfire;
@@ -117,21 +118,6 @@ public static class ApiHost
         builder.Services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddFixedWindowLimiter("fixed", opt =>
-            {
-                opt.PermitLimit = 100;
-                opt.Window = TimeSpan.FromMinutes(1);
-                opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-                opt.QueueLimit = 10;
-            });
-            options.AddSlidingWindowLimiter("sliding", opt =>
-            {
-                opt.PermitLimit = 100;
-                opt.Window = TimeSpan.FromMinutes(1);
-                opt.SegmentsPerWindow = 6;
-                opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-                opt.QueueLimit = 5;
-            });
             // The site's own pages call the API from this server, so all their users share one address:
             // these limits stop floods. Guessing one account's password is stopped by its lockout.
             static RateLimitPartition<string> PerAddress(HttpContext context, int perMinute) =>
@@ -142,16 +128,17 @@ public static class ApiHost
             options.AddPolicy("signup", context => PerAddress(context, 20));
             options.AddPolicy("login", context => PerAddress(context, 120));
             options.AddPolicy("refresh", context => PerAddress(context, 600));
+            options.GlobalLimiter = FairShare.Create();
             options.OnRejected = async (context, cancellationToken) =>
             {
                 context.HttpContext.Response.ContentType = "application/json";
-                var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var ra)
-                    ? ra.TotalSeconds.ToString() : "some time";
+                if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var after))
+                    context.HttpContext.Response.Headers.RetryAfter = Math.Max(1, (int)after.TotalSeconds).ToString(CultureInfo.InvariantCulture);
                 await context.HttpContext.Response.WriteAsJsonAsync(new
                 {
                     success = false,
-                    message = "Rate limit exceeded. Please try again later.",
-                    errors = new[] { $"Retry after {retryAfter} seconds" }
+                    message = FairShare.SlowDownMessage,
+                    errors = Array.Empty<string>()
                 }, cancellationToken);
             };
         });
@@ -160,7 +147,12 @@ public static class ApiHost
 
         // Controllers live in this assembly; add it explicitly so they are found when
         // the API is hosted inside the Web app.
-        builder.Services.AddControllers(o => o.Filters.Add<PatientAccessFilter>())
+        builder.Services.AddControllers(o =>
+            {
+                o.Filters.Add<PatientAccessFilter>();
+                o.Filters.Add<InputGuardFilter>();
+                o.Filters.Add<OneAtATimeFilter>();
+            })
             .AddApplicationPart(typeof(ApiHost).Assembly)
             .AddJsonOptions(o =>
             {
@@ -299,11 +291,7 @@ public static class ApiHost
     {
         if (!hostedInWeb) app.UseSecurityHeaders(); // the Web app adds them earlier, before its static files
 
-        if (hostedInWeb)
-            app.UseWhen(ctx => IsApiPath(ctx.Request.Path), api => api.UseMiddleware<ExceptionHandlingMiddleware>());
-        else
-            app.UseMiddleware<ExceptionHandlingMiddleware>();
-
+        // Outside the error handler, so the log shows the answer the visitor really got.
         app.UseSerilogRequestLogging(options =>
         {
             options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000ms}";
@@ -316,10 +304,16 @@ public static class ApiHost
             };
         });
 
+        if (hostedInWeb)
+            app.UseWhen(ctx => IsApiPath(ctx.Request.Path), api => api.UseMiddleware<ExceptionHandlingMiddleware>());
+        else
+            app.UseMiddleware<ExceptionHandlingMiddleware>();
+
         if (!hostedInWeb) app.UseHttpsRedirection();
         app.UseCors("AllowAll");
-        app.UseRateLimiter();
         app.UseAuthentication();
+        // After the sign-in is known: each account has its own share.
+        app.UseRateLimiter();
         // Tenant + audit need the authenticated user, so they run after UseAuthentication.
         app.UseMiddleware<TenantMiddleware>();
         app.UseMiddleware<SubscriptionGateMiddleware>();

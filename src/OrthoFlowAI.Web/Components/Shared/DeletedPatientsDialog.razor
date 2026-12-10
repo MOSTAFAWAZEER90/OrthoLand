@@ -1,0 +1,74 @@
+@inject IApiService ApiService
+@inject ISnackbar Snackbar
+
+@* Files deleted by mistake: the clinic owner puts one back with a click. *@
+<MudDialog>
+    <TitleContent>
+        <div style="display:flex;align-items:center;gap:0.5rem;">
+            <MudIcon Icon="@Icons.Material.Filled.RestoreFromTrash" Style="color:var(--accent-primary);" />
+            <MudText Typo="Typo.h6" Style="font-weight:600;">@L["Deleted patients"]</MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Style="color:var(--text-secondary);margin-bottom:1rem;">
+            @L["Restoring brings back the whole file: visits, photos and invoices. Cancelled appointments stay cancelled."]
+        </MudText>
+        @if (_patients is null)
+        {
+            <LoadingSpinner Message="@L["Loading..."]" />
+        }
+        else if (_patients.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Style="color:var(--text-tertiary);text-align:center;padding:1.5rem;">@L["No deleted patients."]</MudText>
+        }
+        else
+        {
+            <div style="max-height:50vh;overflow-y:auto;">
+                @foreach (var p in _patients)
+                {
+                    <div @key="p.Id" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;padding:0.6rem 0;border-bottom:1px solid var(--border-light);">
+                        <div style="min-width:0;">
+                            <MudText Typo="Typo.body1" Style="font-weight:600;">@p.Name</MudText>
+                            <MudText Typo="Typo.caption" Style="color:var(--text-tertiary);"><span dir="ltr">@p.Phone</span>@(p.DeletedAt is { } d ? $" · {d:dd/MM/yyyy}" : "")</MudText>
+                        </div>
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Restore"
+                                   Disabled="_busy" OnClick="@(() => Restore(p))" Style="text-transform:none;">@L["Restore"]</MudButton>
+                    </div>
+                }
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Close(DialogResult.Ok(_restored)))">@L["Close"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = null!;
+    [Parameter] public EventCallback OnRestored { get; set; }
+
+    private List<DeletedPatient>? _patients;
+    private bool _busy;
+    private bool _restored;
+
+    protected override async Task OnInitializedAsync() =>
+        _patients = (await ApiService.GetAsync<ApiResponse<List<DeletedPatient>>>("api/patients/deleted"))?.Data ?? [];
+
+    private async Task Restore(DeletedPatient patient)
+    {
+        _busy = true;
+        try
+        {
+            var result = await ApiService.PostAsync<ApiResponse>($"api/patients/{patient.Id}/restore", new { });
+            if (result?.Success == true)
+            {
+                _restored = true;
+                _patients!.Remove(patient);
+                Snackbar.Add(L.Format("{0} is back in the list.", patient.Name), Severity.Success);
+                await OnRestored.InvokeAsync();
+            }
+            else Snackbar.Add(L["Something went wrong. Try again."], Severity.Error);
+        }
+        finally { _busy = false; }
+    }
+}

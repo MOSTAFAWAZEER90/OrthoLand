@@ -126,7 +126,7 @@ public class AuthController : ControllerBase
     [Authorize]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> Logout()
+    public async Task<IActionResult> Logout([FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] LogoutRequest? request = null)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userId))
@@ -136,7 +136,11 @@ public class AuthController : ControllerBase
 
         _logger.LogInformation("User logout: {UserId}", userId);
 
-        var result = await _authService.LogoutAsync(userId);
+        var expires = long.TryParse(User.FindFirstValue("exp"), out var exp)
+            ? DateTimeOffset.FromUnixTimeSeconds(exp).UtcDateTime : DateTime.UtcNow.AddHours(1);
+        Infrastructure.Identity.AccountStatus.SignOut(User.FindFirstValue("jti"), expires.AddMinutes(10));
+
+        var result = await _authService.LogoutAsync(userId, request?.RefreshToken);
         return Ok(result);
     }
 
@@ -219,4 +223,10 @@ public class AuthController : ControllerBase
 public class RefreshTokenRequest
 {
     public string RefreshToken { get; set; } = string.Empty;
+}
+
+public class LogoutRequest
+{
+    /// <summary>The session to end. Empty = every session of this account.</summary>
+    public string? RefreshToken { get; set; }
 }

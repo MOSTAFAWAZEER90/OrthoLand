@@ -92,6 +92,7 @@ public class SubscriptionsController : ControllerBase
     /// Get current clinic's subscription status
     /// </summary>
     [HttpGet("status")]
+    [Authorize(Roles = "ClinicOwner")]
     [ProducesResponseType(typeof(ApiResponse<ClinicSubscriptionStatusResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetStatus()
@@ -111,6 +112,7 @@ public class SubscriptionsController : ControllerBase
     /// Create a Stripe checkout session for subscription upgrade
     /// </summary>
     [HttpPost("checkout")]
+    [Authorize(Roles = "ClinicOwner")]
     [ProducesResponseType(typeof(ApiResponse<SubscriptionCheckoutResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> CreateCheckout([FromBody] CreateCheckoutRequest request)
@@ -140,6 +142,7 @@ public class SubscriptionsController : ControllerBase
     /// Create a Stripe billing portal session
     /// </summary>
     [HttpPost("portal")]
+    [Authorize(Roles = "ClinicOwner")]
     [ProducesResponseType(typeof(ApiResponse<SubscriptionPortalResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> CreatePortal([FromBody] CreatePortalRequest request)

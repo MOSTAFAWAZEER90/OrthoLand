@@ -4,7 +4,7 @@ namespace OrthoFlowAI.Application.DTOs.Common;
 
 public class PaginationRequest
 {
-    [Range(1, int.MaxValue)]
+    [Range(1, 1_000_000)]
     public int PageNumber { get; set; } = 1;
 
     // The web UI loads full lists (photos, branches, staff) with pageSize=200, which the

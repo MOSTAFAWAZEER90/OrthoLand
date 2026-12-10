@@ -194,6 +194,8 @@ public class PhotosController : ControllerBase
             var clinicId = HttpContext.Items["ClinicId"]?.ToString() ?? patient.ClinicId;
             await using (var stream = file.OpenReadStream())
             {
+                if (!await FileSignature.MatchesAsync(stream, extension, HttpContext.RequestAborted))
+                    return BadRequest(ApiResponse.FailResponse(FileSignature.NotARealFileMessage));
                 url = await _files.SaveAsync(stream, "photos", clinicId, extension, HttpContext.RequestAborted);
             }
 
@@ -226,7 +228,15 @@ public class PhotosController : ControllerBase
         photo.CreatedBy = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         await _unitOfWork.Photos.AddAsync(photo);
-        await _unitOfWork.CommitAsync();
+        try
+        {
+            await _unitOfWork.CommitAsync();
+        }
+        catch
+        {
+            _files.Delete(url);
+            throw;
+        }
 
         _logger.LogInformation("Photo uploaded for patient {PatientId}: {FileName}", form.PatientId, photo.FileName);
         return CreatedAtAction(nameof(GetById), new { id = photo.Id }, ApiResponse<PhotoResponse>.SuccessResponse(ToResponse(photo), "Photo uploaded"));
@@ -292,6 +302,7 @@ public class PhotosController : ControllerBase
     /// Delete a photo (soft delete)
     /// </summary>
     [HttpDelete("{id}")]
+    [Authorize(Roles = "ClinicOwner,Doctor,Receptionist")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(string id)

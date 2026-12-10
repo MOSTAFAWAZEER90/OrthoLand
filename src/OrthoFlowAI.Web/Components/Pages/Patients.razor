@@ -23,6 +23,12 @@
         }
     </div>
     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        @if (_isOwner)
+        {
+            <MudButton StartIcon="@Icons.Material.Filled.RestoreFromTrash" Variant="Variant.Text" Color="Color.Primary" OnClick="OpenDeletedDialog">
+                @L["Deleted patients"]
+            </MudButton>
+        }
         @if (_canImport)
         {
             <MudButton StartIcon="@Icons.Material.Filled.UploadFile" Variant="Variant.Outlined" Color="Color.Primary" OnClick="OpenImportDialog">
@@ -143,11 +149,14 @@
                                        OnClick="@(() => NavigateToPatient(context))"
                                        Style="color:var(--accent-primary);" />
                     </MudTooltip>
+                    @if (_canImport)
+                    {
                     <MudTooltip Text="@L["Delete"]">
                         <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small"
                                        OnClick="@(() => ConfirmDelete(context))"
                                        Style="color:var(--danger);" />
                     </MudTooltip>
+                    }
                 </div>
             </MudTd>
         </RowTemplate>
@@ -177,13 +186,20 @@
     private bool _loaded;
 
     private bool _canImport;
+    private bool _isOwner;
 
     protected override async Task OnInitializedAsync()
     {
         var role = (await AuthService.GetCurrentUserAsync())?.Role;
         _doctorView = role == UserRole.Doctor;
+        _isOwner = role == UserRole.ClinicOwner;
         _canImport = role is UserRole.ClinicOwner or UserRole.Doctor or UserRole.Receptionist;
     }
+
+    private Task OpenDeletedDialog() =>
+        DialogService.ShowAsync<DeletedPatientsDialog>("", new DialogParameters<DeletedPatientsDialog>
+            { { x => x.OnRestored, EventCallback.Factory.Create(this, LoadPatients) } },
+            new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true });
 
     private async Task OpenImportDialog()
     {
@@ -275,7 +291,7 @@
         var parameters = new DialogParameters<ConfirmDialog>
         {
             { x => x.Title, L["Delete Patient"] },
-            { x => x.Message, L.Format("Are you sure you want to delete {0} {1}? This action cannot be undone.", patient.FirstName, patient.LastName) },
+            { x => x.Message, L.Format("Delete the file of {0} {1}? The clinic owner can bring it back from 'Deleted patients'.", patient.FirstName, patient.LastName) },
             { x => x.ConfirmText, "Delete" },
             { x => x.OnConfirm, EventCallback.Factory.Create(this, async () =>
             {

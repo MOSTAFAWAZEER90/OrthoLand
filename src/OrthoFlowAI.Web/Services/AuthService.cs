@@ -153,6 +153,25 @@ public class AuthService : IAuthService
 
     public async Task LogoutAsync()
     {
+        // Tell the server first: clearing the browser alone left the session usable for days
+        // by anyone who had copied it.
+        try
+        {
+            var token = await _jsRuntime.InvokeAsync<string?>("sessionStorage.getItem", "authToken");
+            var refresh = await _jsRuntime.InvokeAsync<string?>("sessionStorage.getItem", "refreshToken");
+            if (!string.IsNullOrEmpty(token))
+            {
+                var client = _httpClientFactory.CreateClient("OrthoFlowAI.Api");
+                client.Timeout = TimeSpan.FromSeconds(5);
+                client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                (await client.PostAsJsonAsync("api/auth/logout", new { refreshToken = refresh })).Dispose();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "The server could not be told about the logout");
+        }
+
         try
         {
             await _jsRuntime.InvokeVoidAsync("sessionStorage.removeItem", "authToken");

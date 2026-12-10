@@ -31,4 +31,8 @@
     <Content Update="appsettings*.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="OrthoFlowAI.Tests" />
+  </ItemGroup>
+
 </Project>

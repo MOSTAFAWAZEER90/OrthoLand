@@ -64,7 +64,7 @@ public class CreatePatientRequest
     [MaxLength(500)]
     public string? Tags { get; set; }
 
-    [Range(0, double.MaxValue)]
+    [Range(0, 100_000_000)]
     public decimal TotalTreatmentCost { get; set; }
 
     [MaxLength(2000)]
@@ -131,10 +131,10 @@ public class UpdatePatientRequest
     [MaxLength(500)]
     public string? Tags { get; set; }
 
-    [Range(0, double.MaxValue)]
+    [Range(0, 100_000_000)]
     public decimal? TotalTreatmentCost { get; set; }
 
-    [Range(0, double.MaxValue)]
+    [Range(0, 100_000_000)]
     public decimal? AmountPaid { get; set; }
 
     [MaxLength(2000)]
@@ -206,4 +206,12 @@ public class PatientFilterRequest : PaginationRequest
     public DateTime? DateOfBirthTo { get; set; }
     public decimal? MinAmountRemaining { get; set; }
     public decimal? MaxAmountRemaining { get; set; }
+}
+
+public class DeletedPatient
+{
+    public string Id { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string? Phone { get; set; }
+    public DateTime? DeletedAt { get; set; }
 }

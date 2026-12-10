@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using OrthoFlowAI.Domain.Common;
 
 namespace OrthoFlowAI.Api.Middleware;
@@ -34,12 +36,36 @@ public class ExceptionHandlingMiddleware
         }
     }
 
+    public const string ChangedMeanwhileMessage = "Someone else changed this at the same moment. Open it again and retry.";
+    public const string AlreadySavedMessage = "This is already saved.";
+    public const string NoLongerThereMessage = "Something you chose isn't there any more. Choose again.";
+
+    private static (int Status, string Message)? DatabaseAnswer(SqlException sql) => sql.Number switch
+    {
+        547 => (StatusCodes.Status400BadRequest, NoLongerThereMessage),
+        2601 or 2627 => (StatusCodes.Status409Conflict, AlreadySavedMessage),
+        2628 or 8152 => (StatusCodes.Status400BadRequest, Security.InputGuardFilter.TooLongMessage),
+        8115 or 220 => (StatusCodes.Status400BadRequest, Security.InputGuardFilter.BadValueMessage),
+        _ => null,
+    };
+
     private static async Task HandleExceptionAsync(HttpContext context, Exception exception)
     {
         context.Response.ContentType = "application/json";
 
         var (statusCode, message, errors) = exception switch
         {
+            Infrastructure.Data.NoLongerThereException =>
+                (StatusCodes.Status400BadRequest, NoLongerThereMessage, new List<string>()),
+
+            // Two people saved the same thing in the same moment; the second must look again.
+            DbUpdateConcurrencyException =>
+                (StatusCodes.Status409Conflict, ChangedMeanwhileMessage, new List<string>()),
+
+            // What the database refuses is the sender's mistake, not a broken server.
+            DbUpdateException { InnerException: SqlException sql } when DatabaseAnswer(sql) is { } answer =>
+                (answer.Status, answer.Message, new List<string>()),
+
             ArgumentException =>
                 (StatusCodes.Status400BadRequest, "Something went wrong. Try again.", new List<string>()),
 

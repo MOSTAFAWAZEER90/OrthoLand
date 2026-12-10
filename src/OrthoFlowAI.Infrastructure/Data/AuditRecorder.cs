@@ -16,6 +16,7 @@ public static class AuditActions
     public const string Updated = "Updated";
     public const string Deleted = "Deleted";
     public const string Viewed = "Viewed";
+    public const string Restored = "Restored";
 }
 
 /// <summary>
@@ -71,10 +72,14 @@ public static class AuditRecorder
                               && entry.Property(nameof(BaseEntity.IsDeleted)) is { IsModified: true } d
                               && d.CurrentValue is true && d.OriginalValue is false;
 
+            var restored = entry.State == EntityState.Modified
+                           && entry.Property(nameof(BaseEntity.IsDeleted)) is { IsModified: true, CurrentValue: false, OriginalValue: true };
+
             string action;
             Dictionary<string, object?>? before = null, after = null;
             if (entry.State == EntityState.Added) action = AuditActions.Created;
             else if (entry.State == EntityState.Deleted || softDeleted) action = AuditActions.Deleted;
+            else if (restored) action = AuditActions.Restored;
             else
             {
                 (before, after) = Changes(entry);

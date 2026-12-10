@@ -122,6 +122,7 @@ public class ReferralsController : ControllerBase
     /// Update referral program settings
     /// </summary>
     [HttpPut("settings")]
+    [Authorize(Roles = "ClinicOwner")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> UpdateSettings([FromBody] ReferralProgramSettingsResponse settings)
     {

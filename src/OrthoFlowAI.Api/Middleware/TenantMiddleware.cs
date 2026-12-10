@@ -31,8 +31,9 @@ public class TenantMiddleware
 
             // A login that was stopped ends now, not when its token runs out.
             var accountId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!string.IsNullOrEmpty(accountId) && !await AccountStatus.WorksAsync(
-                    context.RequestServices.GetRequiredService<ApplicationDbContext>(), accountId, clinicId, context.RequestAborted))
+            if (!string.IsNullOrEmpty(accountId) && (AccountStatus.IsSignedOut(context.User.FindFirstValue("jti"))
+                || !await AccountStatus.WorksAsync(context.RequestServices.GetRequiredService<ApplicationDbContext>(),
+                    accountId, clinicId, context.User.FindFirstValue(AccountStatus.StampClaim), context.RequestAborted)))
             {
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                 await context.Response.WriteAsJsonAsync(ApiResponse.FailResponse("Your session has ended. Please sign in again."));

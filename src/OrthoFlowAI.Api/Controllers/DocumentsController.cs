@@ -94,12 +94,18 @@ public class DocumentsController : ControllerBase
         var clinicId = HttpContext.Items["ClinicId"]?.ToString() ?? string.Empty;
         var uploadedById = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 
+        var extension = Path.GetExtension(request.File.FileName);
+        if (!FileSignature.IsDocumentType(extension))
+            return BadRequest(ApiResponse.FailResponse("Only PDF, Word, Excel and image files are allowed."));
+
         // Save file in private storage (not under wwwroot)
         string fileUrl;
         await using (var stream = request.File.OpenReadStream())
         {
+            if (!await FileSignature.MatchesAsync(stream, extension, HttpContext.RequestAborted))
+                return BadRequest(ApiResponse.FailResponse(FileSignature.NotARealFileMessage));
             fileUrl = await _files.SaveAsync(stream, "documents", clinicId,
-                Path.GetExtension(request.File.FileName), HttpContext.RequestAborted);
+                extension, HttpContext.RequestAborted);
         }
 
         var createRequest = new CreateDocumentRequest
@@ -115,7 +121,10 @@ public class DocumentsController : ControllerBase
         var result = await _documentService.CreateAsync(createRequest, uploadedById, fileUrl, request.File.ContentType, request.File.Length);
 
         if (!result.Success)
+        {
+            _files.Delete(fileUrl);
             return BadRequest(result);
+        }
 
         return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result);
     }
@@ -141,6 +150,7 @@ public class DocumentsController : ControllerBase
     /// Sign a document
     /// </summary>
     [HttpPost("{id}/sign")]
+    [Authorize(Roles = "ClinicOwner,Doctor")]
     [ProducesResponseType(typeof(ApiResponse<DocumentResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
@@ -161,6 +171,7 @@ public class DocumentsController : ControllerBase
     /// Bulk sign multiple documents
     /// </summary>
     [HttpPost("bulk-sign")]
+    [Authorize(Roles = "ClinicOwner,Doctor")]
     [ProducesResponseType(typeof(ApiResponse<List<DocumentResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> BulkSign([FromBody] BulkSignRequest request)
@@ -212,6 +223,7 @@ public class DocumentsController : ControllerBase
     /// Delete a document
     /// </summary>
     [HttpDelete("{id}")]
+    [Authorize(Roles = "ClinicOwner,Doctor")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(string id)

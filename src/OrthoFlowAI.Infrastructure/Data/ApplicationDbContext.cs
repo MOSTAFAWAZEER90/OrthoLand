@@ -277,7 +277,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
             e.Property(p => p.JourneyScore).HasColumnName("journey_score");
             e.Property(p => p.ComplianceScore).HasColumnName("compliance_score");
             e.Property(p => p.TotalTreatmentCost).HasColumnName("total_treatment_cost").HasColumnType("decimal(18,2)");
-            e.Property(p => p.AmountPaid).HasColumnName("amount_paid").HasColumnType("decimal(18,2)");
+            e.Property(p => p.AmountPaid).HasColumnName("amount_paid").HasColumnType("decimal(18,2)").IsConcurrencyToken();
             e.Property(p => p.AmountRemaining).HasColumnName("amount_remaining").HasColumnType("decimal(18,2)");
             e.Property(p => p.Notes).HasColumnName("notes");
             e.Property(p => p.QRCode).HasColumnName("qr_code");
@@ -500,7 +500,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
             e.Property(i => i.PatientId).HasColumnName("patient_id").IsRequired();
             e.Property(i => i.DoctorId).HasColumnName("doctor_id");
             e.Property(i => i.TotalAmount).HasColumnName("total_amount").HasColumnType("decimal(18,2)");
-            e.Property(i => i.PaidAmount).HasColumnName("paid_amount").HasColumnType("decimal(18,2)");
+            // The database itself refuses a payment counted from an amount that has changed meanwhile.
+            e.Property(i => i.PaidAmount).HasColumnName("paid_amount").HasColumnType("decimal(18,2)").IsConcurrencyToken();
             e.Property(i => i.RemainingAmount).HasColumnName("remaining_amount").HasColumnType("decimal(18,2)");
             e.Property(i => i.Discount).HasColumnName("discount").HasColumnType("decimal(18,2)");
             e.Property(i => i.Tax).HasColumnName("tax").HasColumnType("decimal(18,2)");
@@ -834,7 +835,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
             e.Property(i => i.Category).HasColumnName("category").HasConversion<string>().HasMaxLength(50);
             e.Property(i => i.Brand).HasColumnName("brand").HasMaxLength(200);
             e.Property(i => i.Model).HasColumnName("model").HasMaxLength(200);
-            e.Property(i => i.Quantity).HasColumnName("quantity");
+            e.Property(i => i.Quantity).HasColumnName("quantity").IsConcurrencyToken();
             e.Property(i => i.MinQuantity).HasColumnName("min_quantity");
             e.Property(i => i.UnitPrice).HasColumnName("unit_price").HasColumnType("decimal(18,2)");
             e.Property(i => i.SupplierName).HasColumnName("supplier_name").HasMaxLength(200);
@@ -1228,6 +1229,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
         }
 
         EnforceTenantOnWrites();
+        EnforceDoctorScopeOnWrites();
         await EnforceSameClinicReferencesAsync(cancellationToken);
 
         if (_actor is not null)
@@ -1276,6 +1278,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
             if (owner != null && owner != entity.ClinicId)
                 throw new UnauthorizedAccessException(
                     $"{entity.GetType().Name} cannot refer to a {principal.Name} of another clinic.");
+
+            // Nothing new is written in the file of a deleted patient (money still owed can be collected).
+            if (_clinicId != null && principal == typeof(Patient) && entity is not (Payment or Installment)
+                && Entry(entity).State == EntityState.Added
+                && (loaded is Patient p ? p.IsDeleted : await Patients.IgnoreQueryFilters().AnyAsync(x => x.Id == id && x.IsDeleted, ct)))
+                throw new NoLongerThereException($"{entity.GetType().Name} for a deleted patient.");
         }
     }
 
@@ -1287,6 +1295,28 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
             .Where(e => e.Id == id)
             .Select(e => (string?)e.ClinicId)
             .FirstOrDefaultAsync(ct);
+
+    /// <summary>
+    /// A doctor's reads are limited to their own patients; so are their writes. Otherwise an appointment
+    /// or invoice for a colleague's patient would open that patient's whole file to them.
+    /// </summary>
+    private void EnforceDoctorScopeOnWrites()
+    {
+        if (_doctorPatientIds is null) return;
+
+        // Patients loaded or added in this request already passed the check (or are new).
+        var known = ChangeTracker.Entries<Patient>().Select(p => p.Entity.Id).ToHashSet();
+        foreach (var entry in ChangeTracker.Entries<TenantEntity>())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified)) continue;
+            var key = PatientKeyOf(entry.Entity.GetType());
+            if (key is null or nameof(BaseEntity.Id)) continue;
+            var property = entry.Property(key);
+            if (entry.State == EntityState.Modified && !property.IsModified) continue;
+            if (property.CurrentValue is string { Length: > 0 } patientId && !_doctorPatientIds.Contains(patientId) && !known.Contains(patientId))
+                throw new UnauthorizedAccessException($"A doctor cannot write a {entry.Entity.GetType().Name} for a patient who isn't theirs.");
+        }
+    }
 
     /// <summary>
     /// When a tenant is set, new rows are stamped with it and writes to another
@@ -1368,3 +1398,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser>
         builder.Entity(entityType).HasQueryFilter(lambda);
     }
 }
+
+/// <summary>What was chosen has been deleted meanwhile.</summary>
+public class NoLongerThereException(string message) : Exception(message);

@@ -22,6 +22,30 @@ public static class Arabic
 
     public static readonly Dictionary<string, string> Texts = new(StringComparer.Ordinal)
     {
+        // ── Deleted patients ──
+        ["Deleted patients"] = "المرضى المحذوفين",
+        ["Restoring brings back the whole file: visits, photos and invoices. Cancelled appointments stay cancelled."] = "الترجيع بيرجّع الملف كله: الزيارات والصور والفواتير. المواعيد اللي اتلغت بتفضل ملغية.",
+        ["No deleted patients."] = "مفيش مرضى محذوفين.",
+        ["Restore"] = "رجّعه",
+        ["Restored"] = "رجّع",
+        ["{0} is back in the list."] = "{0} رجع للقايمة.",
+        ["Delete the file of {0} {1}? The clinic owner can bring it back from 'Deleted patients'."] = "نمسح ملف {0} {1}؟ صاحب العيادة يقدر يرجّعه من 'المرضى المحذوفين'.",
+        ["Patient restored"] = "المريض رجع",
+
+        // ── What the server refuses ──
+        ["Something you entered isn't right. Check it and try again."] = "فيه حاجة مكتوبة غلط. راجعها وجرّب تاني.",
+        ["One of the dates isn't right. Check it and try again."] = "فيه تاريخ مكتوب غلط. راجعه وجرّب تاني.",
+        ["One of the texts is too long. Make it shorter and try again."] = "فيه كلام طويل زيادة. قصّره وجرّب تاني.",
+        ["The system is busy. Wait a moment and try again."] = "السيستم مشغول. استنى لحظة وجرّب تاني.",
+        ["This file isn't what its name says. Choose another file."] = "الملف ده مش زي ما اسمه بيقول. اختار ملف تاني.",
+        ["Only PDF, Word, Excel and image files are allowed."] = "مسموح بس بملفات PDF و Word و Excel والصور.",
+        ["Someone else changed this at the same moment. Open it again and retry."] = "حد تاني عدّل نفس الحاجة في نفس اللحظة. افتحها تاني وجرّب.",
+        ["This is already saved."] = "ده متسجّل قبل كده.",
+        ["Something you chose isn't there any more. Choose again."] = "حاجة اخترتها مبقتش موجودة. اختار تاني.",
+        ["Too many requests at once. Wait a moment and try again."] = "طلبات كتير مرة واحدة. استنى لحظة وجرّب تاني.",
+        ["The discount can't be more than the total."] = "الخصم مينفعش يبقى أكبر من الإجمالي.",
+        ["This invoice is cancelled."] = "الفاتورة دي ملغية.",
+
         // ── System administrator ──
         ["Patient files belong to their clinic. The system administrator can't open them."] = "ملفات المرضى ملك عيادتهم. مدير النظام مينفعش يفتحها.",
 
@@ -425,6 +449,7 @@ public static class Arabic
         ["added"] = "أضاف",
         ["edited"] = "عدّل",
         ["deleted"] = "حذف",
+        ["restored"] = "رجّع",
         ["opened"] = "فتح",
         ["a patient file"] = "ملف مريض",
         ["an appointment"] = "ميعاد",

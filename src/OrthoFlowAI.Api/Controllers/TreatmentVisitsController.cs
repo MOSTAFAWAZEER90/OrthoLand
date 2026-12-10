@@ -153,6 +153,7 @@ public class TreatmentVisitsController : ControllerBase
     /// Delete a treatment visit (soft delete)
     /// </summary>
     [HttpDelete("{id}")]
+    [Authorize(Roles = "ClinicOwner,Doctor")] // medical history
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(string id)

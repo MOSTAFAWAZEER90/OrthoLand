@@ -191,6 +191,7 @@ public class InvoicesController : ControllerBase
     }
 
     [HttpPut("{id}")]
+    [Authorize(Roles = "ClinicOwner,Doctor,Receptionist")]
     [ProducesResponseType(typeof(ApiResponse<Invoice>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(string id, [FromBody] UpdateInvoiceRequest request)
@@ -218,6 +219,7 @@ public class InvoicesController : ControllerBase
     }
 
     [HttpDelete("{id}")]
+    [Authorize(Roles = "ClinicOwner,Doctor,Receptionist")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(string id)

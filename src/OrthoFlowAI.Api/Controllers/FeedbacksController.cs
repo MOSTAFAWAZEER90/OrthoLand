@@ -106,6 +106,7 @@ public class FeedbacksController : ControllerBase
     /// Delete feedback
     /// </summary>
     [HttpDelete("{id}")]
+    [Authorize(Roles = "ClinicOwner")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(string id)

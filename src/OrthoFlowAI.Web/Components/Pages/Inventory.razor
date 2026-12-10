@@ -3,6 +3,7 @@
 @inject IApiService ApiService
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
+@inject IAuthService AuthService
 
 <PageTitle>@L["Inventory - OrthoFlowAI"]</PageTitle>
 
@@ -71,8 +72,11 @@
                                Color="Color.Primary" OnClick="@(() => OpenRestock(context))" aria-label="@L["Restock"]" />
                 <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
                                OnClick="@(() => OpenEditDialog(context))" aria-label="@L["Edit"]" />
+                @if (_canDelete)
+                {
                 <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
                                OnClick="@(() => DeleteItem(context))" aria-label="@L["Delete"]" />
+                }
             </MudTd>
         </RowTemplate>
         <NoRecordsContent>
@@ -88,8 +92,11 @@
     private InventoryCategory? _categoryFilter;
     private bool _lowStockOnly;
 
+    private bool _canDelete;
+
     protected override async Task OnInitializedAsync()
     {
+        _canDelete = (await AuthService.GetCurrentUserAsync())?.Role is UserRole.ClinicOwner or UserRole.Doctor or UserRole.Receptionist;
         await LoadItems();
     }
 

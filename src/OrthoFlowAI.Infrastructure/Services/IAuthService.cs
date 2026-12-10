@@ -9,7 +9,7 @@ public interface IAuthService
     Task<ApiResponse<AuthResult>> SignUpDoctorAsync(DoctorSignUp request);
     Task<ApiResponse<AuthResult>> LoginAsync(LoginRequest request);
     Task<ApiResponse<AuthResult>> RefreshTokenAsync(string refreshToken);
-    Task<ApiResponse> LogoutAsync(string userId);
+    Task<ApiResponse> LogoutAsync(string userId, string? refreshToken = null);
     /// <summary>Stops a login for good: no new sign-in, and every open session ends now.</summary>
     Task DeactivateUserAsync(string userId);
     /// <summary>Starts a stopped login again, or stops it. Only for logins of the caller's own clinic.</summary>

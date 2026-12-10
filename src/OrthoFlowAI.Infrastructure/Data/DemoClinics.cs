@@ -129,6 +129,7 @@ public sealed class DemoClinics(ApplicationDbContext db, UserManager<IdentityUse
             db.UserRoles.RemoveRange(await db.UserRoles.Where(r => userIds.Contains(r.UserId)).ToListAsync(ct));
             db.Clinics.RemoveRange(clinics);
             await db.SaveChangesAsync(ct);
+            userIds.ForEach(AccountStatus.Forget); // their open sessions end now
         }
         finally { db.SetAuditActor(actor); }
         return clinics.Count;

@@ -27,7 +27,8 @@ public class ClinicSecurityTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new(ClaimTypes.NameIdentifier, userId), new("ClinicId", clinicId), new(ClaimTypes.Role, role)], "Test")),
+                [new(ClaimTypes.NameIdentifier, userId), new("ClinicId", clinicId), new(ClaimTypes.Role, role),
+                 new(AccountStatus.StampClaim, AccountStatus.StampOf("stamp-" + userId))], "Test")),
         };
         http.Items["ClinicId"] = clinicId;
         return new ControllerContext { HttpContext = http };
@@ -35,7 +36,7 @@ public class ClinicSecurityTests
 
     internal static ApplicationIdentityUser Login(string id, string clinicId, UserRole role, bool active = true) => new()
     {
-        Id = id, UserName = id, Email = id + "@t.test", FirstName = id, LastName = "T", ClinicId = clinicId, Role = role.ToString(), IsActive = active,
+        Id = id, UserName = id, Email = id + "@t.test", FirstName = id, LastName = "T", ClinicId = clinicId, Role = role.ToString(), IsActive = active, SecurityStamp = "stamp-" + id,
     };
 
     // ── Every door is locked unless it is on this list ──
@@ -97,7 +98,7 @@ public class ClinicSecurityTests
     public async Task Deleted_login_is_refused()
     {
         await using var ctx = new TestDb().Create();
-        Assert.False(await AccountStatus.WorksAsync(ctx, "nobody-" + Guid.NewGuid(), "c1"));
+        Assert.False(await AccountStatus.WorksAsync(ctx, "nobody-" + Guid.NewGuid(), "c1", "x"));
     }
 
     // ── The same person in two clinics is two separate files ──

@@ -20,8 +20,11 @@ public class CreateReferralRequest
 
     public string? ReferredPhone { get; set; }
 
+    [Range(0, 1_000_000)]
     public decimal ReferrerDiscount { get; set; } = 100;
+    [Range(0, 1_000_000)]
     public decimal ReferredDiscount { get; set; } = 100;
+    [Range(0, 1_000_000)]
     public decimal ReferrerReward { get; set; } = 50;
     public string? Notes { get; set; }
 }
@@ -55,9 +58,13 @@ public class ReferralStatsResponse
 
 public class ReferralProgramSettingsResponse
 {
+    [Range(0, 1_000_000)]
     public decimal DefaultReferrerDiscount { get; set; } = 100;
+    [Range(0, 1_000_000)]
     public decimal DefaultReferredDiscount { get; set; } = 100;
+    [Range(0, 1_000_000)]
     public decimal DefaultReferrerReward { get; set; } = 50;
+    [Range(1, 3650)]
     public int CodeExpiryDays { get; set; } = 30;
     public bool IsActive { get; set; } = true;
 }

@@ -24,6 +24,29 @@ public class ApplicationUserManager : UserManager<ApplicationIdentityUser>
 
     private readonly IServiceProvider _services;
 
+    private static readonly Lazy<string> NobodysHash = new(() =>
+        new PasswordHasher<ApplicationIdentityUser>().HashPassword(new ApplicationIdentityUser(), Guid.NewGuid().ToString()));
+
+    private const string LockedMessage = "Too many wrong passwords. Try again in 15 minutes.";
+
+    private void SpendACheck(string? password) =>
+        PasswordHasher.VerifyHashedPassword(new ApplicationIdentityUser(), NobodysHash.Value, password ?? string.Empty);
+
+    /// <summary>Wrong tries on emails without an account: they "lock" like real ones, or the lock would tell which are real.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (int Tries, DateTime Until)> Nobodies = new();
+
+    private bool NobodyIsLocked(string email)
+    {
+        var now = DateTime.UtcNow;
+        if (Nobodies.Count > 10_000) Nobodies.Clear();
+        var most = Options.Lockout.MaxFailedAccessAttempts;
+        var key = (email ?? string.Empty).Trim().ToUpperInvariant();
+        var before = Nobodies.TryGetValue(key, out var b) && b.Until > now ? b : (Tries: 0, Until: now);
+        if (before.Tries >= most) return true;
+        Nobodies[key] = (before.Tries + 1, now + Options.Lockout.DefaultLockoutTimeSpan);
+        return false;
+    }
+
     private bool IsDevelopment =>
         (_services.GetService(typeof(Microsoft.Extensions.Hosting.IHostEnvironment)) as Microsoft.Extensions.Hosting.IHostEnvironment)
             ?.EnvironmentName == "Development";
@@ -99,25 +122,21 @@ public class ApplicationUserManager : UserManager<ApplicationIdentityUser>
         var user = await FindByEmailAsync(email);
         if (user is null)
         {
-            return new ApplicationUserManagerResult(
-                null!,
-                IdentityResult.Failed(new IdentityError { Description = "Invalid email or password." }));
-        }
-
-        if (!user.IsActive)
-        {
-            return new ApplicationUserManagerResult(
-                user,
-                IdentityResult.Failed(new IdentityError { Description = "Account is deactivated." }));
+            // Spend the same time as a real check: a fast "no" told which emails have an account.
+            SpendACheck(password);
+            return new ApplicationUserManagerResult(null!, IdentityResult.Failed(lockoutOnFailure && NobodyIsLocked(email)
+                ? new IdentityError { Code = "LockedOut", Description = LockedMessage }
+                : new IdentityError { Description = "Invalid email or password." }));
         }
 
         // Lockout was configured (5 tries, 15 minutes) but never applied, so a password
         // could be guessed without limit.
         if (lockoutOnFailure && await IsLockedOutAsync(user))
         {
+            SpendACheck(password);
             return new ApplicationUserManagerResult(
                 user,
-                IdentityResult.Failed(new IdentityError { Code = "LockedOut", Description = "Too many wrong passwords. Try again in 15 minutes." }));
+                IdentityResult.Failed(new IdentityError { Code = "LockedOut", Description = LockedMessage }));
         }
 
         var validPassword = await CheckPasswordAsync(user, password);
@@ -128,6 +147,14 @@ public class ApplicationUserManager : UserManager<ApplicationIdentityUser>
             return new ApplicationUserManagerResult(
                 user,
                 IdentityResult.Failed(new IdentityError { Description = "Invalid email or password." }));
+        }
+
+        // Only said to someone who knows the password.
+        if (!user.IsActive)
+        {
+            return new ApplicationUserManagerResult(
+                user,
+                IdentityResult.Failed(new IdentityError { Description = "Account is deactivated." }));
         }
 
         // The demo passwords are printed in the code and were shown on the login page:

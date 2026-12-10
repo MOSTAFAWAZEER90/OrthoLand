@@ -1,4 +1,5 @@
 using System.Buffers.Text;
+using OrthoFlowAI.Infrastructure.Concurrency;
 using OrthoFlowAI.Infrastructure.Data;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -50,10 +51,20 @@ public class AuthService : IAuthService
     public static readonly string ResetLinkSentMessage = "If this email has an account, we sent it a link to choose a new password.";
     public static readonly string ResetLinkInvalidMessage = "This link is invalid or has expired. Ask for a new one.";
 
+    /// <summary>Everything that reads and then changes the account of one email goes one at a time.</summary>
+    private static Task<IDisposable> OneAtATimeFor(string? email) =>
+        KeyedLock.EnterAsync("account:" + (email ?? string.Empty).Trim().ToUpperInvariant());
+
     public async Task<ApiResponse<AuthResult>> RegisterAsync(RegisterRequest request, string clinicId)
     {
+        using var turn = await OneAtATimeFor(request.Email);
+        return await RegisterInTurnAsync(request, clinicId);
+    }
+
+    private async Task<ApiResponse<AuthResult>> RegisterInTurnAsync(RegisterRequest request, string clinicId)
+    {
         var existingUser = await _userManager.FindByEmailAsync(request.Email);
-        if (existingUser is not null)
+        if (existingUser is not null && !await FreeEmailOfDeletedAsync(existingUser, clinicId))
         {
             return ApiResponse<AuthResult>.FailResponse("A user with this email already exists.");
         }
@@ -103,6 +114,27 @@ public class AuthService : IAuthService
         return ApiResponse<AuthResult>.SuccessResponse(token, "Registration successful.");
     }
 
+    /// <summary>Start of the address given to the login of a deleted patient or employee.</summary>
+    public const string FreedEmailPrefix = "deleted-";
+
+    /// <summary>
+    /// A patient or employee who was deleted and then added again needs their email back. Only a stopped
+    /// login of the same clinic whose owner is really deleted gives it up; its history stays.
+    /// </summary>
+    private async Task<bool> FreeEmailOfDeletedAsync(ApplicationIdentityUser old, string clinicId)
+    {
+        if (old.IsActive || string.IsNullOrEmpty(clinicId) || old.ClinicId != clinicId) return false;
+        var deleted = await _db.Patients.IgnoreQueryFilters().AnyAsync(p => p.UserId == old.Id && p.IsDeleted)
+                      || await _db.Staff.IgnoreQueryFilters().AnyAsync(s => s.UserId == old.Id && s.IsDeleted);
+        var inUse = await _db.Patients.IgnoreQueryFilters().AnyAsync(p => p.UserId == old.Id && !p.IsDeleted)
+                    || await _db.Staff.IgnoreQueryFilters().AnyAsync(s => s.UserId == old.Id && !s.IsDeleted)
+                    || await _db.Doctors.IgnoreQueryFilters().AnyAsync(d => d.UserId == old.Id && !d.IsDeleted);
+        if (!deleted || inUse) return false;
+
+        old.Email = old.UserName = $"{FreedEmailPrefix}{old.Id}@deleted.invalid";
+        return (await _userManager.UpdateAsync(old)).Succeeded;
+    }
+
     public const int TrialDays = 14;
     public const string ClinicStoppedMessage = "This clinic's account is stopped. Contact the administrator.";
     public const string SubscriptionEndedMessage = "The clinic's subscription has ended. Contact the administrator to renew it.";
@@ -117,6 +149,9 @@ public class AuthService : IAuthService
         var email = request.Email?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(request.FirstName) || string.IsNullOrWhiteSpace(request.Password))
             return ApiResponse<AuthResult>.FailResponse("Name, email and password are required.");
+
+        // A double click on "create my account" must not open two clinics.
+        using var turn = await OneAtATimeFor(email);
 
         if (await _userManager.FindByEmailAsync(email) is not null)
             return ApiResponse<AuthResult>.FailResponse("A user with this email already exists.");
@@ -171,7 +206,7 @@ public class AuthService : IAuthService
         });
         await _db.SaveChangesAsync();
 
-        var registered = await RegisterAsync(new RegisterRequest
+        var registered = await RegisterInTurnAsync(new RegisterRequest
         {
             Email = email,
             Password = request.Password,
@@ -246,6 +281,9 @@ public class AuthService : IAuthService
 
     public async Task<ApiResponse<AuthResult>> LoginAsync(LoginRequest request)
     {
+        // One try at a time for each account: wrong passwords sent all at once used to be counted as one,
+        // so guessing in parallel never reached the lockout.
+        using var turn = await OneAtATimeFor(request.Email);
         var validationResult = await _userManager.ValidateAndSignInAsync(request.Email, request.Password);
         if (!validationResult.Succeeded)
         {
@@ -276,12 +314,17 @@ public class AuthService : IAuthService
 
         var now = DateTime.UtcNow;
         var hash = HashToken(refreshToken);
+        using var turn = await KeyedLock.EnterAsync("refresh:" + hash);
         var stored = await _db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == hash);
         if (stored is null)
             return ApiResponse<AuthResult>.FailResponse("Invalid refresh token.");
 
         if (stored.RevokedAt is not null)
         {
+            // The same page asking twice in the same moment isn't a thief: refuse, but leave its new session alone.
+            if (stored.ReplacedByHash is not null && now - stored.RevokedAt < SamePageRetry)
+                return ApiResponse<AuthResult>.FailResponse("Invalid refresh token.");
+
             _logger.LogWarning("Reuse of a revoked refresh token for user {UserId}; revoking all sessions", stored.UserId);
             await RevokeAllAsync(stored.UserId, now);
             return ApiResponse<AuthResult>.FailResponse("Invalid refresh token.");
@@ -306,8 +349,11 @@ public class AuthService : IAuthService
         return ApiResponse<AuthResult>.SuccessResponse(result, "Token refreshed successfully.");
     }
 
+    private static readonly TimeSpan SamePageRetry = TimeSpan.FromSeconds(10);
+
     private async Task RevokeAllAsync(string userId, DateTime now)
     {
+        AccountStatus.Forget(userId);
         var active = await _db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null).ToListAsync();
         foreach (var t in active) t.RevokedAt = now;
         await _db.SaveChangesAsync();
@@ -336,10 +382,24 @@ public class AuthService : IAuthService
         _logger.LogInformation("Login {UserId} is now {State}", userId, active ? "active" : "stopped");
     }
 
-    public async Task<ApiResponse> LogoutAsync(string userId)
+    public async Task<ApiResponse> LogoutAsync(string userId, string? refreshToken = null)
     {
-        // Logout now really ends the session: no refresh token of this user works any more.
-        await RevokeAllAsync(userId, DateTime.UtcNow);
+        // Signing out at the clinic must not throw out the same doctor's phone: only this session ends
+        // when it is named, otherwise all of them.
+        if (string.IsNullOrWhiteSpace(refreshToken))
+        {
+            await RevokeAllAsync(userId, DateTime.UtcNow);
+        }
+        else
+        {
+            var hash = HashToken(refreshToken);
+            var stored = await _db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == hash && t.UserId == userId && t.RevokedAt == null);
+            if (stored is not null)
+            {
+                stored.RevokedAt = DateTime.UtcNow;
+                await _db.SaveChangesAsync();
+            }
+        }
 
         var user = await _userManager.FindByIdAsync(userId);
         if (user is not null)
@@ -359,19 +419,43 @@ public class AuthService : IAuthService
             return ApiResponse.SuccessResponse(ResetLinkSentMessage);
         }
 
+        // One email a minute for an account: nobody can fill someone's inbox from here.
+        if (!MayEmailNow(user.Id)) return ApiResponse.SuccessResponse(ResetLinkSentMessage);
+
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
         var link = $"{resetPageUrl}?email={Uri.EscapeDataString(user.Email!)}&token={Base64Url.EncodeToString(Encoding.UTF8.GetBytes(token))}";
-        var sent = await _email.SendEmailAsync(user.Email!, "OrthoFlowAI - اختيار كلمة سر جديدة / Choose a new password", ResetEmailHtml(user.FirstName, link));
-
-        if (!sent)
-        {
-            if (_env.IsDevelopment())
-                _logger.LogWarning("Email isn't set up; development reset link for {Email}: {Link}", user.Email, link);
-            else
-                _logger.LogError("Password reset email to {Email} could not be sent. Set SendGrid:ApiKey or the Smtp section.", user.Email);
-        }
+        // Not waited for: an answer that takes longer would tell that the account exists.
+        _ = SendResetEmailAsync(user.Email!, ResetEmailHtml(user.FirstName, link), link);
 
         return ApiResponse.SuccessResponse(ResetLinkSentMessage);
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> LastResetEmail = new();
+
+    private static bool MayEmailNow(string userId)
+    {
+        var now = DateTime.UtcNow;
+        if (LastResetEmail.Count > 5_000) LastResetEmail.Clear();
+        if (LastResetEmail.TryGetValue(userId, out var last) && now - last < TimeSpan.FromMinutes(1)) return false;
+        LastResetEmail[userId] = now;
+        return true;
+    }
+
+    private async Task SendResetEmailAsync(string to, string html, string link)
+    {
+        await Task.Yield();
+        try
+        {
+            if (await _email.SendEmailAsync(to, "OrthoFlowAI - اختيار كلمة سر جديدة / Choose a new password", html)) return;
+            if (_env.IsDevelopment())
+                _logger.LogWarning("Email isn't set up; development reset link for {Email}: {Link}", to, link);
+            else
+                _logger.LogError("Password reset email to {Email} could not be sent. Set SendGrid:ApiKey or the Smtp section.", to);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Password reset email to {Email} could not be sent.", to);
+        }
     }
 
     private static string ResetEmailHtml(string firstName, string link)
@@ -441,11 +525,20 @@ public class AuthService : IAuthService
             return ApiResponse.FailResponse("User not found.");
         }
 
+        // Someone at a computer left open must not be able to guess the password here without limit either.
+        using var turn = await OneAtATimeFor(user.Email);
+        await _db.Entry(user).ReloadAsync();
+        if (await _userManager.IsLockedOutAsync(user))
+            return ApiResponse.FailResponse("Too many wrong passwords. Try again in 15 minutes.");
+
         var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
         if (!result.Succeeded)
         {
             if (result.Errors.Any(e => e.Code == "PasswordMismatch"))
+            {
+                await _userManager.AccessFailedAsync(user);
                 return ApiResponse.FailResponse("Current password is incorrect.");
+            }
             return ApiResponse.FailResponse("Password not accepted.", result.Errors.Select(e => e.Description).ToList());
         }
 
@@ -501,7 +594,9 @@ public class AuthService : IAuthService
             new(ClaimTypes.Email, user.Email ?? string.Empty),
             new(ClaimTypes.Name, $"{user.FirstName} {user.LastName}"),
             new("clinic_id", user.ClinicId ?? string.Empty),
-            new("branch_id", user.BranchId ?? string.Empty)
+            new("branch_id", user.BranchId ?? string.Empty),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")),
+            new(AccountStatus.StampClaim, AccountStatus.StampOf(user.SecurityStamp))
         };
 
         foreach (var role in roles)
@@ -522,6 +617,10 @@ public class AuthService : IAuthService
             signingCredentials: credentials);
 
         var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
+
+        // Old sessions that ran out serve nothing: don't let the table grow for ever.
+        var now = DateTime.UtcNow;
+        _db.RefreshTokens.RemoveRange(await _db.RefreshTokens.Where(t => t.UserId == user.Id && t.ExpiresAt < now).ToListAsync());
 
         var refreshToken = GenerateRefreshToken();
         _db.RefreshTokens.Add(new RefreshToken

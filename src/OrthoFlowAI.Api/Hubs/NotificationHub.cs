@@ -21,7 +21,7 @@ public class NotificationHub : Hub
     public override async Task OnConnectedAsync()
     {
         var userId = Context.UserIdentifier ?? Context.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        var clinicId = Context.User?.FindFirst("ClinicId")?.Value;
+        var clinicId = Context.User?.FindFirst("clinic_id")?.Value;
 
         if (!string.IsNullOrEmpty(userId))
         {

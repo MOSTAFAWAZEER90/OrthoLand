@@ -144,6 +144,39 @@ public class PatientsController : ControllerBase
         return Ok(ApiResponse.SuccessResponse("Password changed"));
     }
 
+    /// <summary>Deleted files, newest first: one deleted by mistake can be put back.</summary>
+    [HttpGet("deleted")]
+    [Authorize(Roles = "ClinicOwner")]
+    public async Task<IActionResult> GetDeleted()
+    {
+        var clinicId = CurrentClinicId;
+        var rows = await _unitOfWork.Patients.Query().IgnoreQueryFilters().AsNoTracking()
+            .Where(p => p.ClinicId == clinicId && p.IsDeleted)
+            .OrderByDescending(p => p.UpdatedAt).Take(200)
+            .Select(p => new DeletedPatient { Id = p.Id, Name = p.FirstName + " " + p.LastName, Phone = p.Phone, DeletedAt = p.UpdatedAt })
+            .ToListAsync();
+        return Ok(ApiResponse<List<DeletedPatient>>.SuccessResponse(rows));
+    }
+
+    /// <summary>Puts a deleted file back with everything in it. Its cancelled appointments stay cancelled.</summary>
+    [HttpPost("{id}/restore")]
+    [Authorize(Roles = "ClinicOwner")]
+    public async Task<IActionResult> Restore(string id)
+    {
+        var clinicId = CurrentClinicId;
+        var patient = await _unitOfWork.Patients.Query().IgnoreQueryFilters()
+            .FirstOrDefaultAsync(p => p.Id == id && p.ClinicId == clinicId && p.IsDeleted);
+        if (patient is null) return NotFound(ApiResponse.FailResponse("Patient not found"));
+
+        patient.IsDeleted = false;
+        // The login stays stopped until the clinic turns it on; one whose email was given away starts afresh.
+        if (!string.IsNullOrEmpty(patient.UserId)
+            && (await _users.FindByIdAsync(patient.UserId))?.Email?.StartsWith(AuthService.FreedEmailPrefix, StringComparison.Ordinal) != false)
+            patient.UserId = null;
+        await _unitOfWork.CommitAsync();
+        return Ok(ApiResponse.SuccessResponse("Patient restored"));
+    }
+
     /// <summary>
     /// Get all patients with filtering and pagination
     /// </summary>

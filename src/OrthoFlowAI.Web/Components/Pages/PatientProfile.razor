@@ -86,7 +86,10 @@ else
         </div>
     </MudCard>
 
-    <PatientAccountCard PatientId="@_patient.Id" PatientEmail="@_patient.Email" />
+    @if (_notAssistant)
+    {
+        <PatientAccountCard PatientId="@_patient.Id" PatientEmail="@_patient.Email" />
+    }
 
     <PatientAiCard PatientId="@_patient.Id" />
 
@@ -274,10 +277,13 @@ else
                                 <div style="aspect-ratio:1/1;overflow:hidden;position:relative;">
                                     <img src="@ApiService.GetFullUrl(photo.Url)" alt="@photo.FileName"
                                          style="width:100%;height:100%;object-fit:cover;display:block;" />
+                                    @if (_notAssistant)
+                                    {
                                     <MudIconButton Icon="@Icons.Material.Filled.Delete"
                                                    Size="Size.Small"
                                                    Style="position:absolute;top:0.5rem;inset-inline-end:0.5rem;background:rgba(0,0,0,0.55);color:white;"
                                                    OnClick="@(() => DeletePhoto(photo.Id))" />
+                                    }
                                 </div>
                                 <MudCardContent Style="padding:0.75rem;">
                                     <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
@@ -436,12 +442,14 @@ else
 
     private bool _isOwner;
     private bool _seesMessages;
+    private bool _notAssistant;
 
     protected override async Task OnInitializedAsync()
     {
         // The History tab follows the API rule: only the clinic owner reads the activity log.
         var role = (await AuthService.GetCurrentUserAsync())?.Role;
         _isOwner = role == UserRole.ClinicOwner;
+        _notAssistant = role is UserRole.ClinicOwner or UserRole.Doctor or UserRole.Receptionist;
         _seesMessages = role is not (null or UserRole.SuperAdmin or UserRole.Patient);
         await LoadPatient();
         if (_patient != null)

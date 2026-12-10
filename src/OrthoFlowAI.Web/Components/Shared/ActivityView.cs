@@ -7,7 +7,7 @@ namespace OrthoFlowAI.Web.Components.Shared;
 /// <summary>How activity log rows are worded: "Dr. Omar edited an appointment · Mona Ali".</summary>
 public static class ActivityView
 {
-    public const string Created = "Created", Updated = "Updated", Deleted = "Deleted", Viewed = "Viewed";
+    public const string Created = "Created", Updated = "Updated", Deleted = "Deleted", Viewed = "Viewed", Restored = "Restored";
 
     /// <summary>Action → verb (English key of <see cref="Localization.Arabic.Texts"/>).</summary>
     public static readonly Dictionary<string, string> Verbs = new()
@@ -16,6 +16,7 @@ public static class ActivityView
         [Updated] = "edited",
         [Deleted] = "deleted",
         [Viewed] = "opened",
+        [Restored] = "restored",
     };
 
     /// <summary>Record kind → noun (English key).</summary>
@@ -103,6 +104,7 @@ public static class ActivityView
     {
         Created => Icons.Material.Filled.AddCircle,
         Deleted => Icons.Material.Filled.DeleteForever,
+        Restored => Icons.Material.Filled.Restore,
         Updated => Icons.Material.Filled.Edit,
         _ => Icons.Material.Filled.Visibility,
     };

@@ -11,6 +11,8 @@ public class InvoiceService : IInvoiceService
 {
     private readonly IUnitOfWork _unitOfWork;
 
+    public const string DiscountTooBigMessage = "The discount can't be more than the total.";
+
     public InvoiceService(IUnitOfWork unitOfWork)
     {
         _unitOfWork = unitOfWork;
@@ -57,6 +59,9 @@ public class InvoiceService : IInvoiceService
 
     public async Task<ApiResponse<Invoice>> CreateAsync(Invoice invoice)
     {
+        if (invoice.TotalAmount - invoice.Discount + invoice.Tax < 0)
+            return ApiResponse<Invoice>.FailResponse(DiscountTooBigMessage);
+
         var clinicId = string.IsNullOrEmpty(invoice.ClinicId) ? _unitOfWork.GetCurrentClinicId() : invoice.ClinicId;
         var nextNumber = await NextNumberAsync(clinicId);
         invoice.InvoiceNumber = $"INV-{nextNumber:D6}";
@@ -109,6 +114,7 @@ public class InvoiceService : IInvoiceService
         }
 
         var net = invoice.TotalAmount - invoice.Discount + invoice.Tax;
+        if (net < 0) return ApiResponse<Invoice>.FailResponse(DiscountTooBigMessage);
         if (net < existing.PaidAmount)
         {
             return ApiResponse<Invoice>.FailResponse("The total can't be less than what was already paid.");
@@ -160,6 +166,13 @@ public class InvoiceService : IInvoiceService
             return ApiResponse<Payment>.FailResponse("Invoice not found.");
         }
 
+        if (invoice.Status == InvoiceStatus.Cancelled)
+        {
+            return ApiResponse<Payment>.FailResponse("This invoice is cancelled.");
+        }
+
+        // Money has two decimals; a third one would make the totals drift.
+        payment.Amount = Math.Round(payment.Amount, 2, MidpointRounding.AwayFromZero);
         if (payment.Amount <= 0)
         {
             return ApiResponse<Payment>.FailResponse("Payment amount must be greater than zero.");
@@ -174,7 +187,7 @@ public class InvoiceService : IInvoiceService
         payment.CreatedAt = DateTime.UtcNow;
         payment.PaymentDate = DateTime.UtcNow;
         payment.ClinicId = invoice.ClinicId;
-        if (string.IsNullOrEmpty(payment.PatientId)) payment.PatientId = invoice.PatientId;
+        payment.PatientId = invoice.PatientId; // always the invoice's patient, whatever was sent
         await _unitOfWork.Payments.AddAsync(payment);
 
         // Settle instalments oldest-first, if this invoice is paid in instalments.

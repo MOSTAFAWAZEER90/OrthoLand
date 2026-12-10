@@ -42,14 +42,13 @@ public class NotificationsController : ControllerBase
     public async Task<IActionResult> GetAll(
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 20,
-        [FromQuery] string? userId = null,
         [FromQuery] NotificationType? type = null,
         [FromQuery] bool? isRead = null,
         [FromQuery] NotificationChannel? channel = null)
     {
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        // Only the platform admin may look at another user's notifications.
-        var targetUserId = User.IsInRole("SuperAdmin") ? userId ?? currentUserId : currentUserId;
+        // Always the caller's own: they can hold what a patient wrote, which not even the platform admin may read.
+        var targetUserId = currentUserId;
 
         _logger.LogInformation("Getting notifications for user {UserId}, page {PageNumber}", targetUserId, pageNumber);
 
@@ -57,9 +56,9 @@ public class NotificationsController : ControllerBase
         return Ok(result);
     }
 
-    /// <summary>A user may open only their own notifications (the clinic owner and super admin: any).</summary>
+    /// <summary>A user may open only their own notifications.</summary>
     private bool IsMine(Notification? n) =>
-        n != null && (n.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier) || User.IsInRole("SuperAdmin") || User.IsInRole("ClinicOwner"));
+        n != null && n.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier);
 
     /// <summary>
     /// Get a notification by ID
@@ -84,6 +83,7 @@ public class NotificationsController : ControllerBase
     /// Create a new notification
     /// </summary>
     [HttpPost]
+    [Authorize(Roles = "ClinicOwner")] // a message that looks like it comes from the system
     [ProducesResponseType(typeof(ApiResponse<Notification>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Create([FromBody] SendNotificationRequest request)

@@ -135,6 +135,7 @@ public class InventoryController : ControllerBase
     }
 
     [HttpDelete("{id}")]
+    [Authorize(Roles = "ClinicOwner,Doctor,Receptionist")]
     public async Task<IActionResult> Delete(string id)
     {
         var item = await _unitOfWork.InventoryItems.GetByIdAsync(id);

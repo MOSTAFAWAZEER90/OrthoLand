@@ -12,13 +12,13 @@ public class CreateInvoiceRequest
     public string? DoctorId { get; set; }
 
     [Required]
-    [Range(0.01, double.MaxValue)]
+    [Range(0.01, 100_000_000)]
     public decimal TotalAmount { get; set; }
 
-    [Range(0, double.MaxValue)]
+    [Range(0, 100_000_000)]
     public decimal Discount { get; set; }
 
-    [Range(0, double.MaxValue)]
+    [Range(0, 100_000_000)]
     public decimal Tax { get; set; }
 
     public DateTime? DueDate { get; set; }
@@ -32,16 +32,16 @@ public class CreateInvoiceRequest
 
 public class UpdateInvoiceRequest
 {
-    [Range(0.01, double.MaxValue)]
+    [Range(0.01, 100_000_000)]
     public decimal? TotalAmount { get; set; }
 
-    [Range(0, double.MaxValue)]
+    [Range(0, 100_000_000)]
     public decimal? PaidAmount { get; set; }
 
-    [Range(0, double.MaxValue)]
+    [Range(0, 100_000_000)]
     public decimal? Discount { get; set; }
 
-    [Range(0, double.MaxValue)]
+    [Range(0, 100_000_000)]
     public decimal? Tax { get; set; }
 
     public InvoiceStatus? Status { get; set; }
@@ -100,7 +100,7 @@ public class CreatePaymentRequest
     public string PatientId { get; set; } = string.Empty;
 
     [Required]
-    [Range(0.01, double.MaxValue)]
+    [Range(0.01, 100_000_000)]
     public decimal Amount { get; set; }
 
     [Required]

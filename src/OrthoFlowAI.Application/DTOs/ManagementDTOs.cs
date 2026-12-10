@@ -1,16 +1,21 @@
 using System;
+using System.ComponentModel.DataAnnotations;
 using OrthoFlowAI.Domain.Enums;
 
 namespace OrthoFlowAI.Application.DTOs;
 
 public class InventoryDto
 {
+    [Required, MaxLength(200)]
     public string Name { get; set; } = string.Empty;
     public InventoryCategory Category { get; set; }
     public string? Brand { get; set; }
     public string? Model { get; set; }
+    [Range(0, 1_000_000)]
     public int Quantity { get; set; }
+    [Range(0, 1_000_000)]
     public int MinQuantity { get; set; }
+    [Range(0, 100_000_000)]
     public decimal UnitPrice { get; set; }
     public string? SupplierName { get; set; }
     public string? SupplierPhone { get; set; }
@@ -19,11 +24,13 @@ public class InventoryDto
 
 public class RestockRequest
 {
+    [Range(1, 100_000)]
     public int Quantity { get; set; }
 }
 
 public class BranchDto
 {
+    [Required, MaxLength(200)]
     public string Name { get; set; } = string.Empty;
     public string? Address { get; set; }
     public string? Phone { get; set; }
@@ -63,6 +70,7 @@ public class StaffDto
     public string? Department { get; set; }
     public StaffStatus Status { get; set; } = StaffStatus.Active;
     public DateTime? HireDate { get; set; }
+    [Range(0, 100_000_000)]
     public decimal? Salary { get; set; }
 }
 
@@ -72,6 +80,7 @@ public class StaffUpdateDto
     public string? Department { get; set; }
     public StaffStatus? Status { get; set; }
     public DateTime? HireDate { get; set; }
+    [Range(0, 100_000_000)]
     public decimal? Salary { get; set; }
 }
 

@@ -41,6 +41,13 @@ public class PrivateFileStore
         return key;
     }
 
+    /// <summary>Removes a file that was saved for a record that couldn't be saved.</summary>
+    public void Delete(string? key)
+    {
+        var path = ResolvePath(key);
+        if (path is not null && File.Exists(path)) File.Delete(path);
+    }
+
     /// <summary>
     /// Maps a storage key to a physical path, or null if the key would escape the
     /// storage root (path traversal). Keys starting with "/uploads/" are legacy
